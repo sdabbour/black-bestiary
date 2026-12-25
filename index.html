@@ -263,6 +263,11 @@ body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none
 @media (max-width: 760px) and (max-height: 720px) { .offers { gap: 7px; margin-top: 8px; } .offer { min-height: 82px; padding: 7px 12px 7px 9px; } .picks .offer { min-height: 60px; } .tale .table:has(.offers) .team { display: none; } }
 @media (max-height: 460px) and (min-width: 600px) { .story:has(.offers) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; } .story:has(.offers) h1 { font-size: 22px; margin: 0; } .story:has(.offers) h2 { display: none; } .story:has(.offers) .goalDone { margin: 0; padding: 5px 11px; font-size: 13px; } .story:has(.offers) .dim { width: 100%; margin: 0; font-size: 14px; } .runMain:has(.offers) { padding: 10px 14px 14px; }
   .offers { gap: 6px; margin-top: 6px; width: min(100%, 700px); } .offer, .picks .offer { grid-template: "art name text foot" auto / 40px 150px minmax(0, 1fr) auto; align-items: center; min-height: 56px; padding: 4px 12px 4px 8px; } .offer b, .picks .offer b { align-self: center; font-size: 16px; } .offer p, .picks .offer p { font-size: 14px; line-height: 1.2; } .tArt, .picks .tArt, .gem, .picks .gem { width: 40px; height: 40px; } .tArt .bp { width: 44px; height: 44px; } .gem .ic, .gem .gl, .picks .gem .ic, .picks .gem .gl { width: 19px; height: 19px; } .picks .offers { gap: 4px; } .picks .offer { min-height: 44px; padding: 1px 10px 1px 6px; } }
+
+/* what fire and poison are about to take off a health bar */
+.soon { position: absolute; top: 0; bottom: 0; display: flex; text-decoration: none; overflow: hidden; transition: left .3s, width .3s; animation: soon 1.5s ease-in-out infinite; } .soon u { flex: 0 1 0; min-width: 0; } .soon .fire { background: repeating-linear-gradient(115deg, #ffb03a 0 6px, #ff6a1f 6px 12px); } .soon .sick { background: repeating-linear-gradient(115deg, #c4f04a 0 6px, #6f9c14 6px 12px); } @keyframes soon { 50% { filter: brightness(1.35); } }
+.soon.maybe { opacity: .72; box-shadow: inset 0 0 0 1.500px #fff; } .soon.fatal { animation-duration: .7s; } .bar b { text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000; } .foe.dead .soon { display: none; }
+.when .ic { width: 15px; height: 15px; vertical-align: -2px; margin: 0 3px 0 2px; } .when { color: #ffcf9a; } .when b { color: #fff; } [data-style=vellum] .when { color: #8a4b00; } [data-style=vellum] .when b { color: #2f2416; } @media (prefers-reduced-motion: reduce) { .soon { animation: none; } }
 .keepBar { position: fixed; z-index: 70; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 14px; border-radius: 14px; background: #161022f2; border: 1px solid #6d5aa8; box-shadow: 0 8px 26px #000a; color: #f4efff; font-size: 15px; line-height: 1.35; } .keepBar p { flex: 1; margin: 0; } .keepBar svg { width: 21px; height: 21px; vertical-align: -5px; fill: none; stroke: #8ec5ff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .keepBar button { min-width: 44px; height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 24px; cursor: pointer; } .keepBar .go { padding: 0 16px; border-radius: 10px; background: #b9a2ff; color: #120b22; font-size: 16px; font-weight: 600; } .keepBar [hidden] { display: none; }
 body:not(:has(#app.welcome, #app.den)) .keepBar { display: none; }
@@ -280,7 +285,7 @@ body:not(:has(#app.welcome, #app.den)) .keepBar { display: none; }
 //  g block   w ward   t thorns   r regen   e heal   s shroud   i block a share of the incoming hit
 //  n draw now   N draw next turn   u charge signatures   v fervor   o cleanse
 const RUNES = {
-  ember:  { n: 'Ember',  f: 'forge', c: '#ff6a2b', e: 'b4',    adj: 'Burning',     t: 'Sets the target alight.', g: 'M12 3L6 13L9 21H15L18 13ZM12 12L10 17H14Z' },
+  ember:  { n: 'Ember',  f: 'forge', c: '#ff6a2b', e: 'b4',    adj: 'Burning',     t: 'Sets the target alight. It burns when its turn starts.', g: 'M12 3L6 13L9 21H15L18 13ZM12 12L10 17H14Z' },
   ash:    { n: 'Ash',    f: 'forge', c: '#a89d93', e: 'a4',    adj: 'Ashen',       t: 'Strikes every foe.', g: 'M6 4L12 9L18 4M6 10L12 15L18 10M12 15V21' },
   iron:   { n: 'Iron',   f: 'forge', c: '#7e98b4', e: 'd3 w5',    adj: 'Iron',        t: 'Ward: block that does not fade.', g: 'M4 5H20L16 12H8ZM12 12V20M7 20H17' },
   glass:  { n: 'Glass',  f: 'forge', c: '#9df0e0', e: 'G10',    adj: 'Shattered',   t: 'Heavy damage, halved while you have block.', g: 'M12 2L18 10L12 22L6 10ZM6 10H18M12 2V22' },
@@ -290,7 +295,7 @@ const RUNES = {
   moon:   { n: 'Moon',   f: 'deep',  c: '#cbc3ff', e: 'u1 g2', adj: 'Moonlit',     t: 'Charges every signature move.', g: 'M16 3L8 6L5 12L8 18L16 21L12 16L11 12L12 8Z' },
   root:   { n: 'Root',   f: 'wild',  c: '#c08a4a', e: 'r2 g2', adj: 'Rooted',      t: 'Regen heals you each turn.', g: 'M12 3V21M12 8L7 3M12 8L17 3M12 13L5 20M12 13L19 20' },
   thorn:  { n: 'Thorn',  f: 'wild',  c: '#62b843', e: 't3 g2', adj: 'Barbed',      t: 'Thorns hurt whatever attacks you.', g: 'M12 2V22M12 8L19 4M12 13L5 9M12 18L19 14' },
-  venom:  { n: 'Venom',  f: 'wild',  c: '#a8e02a', e: 'p4',    adj: 'Venomous',    t: 'Poison that lingers.', g: 'M5 3L8 13L12 5L16 13L19 3M12 13L9 18L12 22L15 18Z' },
+  venom:  { n: 'Venom',  f: 'wild',  c: '#a8e02a', e: 'p4',    adj: 'Venomous',    t: 'Poison. It hurts each time its turn starts.', g: 'M5 3L8 13L12 5L16 13L19 3M12 13L9 18L12 22L15 18Z' },
   spore:  { n: 'Spore',  f: 'wild',  c: '#d98be0', e: 'p1 y1', adj: 'Blooming',    t: 'Every ailment on the target grows.', g: 'M3 11L8 4H16L21 11ZM10 11V21H14V11M6 16V17M18 16V17' },
   bone:   { n: 'Bone',   f: 'grave', c: '#ead9a8', e: 'd7',    adj: 'Skeletal',    t: 'Simple, heavy damage.', g: 'M7 7L17 17M7 7L3 8M7 7L8 3M17 17L21 16M17 17L16 21' },
   blood:  { n: 'Blood',  f: 'grave', c: '#e0263f', e: 'd4 e1', adj: 'Crimson',     t: 'Damage that heals you.', g: 'M12 2L6 12L8 19L12 21L16 19L18 12ZM9 13L11 17' },
@@ -1365,6 +1370,7 @@ function endTurn(p) {
   me.numb = Math.max(0, me.numb - 1); me.frail = Math.max(0, me.frail - 1);
   if (settle(p, ev)) return ev;
   for (const f of b.foes) { if (!f.dead) foeTurn(p, f, ev); if (b.over) break; }
+  for (const e of ev) if (e.k === 'dmg' && e.to !== 'me' && (e.src === 'burn' || e.src === 'poison')) b.blow = Math.max(b.blow || 0, e.n); // a big burn is a big hit too
   if (settle(p, ev)) return ev;
   b.turn++; b.spells = SPELLS + (m.spells || 0); b.redraws = 1 + (m.redraw || 0); b.extra = 0;
   me.block = Math.floor(me.block * (m.keep || 0) / 100); me.thorns = Math.floor(me.thorns * .7);
@@ -1373,6 +1379,8 @@ function endTurn(p) {
   ev.push({ k: 'turn', n: b.turn }); draw(p, Math.max(b.hand.length ? 0 : 2, n), ev);
   return ev;
 }
+// What fire and poison will take when a turn starts. The health bar shows it before it happens.
+function coming(hp, burn, poison, id) { const cap = id && beast(id).rule === 'shell' ? 18 : 1e9, a = Math.min(burn, cap, hp); return { burn: a, poison: Math.min(poison, cap, hp - a) }; }
 function foeTurn(p, f, ev) {
   const run = p.run, b = run.battle, me = b.me, B = beast(f.id);
   f.block = B.rule === 'slab' && f.slab ? f.block : 0;
@@ -4791,6 +4799,23 @@ function sync() {
   if (ELDERS[b.foes[0].id]) P.names[b.foes[0].id].runes.forEach((r, i) => { const e = $('#nm' + i), k = P.names[b.foes[0].id].known.includes(r); if (k) { e.className = 'dot ' + (b.named.includes(r) ? 'lit' : 'dimmed'); e.style.setProperty('--c', RUNES[r].c); e.innerHTML = glyph(r); } });
   LIVE.sync(); syncGoal(); syncHand();
 }
+// The part of a health bar that fire and poison are about to take. Picking a spell shows what it would add.
+function soonBar(el, max, burn, poison, id, maybe) {
+  const B = el && $('.bar', el); if (!B) return; let s = $('.soon', B); const hp = +$('.hpn', B).textContent, c = coming(hp, burn, poison, id), n = c.burn + c.poison; if (!s) { if (!n) return; s = document.createElement('s'); s.innerHTML = '<u class="sick"></u><u class="fire"></u>'; B.insertBefore(s, $('b', B)); }
+  s.className = 'soon' + (maybe ? ' maybe' : '') + (n && n >= hp ? ' fatal' : ''); s.style.left = (hp - n) / max * 100 + '%'; s.style.width = n / max * 100 + '%'; s.firstChild.style.flexGrow = c.poison; s.lastChild.style.flexGrow = c.burn;
+}
+const shownEff = pv => pv.isNew ? spellEffects(P, { ...pv.sp, bonus: {} }, pv.k) : pv.e;
+function syncSoon(e = {}) {
+  const run = P.run, b = run && run.battle; if (!b) return;
+  for (const f of b.foes) if (!f.dead) { const on = f.i === U.target, x = (on && e.b || 0) + (e.B || 0), y = (on && e.p || 0) + (e.P || 0); soonBar($('#foe' + f.i), f.max, f.burn + x, f.poison + y, f.id, x + y > 0); }
+  soonBar($('#me'), maxHp(P), b.me.burn, b.me.poison);
+}
+// Fire and poison do nothing the moment you speak, so say when they hurt and how much.
+function whenLine(e, f, more) { // more: a new spell, whose bonus is still a surprise
+  const b = (e.b || 0) + (e.B || 0), p = (e.p || 0) + (e.P || 0); if (!f || !b && !p) return ''; const B = b && b + f.burn, Q = p && p + f.poison;
+  if (more) return `<p class="means when">When its turn starts: ${[B && `${ico('burn')}<b>${B}</b>`, Q && `${ico('poison')}<b>${Q}</b>`].filter(Boolean).join(' and ')} or more</p>`;
+  return `<p class="means when">When its turn starts: ${[B && `${ico('burn')}<b>${B}</b>${Q || B < 2 ? '' : `, then ${B >> 1}${B > 3 ? `, then ${B >> 2}` : ''}`}`, Q && `${ico('poison')}<b>${Q}</b>${B || Q < 2 ? '' : `, then ${Q - 1}${Q > 2 ? `, then ${Q - 2}` : ''}`}`].filter(Boolean).join(' and ')}</p>`;
+}
 function setHp(e, hp, max) { if (!e) return; const i = $('.bar i', e); if (i) { i.style.width = Math.max(0, hp / max * 100) + '%'; $('.hpn', e).textContent = hp; $('.mxn', e).textContent = max; } }
 function syncHand() {
   const run = P.run, b = run.battle, hand = $('#hand'); U.sel = U.sel.filter(i => i < b.hand.length); const mates = Object.fromEntries(run.team.map(t => [t.uid, t]));
@@ -4801,11 +4826,11 @@ function syncHand() {
   $$('.ally').forEach(e => e.classList.toggle('hint', U.sel.some(i => 'ally' + b.hand[i].o === e.id)));
   const pv = U.sel.length ? previewSpell(P, U.sel) : null, F = $('#forge'), f = b.foes[U.target];
   if (pv) {
-    const w = P.words[pv.sp.key]; let chips; if (pv.isNew) { const e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k); chips = effChips(e, estimate(e, f)) + (pv.sp.size > 1 ? twistChips(pv.sp.bonus) : '<span class="chip s-new" data-tip="fresh">First time bonus</span>'); } else chips = effChips(pv.e, estimate(pv.e, f)); const means = U.sel.length === 1 ? `<p class="means">${RUNES[b.hand[U.sel[0]].r].t}</p>` : '';
+    const w = P.words[pv.sp.key]; let chips; if (pv.isNew) { const e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k); chips = effChips(e, estimate(e, f)) + (pv.sp.size > 1 ? twistChips(pv.sp.bonus) : '<span class="chip s-new" data-tip="fresh">First time bonus</span>'); } else chips = effChips(pv.e, estimate(pv.e, f)); const means = whenLine(shownEff(pv), f, pv.isNew && pv.sp.size > 1) || (U.sel.length === 1 ? `<p class="means">${RUNES[b.hand[U.sel[0]].r].t}</p>` : '');
     F.innerHTML = `<h3 class="${pv.isNew ? 'new' : ''} ${pv.sp.great && !pv.isNew ? 'great' : ''}">${pv.isNew ? (w ? 'The stone meant this' : 'Never spoken before') : pv.sp.name}</h3><div class="chips">${chips}${pv.sp.echoes ? '<span class="chip s-misc">Echoes</span>' : ''}${pv.fade < 1 ? `<span class="chip s-fade" data-tip="fade">Fading ${Math.round(pv.fade * 100)}%</span>` : ''}</div>${means}`;
   } else F.innerHTML = `<p class="coach">${coach()}</p>`;
   F.insertAdjacentHTML('beforeend', `<button class="openBook" data-a="spells" aria-label="Open the spellbook">${ico('book')}</button>`);
-  const arts = Object.keys(TALENTS).filter(t => TALENTS[t].art && P.talents[t]);
+  syncSoon(pv ? shownEff(pv) : {}); const arts = Object.keys(TALENTS).filter(t => TALENTS[t].art && P.talents[t]);
   $('#acts').innerHTML = btn('swap', `Swap${b.redraws > 1 ? ' ×' + b.redraws : ''}`, '', !U.sel.length || !b.redraws || U.busy) + btn('speak', `Speak <span class="pips">${Array.from({ length: Math.max(b.spells, SPELLS) }, (_, i) => `<i class="${i < b.spells ? 'on' : ''}"></i>`).join('')}</span>`, 'big', !U.sel.length || b.spells < 1 || U.busy) + btn('end', 'End turn', b.spells < 1 || !b.hand.length ? 'go' : '', U.busy) + (arts.length ? `<div class="arts">${arts.map(a => btn('art:' + a, TALENTS[a].n, 'mini', b.arts[a] || U.busy)).join('')}</div>` : '');
 }
 function coach() {
@@ -4833,8 +4858,8 @@ async function playback(ev) {
     if (e.k === 'cast') { col = RUNES[e.runes[0]].c; said = e.runes; quiet = false; const fresh = e.isNew, A = L && aim(ev, ei), go = () => L ? LIVE.cast(speakers(e.runes), e, A.to) : wait(0); if (E && (!L || e.great && fresh)) FX.sigil(e.runes, e.great && fresh); const g = e.runes.map(r => `<span style="--c:${RUNES[r].c}">${glyph(r)}</span>`).join(''); if (e.great && e.isNew) { SND.great(); await banner(`<span class="gs">${g}</span><b>${e.name}</b><small>A Great Word. The book writes it down twice.</small>`, 'great hold', 1700); await go(); } else if (e.isNew) { SND.cast(e.runes); SND.fresh(); await banner(`<span class="gs">${g}</span><b>${e.name}</b><small>New spell</small>`, 'fresh', L ? 60 : 620); await go(); } else { SND.cast(e.runes); if (L) await go(); else await banner(`<span class="gs">${g}</span><b>${e.name}</b>`, '', 300); } }
     else if (e.k === 'echo') { SND.cast(['echo']); if (L) { const A = aim(ev, ei); LIVE.mates.forEach(a => LIVE.play(a, 'call', { amp: .5 })); HITS.echo(FX, LIVE.spot(LIVE.who(A.to)), .9, RUNES.echo.c); } await wait(260); }
     else if (e.k === 'sig') { col = RUNES[e.rune].c; said = [e.rune]; SND.sig(e.rune); kick($('#mate' + e.uid), 'leap'); if (L && e.uid) { const A = aim(ev, ei); quiet = A.hits; await LIVE.sig(e.uid, e.rune, A.to, A.hits); } else { E && FX.sigil(said); await banner(`<small>${e.by}</small><b>${e.name}</b>`, 'sigban', 600); } }
-    else if (e.k === 'dmg') { if (e.to === 'me') { L && LIVE.hurt('me', e.n, e.src); if (e.n) { E && FX.wound(e.n); float('me', '-' + e.n, 'hurt'); SND.hurt(e.n); kick($('.table'), 'shake', 300); kick(app(), 'flash', 300); } else { E && FX.guard('me'); SND.blocked(); L ? float('me', '', 'blk', 'block') : float('me', 'Blocked', 'blk'); } setHp($('#me'), e.hp, maxHp(P)); } else { const f = P.run.battle && P.run.battle.foes[e.to]; L && LIVE.hurt(e.to, e.n, e.src); L && !e.n ? float(e.to, '', 'blk', 'block') : float(e.to, e.n || 'Blocked', e.src === 'poison' ? 'pois' : e.src === 'burn' ? 'burn' : e.n > 25 ? 'dmg huge' : 'dmg'); e.n ? SND.hit(e.n, e.src) : SND.blocked(); if (!e.n) E && FX.guard(e.to); if (e.n) { if (E && !quiet) FX.strike(e.to, said, e.n, e.src); quiet = false; L || kick(F, 'hit', 260); burst(e.to, e.src === 'poison' ? '#a8e02a' : e.src === 'burn' ? '#ff6a2b' : col, Math.min(26, 6 + e.n / 2)); } if (f) setHp(F, e.hp, f.max); } await wait(150); }
-    else if (e.k === 'st') { E && FX.status(e.to, e.s); SND.st(e.s, e.to === 'me'); float(e.to, '+' + e.n, 'st s-' + e.s, ICON[e.s] ? e.s : 'fresh'); await wait(L ? 110 : 70); }
+    else if (e.k === 'dmg') { if (e.to === 'me') { L && LIVE.hurt('me', e.n, e.src); if (e.n) { E && FX.wound(e.n); float('me', '-' + e.n, 'hurt'); SND.hurt(e.n); kick($('.table'), 'shake', 300); kick(app(), 'flash', 300); } else { E && FX.guard('me'); SND.blocked(); L ? float('me', '', 'blk', 'block') : float('me', 'Blocked', 'blk'); } setHp($('#me'), e.hp, maxHp(P)); } else { const f = P.run.battle && P.run.battle.foes[e.to]; L && LIVE.hurt(e.to, e.n, e.src); L && !e.n ? float(e.to, '', 'blk', 'block') : float(e.to, e.n || 'Blocked', e.src === 'poison' ? 'pois' : e.src === 'burn' ? 'burn' : e.n > 25 ? 'dmg huge' : 'dmg'); e.n ? SND.hit(e.n, e.src) : SND.blocked(); if (!e.n) E && FX.guard(e.to); if (e.n) { if (E && !quiet) FX.strike(e.to, said, e.n, e.src); quiet = false; L || kick(F, 'hit', 260); burst(e.to, e.src === 'poison' ? '#a8e02a' : e.src === 'burn' ? '#ff6a2b' : col, Math.min(26, 6 + e.n / 2)); } if (f) setHp(F, e.hp, f.max); } syncSoon(); await wait(150); }
+    else if (e.k === 'st') { E && FX.status(e.to, e.s); SND.st(e.s, e.to === 'me'); float(e.to, '+' + e.n, 'st s-' + e.s, ICON[e.s] ? e.s : 'fresh'); if (e.s === 'burn' || e.s === 'poison') { syncSoon(); await wait(260); } await wait(L ? 110 : 70); }
     else if (e.k === 'heal') { E && FX.mend(); SND.heal(); float('me', '+' + e.n, 'heal', 'heal'); setHp($('#me'), Math.min(maxHp(P), +$('#me .hpn').textContent + e.n), maxHp(P)); await wait(90); }
     else if (e.k === 'fheal') { L && FX.mend(e.to); float(e.to, '+' + e.n, 'heal', 'heal'); const f = P.run.battle && P.run.battle.foes[e.to]; f && setHp(F, e.hp, f.max); await wait(140); }
     else if (e.k === 'note') { const n = /^\+(\d+) next turn$/.exec(e.t); if (L && NOTED[e.t]) { NOTED[e.t](); await wait(240); } else if (n) { float(e.to, '+' + n[1], 'st', 'draw'); await wait(120); } else { float(e.to, e.t, 'st'); await wait(120); } }
