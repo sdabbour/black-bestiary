@@ -223,6 +223,45 @@ textarea { width: 100%; min-height: 90px; background: var(--panel); color: var(-
 }
 @media (max-height: 620px) and (min-width: 761px) { .battle .forge .chips { max-width: calc(100% - 96px); justify-content: center; } .battle .forge .chip { font-size: 12px; padding: 4px 5px; } }
 .sheet.book, [data-style=eclipse] .sheet.book > .in { padding-bottom: 0; } .sheet.book .x { margin-bottom: 0; }
+
+/* press and hold */
+body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } textarea, input { -webkit-user-select: text; user-select: text; } .hand { touch-action: none; }
+#tip.peek { width: min(330px, calc(100vw - 20px)); max-width: none; padding: 13px 14px; border-radius: 14px; background: #171126; color: #f1ebff; border: 1px solid color-mix(in srgb, var(--region) 55%, #4b4168); box-shadow: 0 14px 40px #000c; font-size: 15px; animation: peekIn .13s ease-out; } @keyframes peekIn { from { opacity: 0; transform: translateY(8px); } }
+#tip.peek .chips { margin: 9px 0 0; } #tip.peek .chip { font-size: 14px; background: color-mix(in srgb, var(--k, #8a8599) 34%, #17121f); } .peekTop { display: flex; gap: 11px; align-items: center; } .peekTop .bp { width: 46px; height: 46px; object-fit: contain; } .peekTop > span:last-child { display: grid; gap: 2px; } .peekTop b { font-family: var(--disp); font-size: 22px; line-height: 1.05; } .orb { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; color: var(--c); background: radial-gradient(circle, color-mix(in srgb, var(--c) 34%, #0c0a14), #0c0a14 72%); box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in srgb, var(--c) 50%, transparent); } .orb .gl { width: 28px; height: 28px; }
+.term { display: flex; gap: 8px; margin: 9px 0 0; font-size: 14px; line-height: 1.35; color: #cfc6e4; } .term b { color: #fff; } .term > .ic { width: 18px; height: 18px; margin-top: 1px; } .term .dot { display: inline-grid; width: 22px; height: 22px; vertical-align: middle; margin-left: 3px; } .term .dot .gl { width: 15px; height: 15px; } .term.own { align-items: center; } .term.own .bp { width: 30px; height: 30px; object-fit: contain; }
+.goesWith { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 11px; padding-top: 10px; border-top: 1px solid #ffffff1c; } .goesWith > small { grid-column: 1 / -1; color: #a99fc4; } .goes { display: flex; gap: 7px; align-items: center; min-width: 0; } .goes .dot { flex: none; width: 28px; height: 28px; } .goes span span, .goes > span:last-child { display: grid; min-width: 0; line-height: 1.15; } .goes b { font-size: 14px; } .goes small { font-size: 12px; color: #b9afd2; }
+.held { outline: 2px solid #fff; outline-offset: 3px; border-radius: 12px; } .means { margin: 0; font-size: 14px; line-height: 1.2; color: var(--dim); }
+@media (max-width: 760px) and (min-height: 700px) { .battle .forge { min-height: 104px; } }
+
+/* goals */
+.wants { display: inline-flex; align-items: center; gap: 7px; margin-top: 5px; padding: 4px 9px; border-radius: 99px; font-size: 14px; line-height: 1.15; color: #ffe7b0; background: #ffd98a1a; box-shadow: inset 0 0 0 1px #ffd98a55; } .wants .ic { width: 16px; height: 16px; flex: none; }
+.goal { position: absolute; z-index: 3; top: 58px; left: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 99px; font-size: 14.500px; line-height: 1; color: #ffe9bf; background: #0d0a16d9; box-shadow: 0 0 0 1px #ffd98a66, 0 3px 12px #0009; transition: opacity .4s, color .3s; } .goal .ic { width: 17px; height: 17px; } .goal .gc { width: 20px; height: 20px; color: #ffcf70; } .arriving .goal { opacity: 0; }
+.gp { display: flex; gap: 4px; } .gp i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px #ffd98a; } .gp i.gone { opacity: .28; } .gp i.on, .gp i.now { background: #ffd98a; } .gp i.now { animation: gpNow 1.4s infinite; } @keyframes gpNow { 50% { box-shadow: 0 0 0 4px #ffd98a44; } } .best { opacity: .7; font-size: 13px; } .best::before { content: 'best '; }
+.goal[data-st=met] { color: #1c1304; background: linear-gradient(#ffe9a8, #e8b34a); box-shadow: 0 0 0 1px #fff3c9, 0 0 22px #ffcf70aa; } .goal[data-st=met] .gc { color: #5a3500; } .goal[data-st=met] .gp i { box-shadow: inset 0 0 0 1.500px #5a3500; } .goal[data-st=met] .gp i:is(.on, .now) { background: #5a3500; animation: none; }
+.goal[data-st=lost] { color: #8d849f; box-shadow: 0 0 0 1px #ffffff1f; } .goal[data-st=lost] .gw { text-decoration: line-through; } .goal[data-st=lost] .gc { color: #6d6580; transform: rotate(9deg); } .goal[data-st=lost] .gp { display: none; }
+.goal.won { animation: goalWon .8s cubic-bezier(.2, 1.6, .4, 1); } @keyframes goalWon { 35% { transform: scale(1.22); } } .goal.broke { animation: goalBroke .5s; } @keyframes goalBroke { 20% { transform: translateX(-7px) rotate(-2deg); } 45% { transform: translateX(6px) rotate(2deg); } 70% { transform: translateX(-3px); } }
+.notch { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.500px; background: #ffd98a; box-shadow: 0 0 0 1px #000a, 0 0 8px #ffd98a; z-index: 1; } .notch.lost { background: #6d6580; box-shadow: none; }
+.goalDone { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 14px; border-radius: 99px; color: #1c1304; background: linear-gradient(#ffe9a8, #e8b34a); font-size: 15px; line-height: 1; box-shadow: 0 0 22px #ffcf7066; } .goalDone .ic { width: 18px; height: 18px; }
+.gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 12px; font-size: 16px; font-weight: 600; color: #e9e2f7; animation: gainIn .5s ease-out; } .gains span { display: inline-flex; align-items: center; gap: 5px; } .gains .ic { width: 17px; height: 17px; } .gains .good { color: #a8f0b8; } .gains .lvl { color: #ffe0a0; } .gains .missed { font-weight: 400; color: #a99fc4; } @keyframes gainIn { from { opacity: 0; transform: translateY(-10px); } }
+/* reward cards, tall like cards in a hand */
+.talls { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 12px; justify-content: center; margin-top: 14px; }
+.tall { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 290px; padding: 12px 11px 14px; text-align: center; color: #f1ebff; border: 1px solid color-mix(in srgb, var(--c) 60%, #3a3150); border-radius: 14px; background: linear-gradient(color-mix(in srgb, var(--c) 26%, #14101f), #100c1a 46%); box-shadow: 0 8px 24px #0009, inset 0 0 0 3px #0b0813, inset 0 0 0 4px color-mix(in srgb, var(--c) 26%, transparent); transition: transform .18s, box-shadow .18s; animation: dealt .45s cubic-bezier(.2, 1.1, .3, 1) backwards; animation-delay: calc(var(--i) * 90ms); } @keyframes dealt { from { opacity: 0; transform: translateY(-46px) rotate(calc((var(--i) - 1) * -7deg)); } }
+.tall:hover { transform: translateY(-6px); } .tall:active { transform: translateY(-3px) scale(.98); } .tArt { width: 100%; height: 104px; display: grid; place-items: center; } .tArt .bp { width: 104px; height: 104px; object-fit: contain; } .gem { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; color: var(--c); background: radial-gradient(circle at 50% 42%, #0a0712 0 44%, color-mix(in srgb, var(--c) 55%, #0a0712) 47%, transparent 72%); } .gem .ic { width: 34px; height: 34px; }
+.tall b { font-family: var(--disp); font-size: 19px; line-height: 1.08; text-wrap: balance; } .tall p { margin: 0; font-size: 14.500px; line-height: 1.28; color: #cfc6e4; } .tFoot { margin-top: auto; min-height: 34px; width: 100%; display: flex; gap: 3px; justify-content: center; align-items: center; } .tFoot .bp { width: 34px; height: 34px; object-fit: contain; } .lvUp { display: inline-flex; align-items: center; gap: 5px; font: 700 18px var(--disp); color: var(--c); } .lvUp .ic { width: 16px; height: 16px; }
+.hpTo { position: relative; width: 86%; height: 9px; border-radius: 9px; background: #000; overflow: hidden; } .hpTo i, .hpTo u { position: absolute; inset: 0 auto 0 0; } .hpTo i { background: #b8f5c4; animation: gpHeal 1.4s infinite; } .hpTo u { background: #3f9a62; } @keyframes gpHeal { 50% { opacity: .45; } }
+.tall.taken { animation: none; transform: translateY(-16px) scale(1.06); box-shadow: 0 0 34px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 3px #0b0813, inset 0 0 0 4px var(--c); z-index: 1; } .tall.left { animation: none; opacity: .15; transform: scale(.92); transition: transform .35s, opacity .35s; }
+@media (max-width: 760px) { .talls { gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; } .tall { min-height: 272px; padding: 9px 7px 11px; } .tArt { height: 84px; } .tArt .bp { width: 88px; height: 88px; } .gem { width: 66px; height: 66px; } .gem .ic { width: 29px; height: 29px; } .tall b { font-size: 16px; } .tall p { font-size: 13.500px; } .goal { top: 52px; font-size: 14px; } .center.story:has(.talls) { padding: 0; } }
+@media (max-height: 460px) and (min-width: 600px) { .tall { min-height: 0; padding: 7px 8px 8px; } .tArt { height: 52px; } .tArt .bp { width: 56px; height: 56px; } .gem { width: 46px; height: 46px; } .gem .ic { width: 21px; height: 21px; } .goal { top: 46px; font-size: 13px; padding: 5px 9px; } }
+@media (prefers-reduced-motion: reduce) { .tall, .goal, .gp i.now, .hpTo i, .gains { animation: none !important; } }
+
+.gem .gl { width: 36px; height: 36px; } .tall p .dot { display: inline-grid; width: 20px; height: 20px; margin: 1px 1px; vertical-align: middle; } .tall p .dot .gl { width: 14px; height: 14px; }
+@media (max-width: 760px) { .asked .foes { padding-top: 40px; } .path { grid-template-rows: auto auto auto 1fr; } .path .art { grid-row: 1 / 5; } .path .wants { grid-column: 2; justify-self: start; align-self: start; font-size: 13.500px; padding: 4px 8px; margin-top: 3px; } .paths.n1 .wants { align-self: center; } }
+@media (max-height: 460px) and (min-width: 600px) { .asked .foes { padding-top: 0; } }
+[data-style=vellum] .wants { color: #5b3a06; background: #b8860b22; box-shadow: inset 0 0 0 1px #8a6414; } [data-style=vellum] .gains { color: #2f2416; } [data-style=vellum] .gains .good { color: #1f6b38; } [data-style=vellum] .gains .lvl { color: #8a4b00; } [data-style=vellum] .gains .missed { color: #6d5f48; } [data-style=vellum] .means { color: #5b4d38; }
+@media (max-height: 460px) and (min-width: 600px) { .story:has(.talls) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; } .story:has(.talls) h1 { font-size: 22px; margin: 0; } .story:has(.talls) h2 { display: none; } .story:has(.talls) .goalDone { margin: 0; padding: 5px 11px; font-size: 13px; } .story:has(.talls) .dim { width: 100%; margin: 0; font-size: 14px; } .story .talls { width: 100%; margin-top: 6px; } .story .tall { min-height: 176px; } .runMain:has(.talls) { padding: 10px 14px 14px; } }
+.picks .talls { margin-top: 0; } @media (max-width: 760px) { .picks .tall { min-height: 196px; padding: 6px 6px 8px; gap: 4px; } .picks .tArt { height: 58px; } .picks .gem { width: 54px; height: 54px; } .picks .gem .ic, .picks .gem .gl { width: 25px; height: 25px; } .picks .tall p { font-size: 13px; line-height: 1.22; } .picks .tFoot, .picks .tFoot .bp { min-height: 0; height: 28px; } }
+@media (max-width: 760px) and (max-height: 720px) { .picks .tall { min-height: 160px; } .picks .tArt { height: 44px; } .picks .gem { width: 42px; height: 42px; } .picks .tFoot { display: none; } .tale .table:has(.talls) .team { display: none; } }
+@media (max-height: 460px) and (min-width: 600px) { .picks .tall { flex-direction: column; gap: 2px; padding: 5px 7px; } .picks .tArt, .picks .tFoot { display: none; } }
 .keepBar { position: fixed; z-index: 70; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 14px; border-radius: 14px; background: #161022f2; border: 1px solid #6d5aa8; box-shadow: 0 8px 26px #000a; color: #f4efff; font-size: 15px; line-height: 1.35; } .keepBar p { flex: 1; margin: 0; } .keepBar svg { width: 21px; height: 21px; vertical-align: -5px; fill: none; stroke: #8ec5ff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .keepBar button { min-width: 44px; height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 24px; cursor: pointer; } .keepBar .go { padding: 0 16px; border-radius: 10px; background: #b9a2ff; color: #120b22; font-size: 16px; font-weight: 600; } .keepBar [hidden] { display: none; }
 body:not(:has(#app.welcome, #app.den)) .keepBar { display: none; }
@@ -800,7 +839,25 @@ Sixth Finger|hand:1|Very useful for holding things.
 Second-Hand Watch|redraw:1|Runs backward if you ask nicely.
 Student's Notebook|xp:30|The margins are the interesting part.
 Beeswax Seal|stale:15|Keeps old words fresh.
-Sleeping Brick|keep:40|It dreams of walls.`.split('\n')) { const [n, m, t] = row.split('|'); const id = slug(n); TRINKETS[id] = { id, n, m: parseMods(m), t }; }
+Sleeping Brick|keep:40|It dreams of walls.
+Stoker's Glove|burnX:1 forge:8|The other hand did not make it.
+Slag Button|foeBurn:2 might0:1|Off a very hot coat.
+Barnacled Key|deep:10 draw1:1|Opens the sea, a little.
+Bottled Drip|foeChill:2 ward0:3|It fell on you once. You kept it.
+Bramble Bracelet|wild:10 thorns0:2|A gift. Nobody admits to it.
+Mouldy Acorn|foePoison:2 regen0:2|There is a very sick oak in there.
+Coffin Nail|bleedX:1 foeCrack:1|Slightly used.
+Unbroken Wishbone|grave:10 killHeal:3|Both sides are still arguing.
+Weathercock's Beak|sky:10 redrawBlock:3|Always points at the trouble.
+Thunder Egg|block0:5 triPow:8|Do not sit on it.
+Odd Slipper|veil:10 shroud0:1|The other one is still walking.
+Sheep Number Nine|drowseX:1 foeDrowse:2|You never get as far as ten.`.split('\n')) { const [n, m, t] = row.split('|'); const id = slug(n); TRINKETS[id] = { id, n, m: parseMods(m), t }; }
+
+// Where a trinket belongs, and which runes it needs to be any use. Offers are chosen with these, so they fit the region and the team.
+const HOME = { foeBurn: 'forge', burnX: 'forge', forge: 'forge', might0: 'forge', foeChill: 'deep', chillX: 'deep', deep: 'deep', draw1: 'deep', ward0: 'deep', foePoison: 'wild', poisonX: 'wild', wild: 'wild', thorns0: 'wild', regen0: 'wild', foeCrack: 'grave', bleedX: 'grave', grave: 'grave', killHeal: 'grave', lowPow: 'grave', sky: 'sky', block0: 'sky', triPow: 'sky', redrawBlock: 'sky', foeDrowse: 'veil', drowseX: 'veil', veil: 'veil', shroud0: 'veil', purePow: 'veil' };
+const NEEDS = { burnX: ['ember'], chillX: ['frost'], poisonX: ['venom', 'spore'], drowseX: ['dream'], bleedX: ['blood', 'glass', 'iron'], blockX: ['stone', 'root', 'moon', 'thorn', 'mirror'], keep: ['stone', 'root', 'moon', 'thorn', 'mirror'] };
+for (const f in REGIONS) NEEDS[f] = RUNE_IDS.filter(r => RUNES[r].f === f);
+const homeOf = id => { const m = TRINKETS[id].m, k = Object.keys(m).find(x => REGIONS[x]) || Object.keys(m).find(x => HOME[x]); return k ? HOME[k] : null; };
 
 const RELICS = {};
 for (const row of `cauldron|Cauldron's Lid|ward0:4
@@ -977,19 +1034,54 @@ function offerPaths(p) {
   } else out.push(rnd(run) < .5 ? pack() : hunt());
   if (run.step === run.starsAt) { const not = run.team.map(t => t.id), id = pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
+  const asked = []; for (const c of out) if (c.foes) { c.goal = makeGoal(p, c, asked); asked.push(c.goal.k); }
   run.choices = out;
 }
 function choosePath(p, i) {
-  const run = p.run, c = run.choices[i]; run.node = c; run.lastQuiet = !c.foes && c.t !== 'shadow'; const ev = [];
+  const run = p.run, c = run.choices[i]; run.node = c; run.gain = null; if (c.foes && c.t !== 'elder' && !c.goal) c.goal = makeGoal(p, c); run.lastQuiet = !c.foes && c.t !== 'shadow'; const ev = [];
   if (c.foes) startBattle(p, c.foes, ev);
   else if (c.t === 'event') { run.phase = 'event'; run.event = c.ev; run.lastEv = c.ev; run.outcome = null; }
   else if (c.t === 'stars') { beastNote(p, c.id).seen++; raiseSky(p, [{ id: c.id, from: 'sky' }]); }
   else if (c.t === 'shadow') { for (const id of c.who) beastNote(p, id).seen++; run.shadow = { foes: c.who, seed: ri(run, 2 ** 31) }; run.phase = 'shadow'; }
   else run.phase = c.t;
-  if (c.t === 'cache') run.offer = offerTrinkets(run, 3);
+  if (c.t === 'cache') run.offer = offerTrinkets(p, 3);
   return ev;
 }
-function offerTrinkets(run, n) { return shuffle(run, Object.keys(TRINKETS).filter(t => !run.trinkets.includes(t))).slice(0, n); }
+// Trinkets worth showing: things this team can use, and never something from a region that is neither here nor in the team's runes.
+const usersOf = (run, id) => { const need = Object.keys(TRINKETS[id].m).filter(k => NEEDS[k]); return need.length ? run.team.filter(t => need.every(k => beast(t.id).runes.some(r => NEEDS[k].includes(r)))) : null; };
+function fits(p, id) {
+  const run = p.run, m = TRINKETS[id].m, rs = run.team.flatMap(t => beast(t.id).runes), home = homeOf(id);
+  for (const k in m) if (NEEDS[k] && rs.filter(r => NEEDS[k].includes(r)).length < (REGIONS[k] ? 2 : 1)) return false;
+  if (m.greatPow && !Object.keys(GREAT_WORDS).some(k => p.spells[k])) return false;
+  if (m.purePow && new Set(rs).size === rs.length) return false;
+  return !home || home === run.region || rs.filter(r => RUNES[r].f === home).length >= 2;
+}
+function offerTrinkets(p, n) { // the first belongs to the region you are in, the rest suit your team
+  const run = p.run, all = shuffle(run, Object.keys(TRINKETS).filter(t => !run.trinkets.includes(t))), good = all.filter(t => fits(p, t)), here = good.find(t => homeOf(t) === run.region), out = here ? [here] : [];
+  const mine = good.find(t => t !== here && usersOf(run, t)); if (mine && out.length < n) out.push(mine);
+  for (const t of [...good, ...all]) { if (out.length >= n) break; if (!out.includes(t)) out.push(t); }
+  return out;
+}
+const spoilHeal = p => Math.round(maxHp(p) * .25);
+function offerSpoils(p) { // something from here, a beast to train, and healing if you need it or a second trinket if you do not
+  const run = p.run, hurt = run.hp < maxHp(p) * .75, ts = offerTrinkets(p, hurt ? 1 : 2), low = Math.min(...run.team.map(t => t.lv)), c = run.team.map((t, i) => i).filter(i => run.team[i].lv <= low + 1);
+  const out = [ts[0] && { k: 'trinket', id: ts[0] }, { k: 'sharpen', i: pick(run, c) }, hurt ? { k: 'heal', n: spoilHeal(p) } : ts[1] && { k: 'trinket', id: ts[1] }].filter(Boolean);
+  if (out.length < 3) { const i = run.team.findIndex((t, i) => i !== out.find(s => s.k === 'sharpen').i); if (i >= 0) out.push({ k: 'sharpen', i }); } return out;
+}
+// Goals: every fight but an Elder asks for something. Do it, and you get to choose a reward. The goal is on the path before you take it.
+const GOAL_N = { swift: { hunt: [2, 3, 3], pack: [2, 3, 4], lair: [3, 4, 5] }, hale: { hunt: [.06, .08, .12], pack: [.08, .13, .22], lair: [.1, .13, .17] }, fresh: { hunt: [3, 4, 5], pack: [4, 4, 5], lair: [4, 5, 5] }, crown: { hunt: [1, 1, 1], pack: [1, 1, 1], lair: [1, 1, 1] }, blow: { hunt: [.33, .25, .2], pack: [.32, .24, .18], lair: [.28, .2, .16] } };
+function makeGoal(p, c, not = []) {
+  const run = p.run, r = Math.min(2, run.regionNo), at = k => GOAL_N[k][c.t][r];
+  const lose = Math.max(2, Math.round(maxHp(p) * at('hale'))), ks = ['swift', 'hale', 'fresh', 'crown', 'blow'].filter(k => k === 'hale' ? run.hp > lose * 2 : k !== 'crown' || beast(c.foes[0]).bind !== 'sig');
+  const k = pick(run, ks.filter(x => !not.includes(x)));
+  return { k, n: k === 'hale' ? run.hp - lose : k === 'blow' ? Math.round(c.foes.reduce((s, id) => s + foeHp(run, id, c.foes.length), 0) * at(k) / 5) * 5 : at(k) };
+}
+function goalState(run) { // 'open', 'met' or 'lost'
+  const b = run.battle, g = b.goal; if (!g) return 'met';
+  if (g.k === 'swift') return b.turn > g.n ? 'lost' : b.over === 'won' ? 'met' : 'open'; if (g.k === 'hale') return Math.min(b.low, run.hp) < g.n ? 'lost' : b.over === 'won' ? 'met' : 'open';
+  return goalNow(b) >= g.n ? 'met' : b.over ? 'lost' : 'open';
+}
+const goalNow = b => ({ swift: b.turn, hale: b.low, fresh: b.news, crown: b.crown, blow: b.blow }[b.goal.k]);
 function takeTrinket(p, id) { const before = maxHp(p); p.run.trinkets.push(id); const d = maxHp(p) - before; if (d > 0) p.run.hp += d; p.seen['t:' + id] = 1; }
 // A shadow fight: other beasts, a health bar of its own, and rewards of its own (shadow.js). Losing one costs some health, never the run.
 function shadowFoes(run) {
@@ -1000,7 +1092,7 @@ function shadowFoes(run) {
 function shadowDone(p, won) {
   const run = p.run, m = mods(p), ev = []; if (!won) { const n = Math.min(run.hp - 1, Math.round(maxHp(p) * .2)); run.hp -= n; run.shadow.done = 'lost'; run.shadow.lost = n; return; }
   const base = 15 * (1 + run.regionNo * .5), xp = Math.round(base * (1 + (m.xp || 0) / 100) * (1 + run.depth * .2)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100)), lv = p.level;
-  gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow; run.shadow = null; run.pending = []; run.reward = { xp, marrow, healed: 0, up: p.level - lv, elder: null, missed: [], trinkets: offerTrinkets(run, 3) }; run.phase = 'reward';
+  gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow; run.shadow = null; run.pending = []; run.reward = { xp, marrow, healed: 0, up: p.level - lv, elder: null, missed: [], trinkets: offerTrinkets(p, 3) }; run.phase = 'reward';
 }
 function nextStep(p) { p.run.step++; p.run.told = null; offerPaths(p); }
 const heal = (p, n) => { const run = p.run, b = run.hp; run.hp = Math.min(maxHp(p), run.hp + Math.round(n)); return run.hp - b; };
@@ -1030,7 +1122,7 @@ function runEvent(p, oi) {
     else if (k === 'max') { run.maxBonus += n; run.hp = Math.max(1, Math.min(run.hp + Math.max(0, n), maxHp(p))); out.got.push(`${n > 0 ? '+' : ''}${n} max health for this run`); say(k, n); }
     else if (k === 'marrow') { p.marrow = Math.max(0, p.marrow + n); out.got.push(`${n > 0 ? 'Found' : 'Paid'} ${Math.abs(n)} marrow`); say(k, n, { at: p.marrow }); }
     else if (k === 'xp') { gainXp(p, n); out.got.push(`+${n} experience`); say(k, n); }
-    else if (k === 'trinket') { const t = offerTrinkets(run, 1)[0]; if (t) { takeTrinket(p, t); say(k, 1, { id: t }); out.got.push(`Found: ${TRINKETS[t].n}. ${modText(TRINKETS[t].m)}`); } }
+    else if (k === 'trinket') { const t = offerTrinkets(p, 3)[ri(run, 3)]; if (t) { takeTrinket(p, t); say(k, 1, { id: t }); out.got.push(`Found: ${TRINKETS[t].n}. ${modText(TRINKETS[t].m)}`); } }
     else if (k === 'word') { const w = learnWord(p); if (w) { out.word = w; say(k, 1); out.got.push(`Part of a Great Word: ${w.name}`); } else out.got.push('You already know every word it had'); }
     else if (k === 'name') { const w = learnName(p); if (w) { out.nm = w; say(k, 1); out.got.push(`${RUNES[w.rune].n} is in the true name of ${ELDERS[w.elder].name}`); } else out.got.push('You already know this name'); }
     else if (k === 'sharpen') { const i = ri(run, run.team.length); sharpen(p, i); say(k, 1, { uid: run.team[i].uid, id: run.team[i].id, lv: run.team[i].lv }); out.got.push(`${beast(run.team[i].id).name} grew stronger`); }
@@ -1041,12 +1133,12 @@ function runEvent(p, oi) {
 const eventCost = o => { const m = o[1].match(/marrow-(\d+)/); return m ? +m[1] : 0; };
 
 // ---------- battle ----------
-const HP_BASE = { common: 100, uncommon: 115, rare: 155, elder: 245 }, P_BASE = { common: 13.4, uncommon: 14.6, rare: 16.2, elder: 16.8 };
+const HP_BASE = { common: 100, uncommon: 115, rare: 155, elder: 245 }, P_BASE = { common: 12.7, uncommon: 13.9, rare: 15.2, elder: 15.4 };
 const REGION_HP = [1, 2, 3.4], REGION_P = [1, 1.65, 2.6];
+const foeHp = (run, id, n) => HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
 function makeFoe(p, id, i, n) {
-  const run = p.run, B = beast(id), dep = 1 + run.depth * .16;
-  const stepUp = 1 + run.step * .05;
-  const hp = Math.round(HP_BASE[B.rarity] * REGION_HP[run.regionNo] * stepUp * dep * (n > 1 ? (n > 2 ? .5 : .62) : 1) * (.94 + rnd(run) * .12));
+  const run = p.run, B = beast(id);
+  const hp = Math.round(foeHp(run, id, n) * (.94 + rnd(run) * .12));
   const P = P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
   const own = shuffle(run, [...new Set(B.runes)]);
   const pattern = B.elder ? [own[0], 'bite', own[1], own[2], 'bite', own[3]] : [own[0], 'bite', own[1 % own.length], ...(own[2] ? [own[2]] : []), 'bite'];
@@ -1055,7 +1147,7 @@ function makeFoe(p, id, i, n) {
   return f;
 }
 function startBattle(p, ids, ev) {
-  const run = p.run, m = mods(p), b = run.battle = { turn: 1, foes: [], me: { block: m.block0 || 0, ward: m.ward0 || 0, thorns: m.thorns0 || 0, regen: m.regen0 || 0, shroud: m.shroud0 || 0, might: m.might0 || 0, burn: 0, poison: 0, frail: 0, numb: 0, snare: 0 }, pile: [], discard: [], hand: [], charge: {}, used: {}, arts: {}, spells: SPELLS + (m.spells || 0), redraws: 1 + (m.redraw || 0), drawNext: 0, extra: 0, hurt: 0, named: [], u: 1, over: null };
+  const run = p.run, m = mods(p), b = run.battle = { turn: 1, foes: [], me: { block: m.block0 || 0, ward: m.ward0 || 0, thorns: m.thorns0 || 0, regen: m.regen0 || 0, shroud: m.shroud0 || 0, might: m.might0 || 0, burn: 0, poison: 0, frail: 0, numb: 0, snare: 0 }, pile: [], discard: [], hand: [], charge: {}, used: {}, arts: {}, spells: SPELLS + (m.spells || 0), redraws: 1 + (m.redraw || 0), drawNext: 0, extra: 0, hurt: 0, named: [], u: 1, over: null, goal: run.node && run.node.goal || null, low: run.hp, news: 0, crown: 0, blow: 0 };
   run.phase = 'battle';
   ids.forEach((id, i) => { const f = makeFoe(p, id, i, ids.length); f.burn += m.foeBurn || 0; f.poison += m.foePoison || 0; f.chill += m.foeChill || 0; f.cracked += m.foeCrack || 0; f.drowse += m.foeDrowse || 0; b.foes.push(f); beastNote(p, id).seen++; });
   for (const t of run.team) { b.charge[t.uid] = Math.min((run.charge && run.charge[t.uid] || 0) + (m.charge0 || 0), sigOf(beast(t.id)).need); for (const r of beast(t.id).runes) b.pile.push({ u: b.u++, r, o: t.uid }); }
@@ -1145,7 +1237,7 @@ function hurtFoe(p, f, n, src, ev, info) {
 function killFoe(p, f, over, src, ev, info = {}) {
   const run = p.run, b = run.battle, B = beast(f.id), m = mods(p);
   if (B.rule === 'nine' && !f.revived) { f.revived = true; f.hp = Math.round(f.max / 3); ev.push({ k: 'revive', to: f.i, hp: f.hp }); return; }
-  f.dead = true; const n = beastNote(p, f.id); n.beat++;
+  f.dead = true; const n = beastNote(p, f.id); n.beat++; b.crown = src.k === 'sig' && !alive(b).length ? 1 : 0;
   const has = r => info.runes && info.runes.includes(r), ail = src.k === 'burn' || src.k === 'poison';
   const c = B.bind; const guard = b.me.block + b.me.ward;
   const ok = c.startsWith('r:') ? has(c.slice(2)) : {
@@ -1164,7 +1256,7 @@ function hurtMe(p, n, ev, src) {
     if (me.shroud > 0) { me.shroud--; n = Math.ceil(n / 2); ev.push({ k: 'note', to: 'me', t: 'Shrouded' }); }
     const x = Math.min(me.block, n); me.block -= x; n -= x; const y = Math.min(me.ward, n); me.ward -= y; n -= y; bl = x + y;
   }
-  run.hp = Math.max(0, run.hp - n); b.hurt += n; ev.push({ k: 'dmg', to: 'me', n, bl, hp: run.hp, src: src.k });
+  run.hp = Math.max(0, run.hp - n); b.hurt += n; b.low = Math.min(b.low === undefined ? run.hp : b.low, run.hp); ev.push({ k: 'dmg', to: 'me', n, bl, hp: run.hp, src: src.k });
   if (run.hp <= 0) b.over = 'lost';
   return n;
 }
@@ -1211,19 +1303,21 @@ function castSpell(p, idxs, ti) {
   const info = { runes: sp.runes, size: sp.size, isNew, empty: b.hand.length === 0, k, guard: b.me.block + b.me.ward };
   const learned = isNew && p.words[sp.key];
   ev.push({ k: 'cast', name: sp.name, runes: sp.runes, isNew, great: sp.great, to: ti });
-  if (isNew) { run.found.spells++; }
+  if (isNew) { run.found.spells++; b.news = (b.news || 0) + 1; }
   for (const h of hs) { b.discard.push(h); addCharge(p, h.o, 1); }
   applyEffects(p, pv.e, ti, { k: 'spell' }, info, ev);
   for (let i = 0; i < sp.echoes && !b.over && alive(b).length; i++) {
     const e2 = {}; for (const x in pv.e) if (!FLAT.has(x) || x === 'm') e2[x] = Math.max(1, Math.round(pv.e[x] * .4));
     ev.push({ k: 'echo' }); applyEffects(p, e2, ti, { k: 'spell' }, { ...info, k: k * .6 }, ev);
   }
+  bigBlow(b, ev);
   b.used[sp.key] = (b.used[sp.key] || 0) + 1;
   p.spells[sp.key] = (p.spells[sp.key] || 0) + 1;
   if (isNew) { gainXp(p, Math.round((sp.great ? 20 : sp.size) * (1 + (m.xp || 0) / 100)), ev); if (m.newDraw && b.extra < 4) { b.extra++; draw(p, m.newDraw, ev); } }
   speakName(p, sp.runes, ev);
   settle(p, ev); return ev;
 }
+const bigBlow = (b, ev) => { b.blow = Math.max(b.blow || 0, ev.reduce((s, e) => s + (e.k === 'dmg' && e.to !== 'me' ? e.n : 0), 0)); };
 function speakName(p, runes, ev) {
   const b = p.run.battle, f = b.foes.find(x => ELDERS[x.id] && !x.dead); if (!f) return;
   const nm = p.names[f.id];
@@ -1243,7 +1337,7 @@ function useSig(p, uid, ti) {
   b.charge[uid] = 0; const m = mods(p), k = (1 + (t.lv - 1) * .1 + (p.level - 1) * .03 + (m.power || 0) / 100) * (1 + run.regionNo * .25);
   const e = {}; for (const x in s.e) e[x] = FLAT.has(x) ? s.e[x] : Math.round(s.e[x] * k);
   ev.push({ k: 'sig', uid, name: s.name, by: B.name, rune: B.runes[0] });
-  applyEffects(p, e, ti, { k: 'sig' }, { k }, ev); if (m.sigBlock) gain(p, 'block', m.sigBlock, ev);
+  applyEffects(p, e, ti, { k: 'sig' }, { k }, ev); bigBlow(b, ev); if (m.sigBlock) gain(p, 'block', m.sigBlock, ev);
   settle(p, ev); return ev;
 }
 function useArt(p, id, ti) {
@@ -1315,13 +1409,12 @@ function claimVictory(p) {
   const run = p.run, b = run.battle, m = mods(p), t = run.node.t, ev = [];
   const base = { hunt: 9, pack: 12, lair: 18, elder: 32 }[t] * (1 + run.regionNo * .5);
   const xp = Math.round(base * (1 + (m.xp || 0) / 100) * (1 + run.depth * .2)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100));
-  const lv = p.level; gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow;
+  const lv = p.level, met = t === 'elder' || goalState(run) === 'met'; gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow;
   const healed = heal(p, 4 + (m.healAfter || 0));
   run.pending = [];
   const r = run.reward = { xp, marrow, healed, up: p.level - lv, elder: null, missed: [] };
   if (t === 'elder') { const id = run.elder; p.relics[id] = Math.min(5, (p.relics[id] || 0) + 1); if (p.worn.length < 3 && !p.worn.includes(id)) p.worn.push(id); r.elder = id; r.rank = p.relics[id]; heal(p, maxHp(p) * .4); }
-  if (t === 'elder' || t === 'lair') r.trinkets = offerTrinkets(run, 3);
-  else r.spoils = [{ k: 'trinket', id: offerTrinkets(run, 1)[0] }, { k: 'sharpen', i: ri(run, run.team.length) }, { k: 'heal', n: Math.round(maxHp(p) * .22) }];
+  r.goal = b.goal || null; if (!met) r.none = 1; else if (t === 'elder' || t === 'lair') r.trinkets = offerTrinkets(p, 3); else r.spoils = offerSpoils(p);
   run.charge = { ...b.charge }; // what your beasts have built up stays with them until they use it
   run.phase = 'reward'; run.battle = null; raiseSky(p, [...new Set(b.foes.map(f => f.id))].map(id => ({ id, help: b.foes.some(f => f.id === id && f.won) })));
 }
@@ -1329,7 +1422,7 @@ function claimVictory(p) {
 // Beating it the way it likes, or speaking an Elder's true name, leaves some of them lit already.
 function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: ri(run, 2 ** 31) })); run.phase = 'sky'; }
 function skyDone(p, won) { const run = p.run, s = run.sky[0]; s.done = won ? 'won' : 'lost'; if (won) run.pending = [s.id]; }
-function nextSky(p) { const run = p.run; run.pending = []; run.sky.shift(); if (run.sky.length) return; run.sky = null; if (run.node.t === 'stars') nextStep(p); else run.phase = 'reward'; }
+function nextSky(p) { const run = p.run; run.pending = []; run.sky.shift(); if (run.sky.length) return; run.sky = null; if (run.node.t === 'stars') nextStep(p); else if (run.reward.none) { run.gain = run.reward; nextStep(p); } else run.phase = 'reward'; }
 function bindPending(p, id, replace = -1) {
   const run = p.run; run.pending = run.pending.filter(x => x !== id); beastNote(p, id).bound++;
   const t = { uid: run.uid++, id, lv: 1 + run.regionNo };
@@ -4366,6 +4459,75 @@ function bookSheet() {
 }
 const inBook = () => !$('#modal').hidden && $('#modal .book');
 
+// Press and hold: on a phone there is no hovering, so holding a finger on anything in a fight explains it. Slide along the runes to read each one.
+const EFF_TERM = { b: 'burn', B: 'burn', p: 'poison', P: 'poison', c: 'chill', C: 'chill', z: 'drowse', Z: 'drowse', k: 'cracked', l: 'bleed', g: 'block', w: 'ward', t: 'thorns', r: 'regen', s: 'shroud', u: 'charge', v: 'might' };
+const termLines = ks => [...new Set(ks)].filter(k => TERMS[k]).map(k => { const [a, ...b] = TERMS[k].split(': '); return `<p class="term">${ICON[k] ? ico(k) : ''}<span><b>${a}</b> ${b.join(': ')}</span></p>`; }).join('');
+function runeCard(i) { // one rune in your hand: what it does, whose it is, and what it would do with the others you hold
+  const b = P.run.battle, h = b.hand[i]; if (!h) return ''; const R = RUNES[h.r], own = P.run.team.find(t => t.uid === h.o), pv = previewSpell(P, [i]), e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k), seen = new Set(), mates = [];
+  b.hand.forEach((o, j) => { if (j === i || seen.has(o.r)) return; seen.add(o.r); const k = spellKey([h.r, o.r]), known = P.spells[k]; mates.push(`<span class="goes" style="--c:${RUNES[o.r].c}">${runeDot(o.r)}<span><b>${known ? spellOf([h.r, o.r]).name : RUNES[o.r].n}</b><small>adds ${Object.keys(PAIR[k].e).filter(x => TWIST_WORD[x]).slice(0, 2).map(x => TWIST_WORD[x]).join(' and ')}</small></span></span>`); });
+  return `<div class="peekTop" style="--c:${R.c}"><span class="orb">${glyph(h.r)}</span><span><b>${R.n}</b><span>${R.t}</span></span></div><div class="chips">${effChips(e, estimate(e, b.foes[U.target]))}</div>${termLines(Object.keys(e).map(k => EFF_TERM[k]).filter(Boolean))}${own ? `<p class="term own">${pic(own.id, '', 160)}<span>Using it charges <b>${beast(own.id).name}</b></span></p>` : ''}${mates.length ? `<div class="goesWith"><small>Together with</small>${mates.join('')}</div>` : ''}`;
+}
+function foeCard(i) {
+  const f = P.run.battle.foes[i]; if (!f || f.dead) return ''; const t = document.createElement('div'); t.innerHTML = intentHTML(f); const says = t.querySelector('[data-tip-text]'), on = ['block', 'shroud', 'might', 'thorns', ...ailments(f)].filter(k => f[k]);
+  return `<div class="peekTop"><span><b>${beast(f.id).name}</b><span>${f.hp} of ${f.max} health</span></span></div><p class="term">${ico('wind')}<span><b>Next</b> ${esc(says ? says.dataset.tipText : '')}</span></p><p class="term">${ico('fresh')}<span><b>Likes</b> ${riddle(f.id)}</span></p>${termLines(on)}`;
+}
+function mateCard(uid) {
+  const t = P.run.team.find(x => x.uid === uid), s = sigOf(beast(t.id)), c = P.run.battle.charge[uid] || 0;
+  return `<div class="peekTop">${pic(t.id, '', 160)}<span><b>${beast(t.id).name}</b><span>${s.name}</span></span></div><div class="chips">${effChips(s.e)}</div><p class="term">${ico('charge')}<span>${c >= s.need ? 'Ready. Tap it to use it.' : `<b>${c} of ${s.need}</b> charge. Its own runes fill it: ${beast(t.id).runes.map(runeDot).join('')}`}</span></p>`;
+}
+function cardFor(t) { // what to say about the thing under a finger
+  if (!t || !t.closest) return null; const q = t.closest('[data-tip],[data-tip-text]'), said = q && (q.dataset.tipText ? esc(q.dataset.tipText) : TERMS[q.dataset.tip]);
+  if (P && P.run && P.run.phase === 'battle' && !U.page && $('#modal').hidden) {
+    const r = t.closest('.rune'), m = t.closest('.sig, .ally'), f = t.closest('.foe'); if (r) return [r, runeCard(+r.dataset.a.split(':')[1])]; if (m) return [m, mateCard(+m.dataset.a.split(':')[1])]; if (said) return [q, said]; if (f) return [$('.plate', f), foeCard(+f.dataset.a.split(':')[1])];
+  }
+  return said ? [q, said] : null;
+}
+const PEEK = {
+  t: 0, on: null, from: null, ate: false,
+  show(el) { const c = cardFor(el); if (!c || !c[1]) return false; if (this.on === c[0]) return true; this.on = c[0]; tip(...c, true); $$('.held').forEach(e => e.classList.remove('held')); c[0].classList.add('held'); if (!P.tips.held) { P.tips.held = 1; } return true; },
+  hide() { clearTimeout(this.t); if (this.on) { this.on.classList.remove('held'); this.on = null; hideTip(); } },
+  down(e) { this.ate = false; this.hide(); if (e.pointerType === 'mouse' || !P) return; this.from = [e.clientX, e.clientY]; const el = e.target; this.t = setTimeout(() => { if (this.show(el)) { this.ate = true; SND.tap(); navigator.vibrate && navigator.vibrate(8); } }, 330); },
+  move(e) { if (!this.from) return; if (this.ate) { const el = document.elementFromPoint(e.clientX, e.clientY), r = el && el.closest('.rune'); if (r) this.show(r); } else if (Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]) > 11) clearTimeout(this.t); },
+  up() { clearTimeout(this.t); this.from = null; } // the card stays up after you let go, until you touch something else
+};
+document.addEventListener('pointerdown', e => PEEK.down(e), true); document.addEventListener('pointermove', e => PEEK.move(e)); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => PEEK.up());
+document.addEventListener('click', e => { if (PEEK.ate) { PEEK.ate = false; e.stopPropagation(); e.preventDefault(); } }, true); // holding is for reading, so it does not also press the button
+document.addEventListener('contextmenu', e => { if (!e.target.closest('textarea, input')) e.preventDefault(); });
+// with a mouse, resting on a rune for a moment shows the same card
+let restT; document.addEventListener('mouseover', e => { if (!matchMedia('(hover: hover)').matches) return; clearTimeout(restT); const r = e.target.closest && e.target.closest('.rune'); if (r) restT = setTimeout(() => { if (r.isConnected && r.matches(':hover')) { const c = cardFor(r); c && c[1] && tip(...c, true); } }, 550); });
+document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.rune')) { clearTimeout(restT); if (!PEEK.on) hideTip(); } });
+
+// Goals on screen: what a fight asks of you, how it is going, and the reward cards you choose from when you manage it.
+const GOAL = { swift: ['hour', n => `Win by turn ${n}`], hale: ['heal', n => `Never drop below ${n} health`], fresh: ['fresh', n => `Speak ${n} new spells`], crown: ['crownOf', () => 'Finish with a signature move'], blow: ['dmg', n => `Deal ${n} in one go`] };
+const goalWords = g => GOAL[g.k][1](g.n);
+const goalLine = g => `<span class="wants">${ico(GOAL[g.k][0])}<span>${goalWords(g)}</span>${ico('chest')}</span>`;
+function goalHTML(run) {
+  const b = run.battle, g = b.goal, st = goalState(run), now = goalNow(b), pips = (n, f) => `<span class="gp">${Array.from({ length: n }, (_, i) => `<i class="${f(i)}"></i>`).join('')}</span>`;
+  const how = g.k === 'swift' ? pips(g.n, i => i + 1 < b.turn ? 'gone' : i + 1 === b.turn ? 'now' : '') : g.k === 'fresh' ? pips(g.n, i => i < now ? 'on' : '') : g.k === 'blow' && now ? `<span class="best">${Math.min(now, g.n)}</span>` : '';
+  return `${ico(GOAL[g.k][0], 'gi')}<span class="gw">${goalWords(g)}</span>${how}${ico(st === 'met' ? 'chestOpen' : 'chest', 'gc')}`;
+}
+function syncGoal() { // the chip in a fight. It lights up when you manage it, and breaks when you no longer can
+  const run = P.run, b = run && run.battle, e = $('#goal'); if (!b || !b.goal || !e) return; const st = goalState(run), was = e.dataset.st, said = { open: 'Do this and you choose a reward after the fight.', met: 'Done. You choose a reward after the fight.', lost: 'Too late for this one. You still get experience and marrow.' }[st];
+  e.innerHTML = goalHTML(run); e.dataset.st = st; e.dataset.tipText = `${goalWords(b.goal)}. ${said}`; if (was && was !== st) { kick(e, st === 'met' ? 'won' : 'broke', 900); st === 'met' ? SND.ready() : SND.blocked(); }
+  const m = $('#me .bar'); if (b.goal.k === 'hale' && m) { let u = $('.notch', m); if (!u) { u = document.createElement('u'); u.className = 'notch'; m.append(u); } u.style.left = b.goal.n / maxHp(P) * 100 + '%'; u.classList.toggle('lost', st === 'lost'); }
+}
+// ---------- reward cards ----------
+const tall = (a, o) => `<button class="tall ${o.cls || ''}" data-a="${a}" ${o.h === undefined ? '' : `data-h="${o.h}"`} style="--c:${o.c || '#ffe0a0'};--i:${o.i}"><span class="tArt">${o.art}</span><b>${o.n}</b><p>${o.t}</p>${o.foot ? `<span class="tFoot">${o.foot}</span>` : ''}</button>`;
+// "a Thundercrag rune" means little until you have learned the names, so the runes themselves are shown
+const modRunes = m => Object.keys(m).map(k => REGIONS[k] ? `Spells with ${RUNE_IDS.filter(r => RUNES[r].f === k).map(runeDot).join('')} are ${m[k]}% stronger` : modText({ [k]: m[k] }).slice(0, -1)).join('. ') + '.';
+const gemOf = id => { const f = Object.keys(TRINKETS[id].m).find(k => REGIONS[k]), r = f && (P.run.team.flatMap(t => beast(t.id).runes).find(x => RUNES[x].f === f) || RUNE_IDS.find(x => RUNES[x].f === f)); return r ? glyph(r) : ico(trinkIcon(id)); };
+function tallTrinket(id, a, i, h) { // the colour is the region it belongs to, and the beasts underneath are the ones that can use it
+  const T = TRINKETS[id], home = homeOf(id), us = usersOf(P.run, id), foot = us && us.length ? us.slice(0, 3).map(t => pic(t.id, '', 160)).join('') : ''; return tall(a, { i, h, c: home ? REGIONS[home].c : '#ffe0a0', art: `<i class="gem">${gemOf(id)}</i>`, n: T.n, t: modRunes(T.m), foot });
+}
+const trinketCards = (ids, a) => `<div class="talls">${ids.map((t, i) => tallTrinket(t, a + ':' + i, i)).join('')}</div>`;
+const spoilCards = r => `<div class="talls">${r.spoils.map((s, i) => { const run = P.run, a = 'spoil:' + i; if (s.k === 'trinket') return tallTrinket(s.id, a, i);
+  if (s.k === 'sharpen') { const t = run.team[s.i]; return tall(a, { i, cls: 'tTrain', c: RUNES[beast(t.id).runes[0]].c, art: pic(t.id, '', 260), n: 'Train ' + beast(t.id).name, t: 'Its runes and its signature move hit harder.', foot: `<span class="lvUp">${t.lv}${ico('might')}${t.lv + 1}</span>` }); }
+  const mx = maxHp(P), to = Math.min(mx, run.hp + s.n); return tall(a, { i, cls: 'tHeal', c: '#8ff0a8', art: `<i class="gem">${ico('heal')}</i>`, n: 'Catch your breath', t: `Heal ${to - run.hp} health.`, foot: `<span class="hpTo"><i style="width:${to / mx * 100}%"></i><u style="width:${run.hp / mx * 100}%"></u></span>` }); }).join('')}</div>`;
+async function take(i, f) { if (U.busy) return; U.busy = true; const c = $$('.talls .tall'); c.forEach((e, j) => e.classList.add(j === i ? 'taken' : 'left')); await wait(420); U.busy = false; f(); show(); }
+const goalDone = g => g ? `<p class="goalDone">${ico(GOAL[g.k][0])}<span>${goalWords(g)}</span>${ico('chestOpen')}</p>` : '';
+// what a fight gave you when its goal was missed: a line on the next screen, and nothing to press
+const gainLine = r => r ? `<p class="gains"><span>${ico('fresh')}+${r.xp}</span><span>${ico('marrow')}+${r.marrow}</span>${r.healed ? `<span class="good">${ico('heal')}+${r.healed}</span>` : ''}${r.up ? `<span class="lvl">Level ${P.level}</span>` : ''}${r.goal ? `<span class="missed">${ico('chest')}<s>${goalWords(r.goal)}</s></span>` : ''}</p>` : '';
+
 // Screens, input and playback.
 const SAVE_KEY = 'black-bestiary';
 let P = null, S = { style: 'eclipse', sound: true, music: .6, fx: .8, amb: .7, fast: false }, U = { sel: [], target: 0, busy: false, page: null, tab: 'beasts', team: null, fuse: [], open: null, coach: true };
@@ -4386,6 +4548,8 @@ const LABEL = { might: 'Fervor', frail: 'Frail', numb: 'Numb', snare: 'Snared' }
 const cap = s => s[0].toUpperCase() + s.slice(1);
 // In a fight everything is a small drawing and a number. The words come back when you tap one, and in the book.
 const ICON = {
+  hour: 'M5 1h14v3.500c0 3-3.500 5-5 7.500 1.500 2.500 5 4.500 5 7.500V23H5v-3.500C5 16.500 8.500 14.500 10 12 8.500 9.500 5 7.500 5 4.500zM8 4c.4 1.700 2.400 3 4 5 1.600-2 3.600-3.300 4-5z', chest: 'M3 10.500V9c0-3.500 2-5.500 5-5.500h8c3 0 5 2 5 5.500v1.500h-6.500V9h-5v1.500zM3 12.500h6.500V15h5v-2.500H21V21H3zM11 10.500h2V13.500h-2z',
+  chestOpen: 'M4 9L3 4.500C5 2 7 1 9 1h7c3 0 5 1.500 5 4v4h-3L16 6H8L6 9zM3 11.500h6.500V14h5v-2.500H21V21H3zM11 6.500l1-2 1 2 2 .5-2 1-1 2-1-2-2-1z', crownOf: 'M4 19L2 7l6 4 4-8 4 8 6-4-2 12zM5 21h14v2H5z',
   dmg: 'M5 3c1 6 0 11-3 17 5-4 7-10 7-16zM12 2c1 7-1 13-4 19 6-5 8-12 8-18zM19 3c1 6-1 11-4 16 5-4 7-9 7-14z', all: 'M12 1l2 7 7-3-3 6 5 3-6 1 1 7-6-5-6 5 1-7-6-1 5-3-3-6 7 3z', quick: 'M2 8l10-3-4 5zM5 15l13-4-5 6zM11 21l11-3-4 5z',
   block: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM12 5.500L7 7.300v2.200h4.200V6zM13 6v3.500h4V7.300zM7 11.300c.1 1.200.4 2.300.9 3.300h3.300v-3.300zM13 11.300v3.300h3c.5-1 .9-2.100 1-3.300z', ward: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM12 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
   burn: 'M12 1c1 5 7 7 7 13.500a7 7 0 0 1-14 0C5 11 7.500 9.500 7 6c2.500 1 3.500 2.500 3.500 4.500C12 8.500 13 5 12 1z', poison: 'M12 1c4 6 7.500 9.500 7.500 14a7.500 7.500 0 0 1-15 0C4.500 10.500 8 7 12 1zM9 12.500a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM15 12.500a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM10.500 18v2h3v-2z', bleed: 'M12 1c4 6 7.500 9.500 7.500 14a7.500 7.500 0 0 1-15 0C4.500 10.500 8 7 12 1z',
@@ -4492,7 +4656,7 @@ const PAGES = {
     <h2>Your save</h2><p class="dim">The game saves by itself, in this browser. To move it to another device, copy the save here and paste it there.</p><div class="row">${btn('export', 'Copy my save')}${btn('import', 'Load a pasted save')}${btn('wipe', U.wipe ? 'Tap again to erase everything' : 'Start over', 'warn')}</div><textarea id="saveText" aria-label="Save text" placeholder="Paste a save here"></textarea><p id="saveMsg" class="dim" role="status"></p></section>`,
   help: () => (P ? nav('options') : '') + `<section class="wrap help"><h1>How to play</h1>
     <p>Each turn you hold five runes and can speak two spells. A spell is one, two or three runes together. <b>Every combination does something different</b>, and there are ${SPELL_TOTAL.toLocaleString()} of them.</p>
-    <ul><li>Foes show what they are about to do. Block it, weaken it, put them to sleep, or finish them first.</li><li>The first time you speak a spell it hits harder. Repeating a spell in the same fight makes it weaker.</li><li>Your turn ends by itself after the second spell. If a beast has its signature move ready, you get a moment to use it first. Unused runes stay in your hand. Once per turn you can also swap runes you do not want.</li><li>Every rune belongs to one of your beasts. Using it charges that beast's signature move.</li><li>Beating a beast does not win it over. Its light goes up into the stars, and it is yours if you light every star with one unbroken thread before the sun comes back. Slide back along the thread to undo.</li><li>The line under a beast is what it likes. Beat it that way and some of its stars are already lit. The line turns into a plain instruction after you have beaten that beast twice.</li><li>Elders have more stars, and their runes must be touched in order. Each Elder also has a true name of four runes. You do not need it, but speaking all four in the fight brings it to its knees and lights some of its stars.</li><li>In a shadow fight you drag the sun, or one of your beasts, and let go to strike. A shadow bites every enemy it touches. Shadows of the same side that meet grow into one big one. These fights have their own health bar.</li><li>Your beasts keep their charge from one fight to the next.</li><li>When a run ends you keep your level, talents, relics, everything in the book, and one beast.</li></ul>
+    <ul><li>Foes show what they are about to do. Block it, weaken it, put them to sleep, or finish them first.</li><li>The first time you speak a spell it hits harder. Repeating a spell in the same fight makes it weaker.</li><li>Your turn ends by itself after the second spell. If a beast has its signature move ready, you get a moment to use it first. Unused runes stay in your hand. Once per turn you can also swap runes you do not want.</li><li>Every rune belongs to one of your beasts. Using it charges that beast's signature move.</li><li>Beating a beast does not win it over. Its light goes up into the stars, and it is yours if you light every star with one unbroken thread before the sun comes back. Slide back along the thread to undo.</li><li>The line under a beast is what it likes. Beat it that way and some of its stars are already lit. The line turns into a plain instruction after you have beaten that beast twice.</li><li>Elders have more stars, and their runes must be touched in order. Each Elder also has a true name of four runes. You do not need it, but speaking all four in the fight brings it to its knees and lights some of its stars.</li><li>In a shadow fight you drag the sun, or one of your beasts, and let go to strike. A shadow bites every enemy it touches. Shadows of the same side that meet grow into one big one. These fights have their own health bar.</li><li>Every fight except an Elder sets a goal, shown before you choose the path. Meet it and you choose a reward afterwards. Miss it and you still get experience and marrow.</li><li>Press and hold a rune, a beast or a foe to read about it. Keep your finger down and slide along the runes to compare them.</li><li>Your beasts keep their charge from one fight to the next.</li><li>When a run ends you keep your level, talents, relics, everything in the book, and one beast.</li></ul>
     <h2>Keyboard</h2><p>1 to 8 pick runes, Enter speaks, R swaps the picked runes, E ends the turn early, Tab changes target, and Z X C V N use signature moves, and B opens the spellbook.</p></section>`
 };
 const seenN = f => BEAST_IDS.filter(f).length;
@@ -4522,7 +4686,7 @@ const packLine = f => f.some(known) ? f.sort((a, b) => known(b) - known(a)).map(
 const PATH = {
   hunt: c => { const k = known(c.foes[0]), B = beast(c.foes[0]), n = P.beasts[c.foes[0]] || {}; return [k ? B.name : 'Something unknown', k ? (n.bound ? 'Already in your book. A good hunt all the same.' : riddle(B.id)) : 'You have never seen its like.', B.rarity === 'uncommon' ? 'Hunt, uncommon' : 'Hunt']; },
   pack: c => [c.foes.length > 2 ? 'Three together' : 'Two together', packLine([...new Set(c.foes)]), 'Pack'],
-  lair: c => [known(c.foes[0]) ? beast(c.foes[0]).name : 'A lair', known(c.foes[0]) ? riddle(c.foes[0]) : 'Whatever lives here is rare, and does not want company. Better loot.', 'Lair, rare'],
+  lair: c => [known(c.foes[0]) ? beast(c.foes[0]).name : 'A lair', known(c.foes[0]) ? riddle(c.foes[0]) : 'Whatever lives here is rare, and does not want company.', 'Lair, rare'],
   elder: c => [ELDERS[c.foes[0]].name, ELDER_RULES[ELDERS[c.foes[0]].rule], 'Elder'],
   stars: () => ['A beast in the stars', 'Nobody has to fight it. Trace its shape, and it comes down to you.', 'Puzzle'],
   shadow: () => ['The low sun', 'Drag the sun, and let the shadows do the biting. Win, and choose a trinket. Lose, and it costs some health.', 'Shadow fight'],
@@ -4531,18 +4695,17 @@ const PATH = {
 const ART_OF = { stars: 'star', spring: 'tide', cache: 'iron', stone: 'echo', event: 'moon' };
 const RUNVIEW = {
   region: () => `<div class="center"><h1>${'The way goes deeper'}</h1><p class="dim">${['Three regions, three Elders.', 'One Elder down. Two to go.', 'One more, and you are through.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, S.style, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${REGIONS[r].t}</small><span class="dots">${RUNE_IDS.filter(x => RUNES[x].f === r).map(runeDot).join('')}</span></span></button>`).join('')}</div></div>`,
-  path: () => `<div class="center"><h1>${P.run.step >= STEPS ? 'Nowhere left to go but through' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}"><span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260, c.t !== 'elder' && !known(f))).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b><p>${d}</p></button>`; }).join('')}</div></div>`,
+  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'Nowhere left to go but through' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}"><span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260, c.t !== 'elder' && !known(f))).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b><p>${d}</p>${c.goal ? goalLine(c.goal) : ''}</button>`; }).join('')}</div></div>`,
   reward: () => {
-    const r = P.run.reward, run = P.run; return `<div class="center story"><h1>${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'It is quiet again'}</h1><p class="dim">+${r.xp} experience, +${r.marrow} marrow${r.healed ? `, healed ${r.healed}` : ''}${r.up ? `. <b>You reached level ${P.level}</b>, with a talent mark to spend after this run` : ''}.</p>
+    const r = P.run.reward, run = P.run; return `<div class="center story">${goalDone(r.goal)}<h1>${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'It is quiet again'}</h1><p class="dim">+${r.xp} experience, +${r.marrow} marrow${r.healed ? `, healed ${r.healed}` : ''}${r.up ? `. <b>You reached level ${P.level}</b>, with a talent mark to spend after this run` : ''}.</p>
     ${r.elder ? `<div class="card talent on relicGot"><b>${RELICS[r.elder].n}</b><p>${modText(RELICS[r.elder].m, r.rank)}</p><small>Relic, rank ${r.rank}. Yours for good.</small></div>` : ''}${pendingCards()}
-    ${!run.pending.length ? `${r.missed.length ? `<p class="miss">${r.missed.map(m => ELDERS[m] ? `${ELDERS[m].name} would not kneel. ${riddle(m)}` : `${beast(m).name} slipped away. ${riddle(m)}`).join('<br>')}</p>` : ''}<h2>Take one</h2>${r.trinkets ? trinketCards(r.trinkets, 'loot') : `<div class="grid talents three">${r.spoils.map((s, i) => `<button class="card talent" data-a="spoil:${i}">${s.k === 'trinket' ? `<b>${TRINKETS[s.id].n}</b><p>${modText(TRINKETS[s.id].m)}</p><small>${TRINKETS[s.id].t}</small>` : s.k === 'sharpen' ? `<b>Train ${beast(run.team[s.i].id).name}</b><p>Its runes and signature grow stronger for this run.</p><small>Level ${run.team[s.i].lv} to ${run.team[s.i].lv + 1}</small>` : `<b>Catch your breath</b><p>Heal ${s.n} health.</p><small>You have ${run.hp} of ${maxHp(P)}</small>`}</button>`).join('')}</div>`}` : ''}</div>`;
+    ${!run.pending.length ? `${r.missed.length ? `<p class="miss">${r.missed.map(m => ELDERS[m] ? `${ELDERS[m].name} would not kneel. ${riddle(m)}` : `${beast(m).name} slipped away. ${riddle(m)}`).join('<br>')}</p>` : ''}<h2>Take one</h2>${r.trinkets ? trinketCards(r.trinkets, 'loot') : spoilCards(r)}` : ''}</div>`;
   },
   end: () => { const run = P.run; return `<div class="center story"><h1>${run.won ? 'You climb back into daylight' : 'The dark closes over you'}</h1><p class="lead">${run.won ? `Three Elders beaten. Depth ${run.depth + 1} is now open, for when daylight gets dull.` : `You wake in the Den, lighter by everything you were carrying. The book is still in your hands.`}</p>
     <div class="tally"><span><b>${run.found.spells}</b> new spells</span><span><b>${run.recruits.length}</b> beasts bound</span><span><b>${run.marrow}</b> marrow</span></div>${run.grew ? `<p class="dim">Beating an Elder brought your bonded beasts closer: ${run.grew.map(i => beast(i).name).join(', ')} gained a level.</p>` : ''}
     ${run.recruits.length ? `<h2>One of them will follow you home</h2><p class="dim">Choose who stays for good.</p><div class="grid beasts">${run.recruits.map(i => beastCard(i, { a: 'bond:' + i })).join('')}</div>` : `<p>No beast came with you this time.</p>${btn('bond:', 'Return to the Den', 'big')}`}</div>`; }
 };
 const wordCard = w => `<div class="card talent wordCard"><b>${w.name}</b><span class="dots big">${w.runes.map((r, i) => i === w.gap ? '<span class="dot q">?</span>' : runeDot(r)).join('')}</span><small>One rune has worn away. Written in your book.</small></div>`;
-const trinketCards = (ids, a) => `<div class="grid talents three">${ids.map((t, i) => `<button class="card talent" data-a="${a}:${i}"><b>${TRINKETS[t].n}</b><p>${modText(TRINKETS[t].m)}</p><small>${TRINKETS[t].t}</small></button>`).join('')}</div>`;
 function pendingCards() {
   const run = P.run, id = run.pending && run.pending[0]; if (!id) return ''; const full = run.team.length >= TEAM_MAX, B = beast(id);
   return `<div class="bindBox"><div class="bindPic">${pic(id, '', 380)}</div><div><h2>${B.name} kneels</h2><p class="lore">${B.lore}</p><span class="dots big">${B.runes.map(runeDot).join('')}</span><p><b>${sigOf(B).name}</b></p><div class="chips">${effChips(sigOf(B).e)}</div>${full ? `<p>Your team is full. Who makes room?</p><div class="mates">${run.team.map((t, i) => `<button class="mate" data-a="swap:${i}">${pic(t.id, '', 160)}<span>${beast(t.id).name}</span></button>`).join('')}</div><div class="row">${btn('bindOnly', 'Write it down, let it go')}</div>` : `<div class="row">${btn('bind', 'Bind it', 'big')}${btn('release', 'Let it go')}</div>`}</div></div>`;
@@ -4557,7 +4720,7 @@ const choice = (a, i, t, extra = '', dis = false) => `<button class="btn choice"
 const PICKS = {
   event: r => `<div class="choices">${EVENTS.find(x => x.id === r.event).o.map((x, i) => choice('opt:' + i, i, x[0], costs(x[1]), eventCost(x) > P.marrow)).join('')}</div>`,
   spring: r => `<div class="choices">${choice('rest', 0, 'Rest', `<span class="cost gain">${ico('heal')}+${Math.min(maxHp(P) - r.hp, Math.round(maxHp(P) * .35))}</span>`)}</div><div class="trainees"><small>or train one</small><div>${r.team.map((t, i) => `<button class="mate" data-a="train:${i}" data-h="1" aria-label="Train ${esc(beast(t.id).name)}, level ${t.lv} to ${t.lv + 1}">${pic(t.id, '', 160)}<span class="lv2">${t.lv}</span><em>${ico('might')}</em></button>`).join('')}</div></div>`,
-  cache: r => `<div class="choices finds">${r.offer.map((t, i) => `<button class="card talent" data-a="cache:${i}" data-h="${i}"><i>${ico(trinkIcon(t))}</i><b>${TRINKETS[t].n}</b><p>${modText(TRINKETS[t].m)}</p></button>`).join('')}</div>`,
+  cache: r => `<div class="talls">${r.offer.map((t, i) => tallTrinket(t, 'cache:' + i, i, i)).join('')}</div>`,
   stone: () => `<div class="choices">${choice('stone:word', 0, 'Ask about a Great Word')}${choice('stone:name', 1, `Ask about ${ELDERS[P.run.elder].name}`, '', P.names[P.run.elder].known.length >= 4)}</div>`
 };
 const TOLD = r => r.phase === 'event' ? r.outcome : r.told;
@@ -4602,7 +4765,7 @@ document.addEventListener('pointerdown', e => { if (TALE.on && TALE.end && e.tar
 // ---------- battle ----------
 function viewBattle() {
   const run = P.run, b = run.battle, n = b.foes.length, el = ELDERS[b.foes[0].id]; if (!b.foes[U.target] || b.foes[U.target].dead) U.target = Math.max(0, b.foes.findIndex(f => !f.dead));
-  const L = LIVE.on = alive3() && LIVE.start(); app().className = 'battle' + (el ? ' vsElder' : '') + (L ? ' live' : ''); app().innerHTML = `<div class="stage" style="background-image:url(${scene(run.region)})"><header class="hud"><div><b>${el ? el.name : REGIONS[run.region].n}</b><span id="turnNo"></span></div><div class="hudR"><button class="mini" data-a="menu">Menu</button></div></header>
+  const L = LIVE.on = alive3() && LIVE.start(); app().className = 'battle' + (el ? ' vsElder' : '') + (b.goal ? ' asked' : '') + (L ? ' live' : ''); app().innerHTML = `<div class="stage" style="background-image:url(${scene(run.region)})"><header class="hud"><div><b>${el ? el.name : REGIONS[run.region].n}</b><span id="turnNo"></span></div><div class="hudR"><button class="mini" data-a="menu">Menu</button></div></header>${b.goal ? `<div class="goal" id="goal" role="status"></div>` : ''}
     ${el ? `<div class="nameRow" data-tip-text="The four runes of its true name. Speak all four and it falls to its knees, with some of its stars already lit.">${P.names[el.id].runes.map((r, i) => `<span class="dot q" id="nm${i}">?</span>`).join('')}</div>` : ''}
     <div class="field"><div class="allies">${run.team.map(t => `<button class="ally" id="ally${t.uid}" data-a="sig:${t.uid}" aria-label="${esc(beast(t.id).name)}: ${esc(sigOf(beast(t.id)).name)}"><span class="body">${L ? '' : pic(t.id, '', 220)}</span></button>`).join('')}</div><div class="foes n${n}">${b.foes.map(f => `<button class="foe" id="foe${f.i}" data-a="foe:${f.i}" aria-label="Target ${beast(f.id).name}"><span class="intent"></span><span class="body">${L ? '' : pic(f.id, '', n > 1 ? 380 : 540)}</span><span class="plate"><b>${beast(f.id).name}</b>${bar(f.hp, f.max)}<span class="ails"></span></span></button>`).join('')}</div></div>
     <p class="caption" id="caption"></p><div id="banner" aria-live="polite"></div></div>
@@ -4625,27 +4788,27 @@ function sync() {
   for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0; if (c >= s.need && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', c >= s.need); $('#ally' + t.uid).classList.toggle('ready', c >= s.need); $('.chg', e).innerHTML = Array.from({ length: s.need }, (_, i) => `<i class="${i < c ? 'on' : ''}"></i>`).join(''); }
   const f = b.foes[U.target]; if (f) $('#caption').innerHTML = `<span class="likes ${f.won ? 'met' : ''}" data-tip-text="What it likes. Beat it this way and some of its stars are already lit when you trace them.">${ico('fresh')}${riddle(f.id)}</span>${ELDERS[f.id] ? `<br><small>${ELDER_RULES[ELDERS[f.id].rule]}</small>` : ''}`;
   if (ELDERS[b.foes[0].id]) P.names[b.foes[0].id].runes.forEach((r, i) => { const e = $('#nm' + i), k = P.names[b.foes[0].id].known.includes(r); if (k) { e.className = 'dot ' + (b.named.includes(r) ? 'lit' : 'dimmed'); e.style.setProperty('--c', RUNES[r].c); e.innerHTML = glyph(r); } });
-  LIVE.sync(); syncHand();
+  LIVE.sync(); syncGoal(); syncHand();
 }
 function setHp(e, hp, max) { if (!e) return; const i = $('.bar i', e); if (i) { i.style.width = Math.max(0, hp / max * 100) + '%'; $('.hpn', e).textContent = hp; $('.mxn', e).textContent = max; } }
 function syncHand() {
   const run = P.run, b = run.battle, hand = $('#hand'); U.sel = U.sel.filter(i => i < b.hand.length); const mates = Object.fromEntries(run.team.map(t => [t.uid, t]));
   const old = new Set($$('.rune', hand).map(e => e.dataset.u));
   { const n = b.hand.filter(h => !old.has('' + h.u)).length; if (n && AU.band) SND.deal(n); }
-  const fit = U.busy ? {} : partners(); hand.innerHTML = b.hand.map((h, i) => { const k = U.sel.indexOf(i), t = mates[h.o], q = fit[i]; return `<button class="rune ${k >= 0 ? 'on' : ''} ${old.has('' + h.u) ? '' : 'in'} ${q && q.best ? 'best' : ''} ${q && q.stir ? 'stir' : ''}" data-u="${h.u}" data-a="rune:${i}" style="--c:${RUNES[h.r].c};--i:${i}" aria-pressed="${k >= 0}" title="${RUNES[h.r].n}: ${RUNES[h.r].t}${t ? ' From ' + beast(t.id).name + '.' : ''}">${partnerHTML(q)}${glyph(h.r)}<span>${RUNES[h.r].n}</span></button>`; }).join('');
+  const fit = U.busy ? {} : partners(); hand.innerHTML = b.hand.map((h, i) => { const k = U.sel.indexOf(i), t = mates[h.o], q = fit[i]; return `<button class="rune ${k >= 0 ? 'on' : ''} ${old.has('' + h.u) ? '' : 'in'} ${q && q.best ? 'best' : ''} ${q && q.stir ? 'stir' : ''}" data-u="${h.u}" data-a="rune:${i}" style="--c:${RUNES[h.r].c};--i:${i}" aria-pressed="${k >= 0}" aria-label="${RUNES[h.r].n}: ${esc(RUNES[h.r].t)}${t ? ' From ' + esc(beast(t.id).name) + '.' : ''}">${partnerHTML(q)}${glyph(h.r)}<span>${RUNES[h.r].n}</span></button>`; }).join('');
   $$('.sig').forEach(e => e.classList.remove('hint')); for (const i of U.sel) { const m = $('#mate' + b.hand[i].o); m && m.classList.add('hint'); }
   $$('.ally').forEach(e => e.classList.toggle('hint', U.sel.some(i => 'ally' + b.hand[i].o === e.id)));
   const pv = U.sel.length ? previewSpell(P, U.sel) : null, F = $('#forge'), f = b.foes[U.target];
   if (pv) {
-    const w = P.words[pv.sp.key]; let chips; if (pv.isNew) { const e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k); chips = effChips(e, estimate(e, f)) + (pv.sp.size > 1 ? twistChips(pv.sp.bonus) : '<span class="chip s-new" data-tip="fresh">First time bonus</span>'); } else chips = effChips(pv.e, estimate(pv.e, f));
-    F.innerHTML = `<h3 class="${pv.isNew ? 'new' : ''} ${pv.sp.great && !pv.isNew ? 'great' : ''}">${pv.isNew ? (w ? 'The stone meant this' : 'Never spoken before') : pv.sp.name}</h3><div class="chips">${chips}${pv.sp.echoes ? '<span class="chip s-misc">Echoes</span>' : ''}${pv.fade < 1 ? `<span class="chip s-fade" data-tip="fade">Fading ${Math.round(pv.fade * 100)}%</span>` : ''}</div>`;
+    const w = P.words[pv.sp.key]; let chips; if (pv.isNew) { const e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k); chips = effChips(e, estimate(e, f)) + (pv.sp.size > 1 ? twistChips(pv.sp.bonus) : '<span class="chip s-new" data-tip="fresh">First time bonus</span>'); } else chips = effChips(pv.e, estimate(pv.e, f)); const means = U.sel.length === 1 ? `<p class="means">${RUNES[b.hand[U.sel[0]].r].t}</p>` : '';
+    F.innerHTML = `<h3 class="${pv.isNew ? 'new' : ''} ${pv.sp.great && !pv.isNew ? 'great' : ''}">${pv.isNew ? (w ? 'The stone meant this' : 'Never spoken before') : pv.sp.name}</h3><div class="chips">${chips}${pv.sp.echoes ? '<span class="chip s-misc">Echoes</span>' : ''}${pv.fade < 1 ? `<span class="chip s-fade" data-tip="fade">Fading ${Math.round(pv.fade * 100)}%</span>` : ''}</div>${means}`;
   } else F.innerHTML = `<p class="coach">${coach()}</p>`;
   F.insertAdjacentHTML('beforeend', `<button class="openBook" data-a="spells" aria-label="Open the spellbook">${ico('book')}</button>`);
   const arts = Object.keys(TALENTS).filter(t => TALENTS[t].art && P.talents[t]);
   $('#acts').innerHTML = btn('swap', `Swap${b.redraws > 1 ? ' ×' + b.redraws : ''}`, '', !U.sel.length || !b.redraws || U.busy) + btn('speak', `Speak <span class="pips">${Array.from({ length: Math.max(b.spells, SPELLS) }, (_, i) => `<i class="${i < b.spells ? 'on' : ''}"></i>`).join('')}</span>`, 'big', !U.sel.length || b.spells < 1 || U.busy) + btn('end', 'End turn', b.spells < 1 || !b.hand.length ? 'go' : '', U.busy) + (arts.length ? `<div class="arts">${arts.map(a => btn('art:' + a, TALENTS[a].n, 'mini', b.arts[a] || U.busy)).join('')}</div>` : '');
 }
 function coach() {
-  const b = P.run.battle, n = count(P.spells); if (spent(b)) return readyMate(b) ? 'Tap the glowing beast to use its move, or wait.' : '';
+  const b = P.run.battle, n = count(P.spells); if (spent(b)) return readyMate(b) ? 'Tap the glowing beast to use its move, or wait.' : ''; if (n > 0 && !P.tips.held && matchMedia('(pointer: coarse)').matches) return 'Press and hold a rune, a beast or a foe to read about it.';
   if (n === 0) return 'Pick a rune. The others show what they would add, and the best partner glows.'; if (n === 1) return 'You get two spells a turn, then it ends by itself. The label above a beast shows what it will do next.'; if (n === 2) return 'The line under the beast is what it likes. Beat it that way, and some of its stars are already lit.'; if (n === 3) return 'Runes you never want? Pick them and press Swap, once a turn.'; if (n === 4) return 'Each rune you use charges the beast it came from. When the bar fills, tap that beast.';
   return P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need) ? 'A signature move is ready. Tap the glowing beast.' : 'Pick runes to see what they make.';
 }
@@ -4688,7 +4851,7 @@ async function playback(ev) {
 async function act(fn) {
   if (U.busy) return; U.busy = true; const ev = fn(); save(); U.sel = []; $('#acts') && $$('#acts button').forEach(b => b.disabled = true); $$('#hand .rune').forEach(b => { if (!P.run.battle.hand.some(h => '' + h.u === b.dataset.u)) b.classList.add('gone'); });
   try { await playback(ev); } catch (e) { console.error(e); } const b = P.run && P.run.battle;
-  if (b && b.over === 'won') { MUS.set(P.run.region, 0); AMB.set(P.run.region, 0); await wait(260); SND.win(); claimVictory(P); setTimeout(() => SND.coins(6), 700); } else if (b && b.over === 'lost') { SND.lose(); await wait(500); finishRun(P, false); }
+  if (b && b.over === 'won') { MUS.set(P.run.region, 0); AMB.set(P.run.region, 0); syncGoal(); await wait(b.goal && goalState(P.run) === 'met' ? 900 : 260); SND.win(); claimVictory(P); setTimeout(() => SND.coins(6), 700); } else if (b && b.over === 'lost') { SND.lose(); await wait(500); finishRun(P, false); }
   U.busy = false; if (!P.run || !P.run.battle) return show();
   if (b.foes[U.target] && b.foes[U.target].dead) U.target = b.foes.findIndex(f => !f.dead); sync(); turnOver();
 }
@@ -4726,7 +4889,7 @@ const ACT = {
   stone: k => tell(k === 'word' ? 0 : 1, () => { const w = k === 'word' ? learnWord(P) : learnName(P), r = P.run; return r.told = { i: k === 'word' ? 0 : 1, text: 'You put your ear to it.', d: w ? [{ k, n: 1 }] : [], got: w ? [] : ['You already know everything it had to say'], [k === 'word' ? 'word' : 'nm']: w }; }),
   bind: () => { if (U.busy) return; SND.bind(); VOX.say(P.run.pending[0], 'bow'); bindPending(P, P.run.pending[0]); settled(); }, release: () => { if (U.busy) return; releasePending(P, P.run.pending[0]); settled(); }, swap: i => { if (i === undefined) return act(() => redrawRunes(P, U.sel)); SND.bind(); bindPending(P, P.run.pending[0], +i); settled(); }, bindOnly: () => { bindPending(P, P.run.pending[0]); settled(); },
   skyLeave: () => { if (SKY.state !== 'play' && SKY.state !== 'rise') return; skyDone(P, false); settled(); }, skyBack: () => SKY.back(), skyNext: () => settled(), shadowOn: () => { P.run.shadow = null; nextStep(P); show(); },
-  spoil: i => { SND.clasp(); takeSpoil(P, +i); show(); }, loot: i => { SND.chest(); takeTrinket(P, P.run.reward.trinkets[+i]); leaveReward(P); show(); }, bond: id => { bondAndLeave(P, id); U.team = null; U.page = null; show(); },
+  spoil: i => { SND.clasp(); take(+i, () => takeSpoil(P, +i)); }, loot: i => { SND.chest(); take(+i, () => { takeTrinket(P, P.run.reward.trinkets[+i]); leaveReward(P); }); }, bond: id => { bondAndLeave(P, id); U.team = null; U.page = null; show(); },
   rune: i => { if (U.busy) return; i = +i; const h = P.run.battle.hand[i]; U.sel = U.sel.includes(i) ? U.sel.filter(x => x !== i) : [...U.sel, i].slice(-3); h && SND.pick(h.r); syncHand(); }, foe: i => { if (!U.busy) { U.target = +i; sync(); } },
   speak: () => { if (!U.sel.length || U.busy) return; U.by = U.sel.map(i => P.run.battle.hand[i]); act(() => castSpell(P, U.sel, U.target)); }, end: () => act(() => endTurn(P)), art: a => act(() => useArt(P, a, U.target)),
   sig: u => { u = +u; const t = P.run.team.find(x => x.uid === u), s = sigOf(beast(t.id)); if (P.run.battle.charge[u] >= s.need) act(() => useSig(P, u, U.target)); else tip($('#mate' + u), `<b>${beast(t.id).name}: ${s.name}</b><br>${P.run.battle.charge[u] || 0} of ${s.need} charge<div class="chips">${effChips(s.e)}</div>`); }
@@ -4734,7 +4897,7 @@ const ACT = {
 const settled = () => { if (P.run.phase === 'sky' && !P.run.pending.length) nextSky(P); show(); };
 const keepScroll = f => { const y = document.scrollingElement.scrollTop; f(); document.scrollingElement.scrollTop = y; };
 let tipT; function hideTip() { const t = $('#tip'); if (t) t.hidden = true; }
-function tip(e, h) { const t = $('#tip'), r = e.getBoundingClientRect(); t.innerHTML = h; t.hidden = false; const w = t.offsetWidth, hh = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = (r.top - hh - 8 > 4 ? r.top - hh - 8 : r.bottom + 8) + 'px'; clearTimeout(tipT); tipT = setTimeout(hideTip, 3800); }
+function tip(e, h, stay) { const t = $('#tip'), r = e.getBoundingClientRect(); t.innerHTML = h; t.className = stay ? 'peek' : ''; t.hidden = false; const w = t.offsetWidth, hh = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = (r.top - hh - 8 > 4 ? r.top - hh - 8 : r.bottom + 8) + 'px'; clearTimeout(tipT); if (!stay) tipT = setTimeout(hideTip, 3800); }
 const tipFor = e => { const q = e.target.closest('[data-tip],[data-tip-text]'); return q && [q, q.dataset.tipText ? esc(q.dataset.tipText) : TERMS[q.dataset.tip]]; };
 document.addEventListener('click', e => {
   const t = tipFor(e), a = e.target.closest('[data-a]'); if (t && t[1] && !(a && a.classList.contains('card'))) { tip(...t); if (!a || a.classList.contains('foe')) return; }
