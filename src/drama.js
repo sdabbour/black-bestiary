@@ -33,7 +33,7 @@ for (const b in SPARE) FIDGET[b] = [...(FIDGET[b] || ['look']), SPARE[b], SPARE[
 Object.assign(LIVE, {
   // ---- the camera: z how near, x and y where it has slid to. It is on a spring, so it never jumps ----
   cam: { z: 1, x: 0, y: 0, vz: 0, vx: 0, vy: 0, tz: 1, tx: 0, ty: 0, k: 60, shake: 0, st: 0 }, stop: 0,
-  frame(x, y, z, k = 60, pull = .55) { const c = this.cam, W = this.box ? this.box.width : 0, H = this.box ? this.box.height : 0; if (!W) return; const hold = (v, a) => Math.max(a, Math.min(0, v)); c.tz = z; c.tx = hold(lerp(x, W / 2, pull) - x * z, W * (1 - z)); c.ty = hold(lerp(y, H * .56, pull) - y * z, H * (1 - z)); c.k = k; },
+  frame(x, y, z, k = 60, pull = .55) { const c = this.cam, W = this.box ? this.box.width : 0, H = this.box ? this.box.height : 0; if (!W) return; const hold = (v, a) => Math.max(a, Math.min(0, v)); c.tz = z; c.tx = hold(lerp(x, W / 2, pull) - x * z, W * (1 - z)); c.ty = hold(lerp(y, (this.deep || H) * .56, pull) - y * z, H * (1 - z)); c.k = k; },
   lookAt(a, z = 1.25, k = 60) { if (!a) return; if (!a.home) this.place(); this.frame(a.home.x + (a.off ? a.off[0] : 0), a.home.y - a.home.s * .5 + (a.off ? a.off[1] : 0), z, k); },
   both(a, b, z = 1.12, k = 50) { if (!a || !b) return; if (!a.home || !b.home) this.place(); this.frame((a.home.x + b.home.x) / 2, (a.home.y + b.home.y) / 2 - Math.max(a.home.s, b.home.s) * .4, z, k, .3); },
   easy(k = 34) { const c = this.cam; c.tz = 1; c.tx = c.ty = 0; c.k = k; },

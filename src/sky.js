@@ -1,8 +1,8 @@
-// The sky after a fight: the beast's light goes up and becomes stars. Trace them all with one thread before the sun comes back, and it is yours.
+// The sky after a fight: the beast's light goes up and becomes stars. Trace them all with one thread before the clock runs out, and it is yours.
 const SKY = {
   cv: null, z: null, path: [], state: 'off', rate: 1,
   async mount(s) {
-    const cv = this.cv = $('#skyCv'), me = this.tok = {}, run = P.run, B = beast(s.id); Object.assign(this, { s, B, state: 'load', z: null, path: [], held: false, t: 0, left: 1, going: false, rise: 0, dawn: 0, glow: 0, stuck: 0, bad: {}, bits: [], show: 0, fall: 0, gone: 0, hint: '', last: 0, ground: s.from !== 'sky' });
+    const cv = this.cv = $('#skyCv'), me = this.tok = {}, run = P.run, B = beast(s.id); Object.assign(this, { s, B, state: 'load', z: null, path: [], held: false, t: 0, left: s.left ?? 1, going: (P.tips.sky || 0) > 0, /* only the very first time does the clock wait for a finger */ rise: 0, dawn: 0, glow: 0, stuck: 0, bad: {}, bits: [], show: 0, fall: 0, gone: 0, hint: '', last: 0, ground: s.from !== 'sky' });
     this.R = STAR_RULES[B.rarity]; this.col = RUNES[B.runes[0]].c; this.lock = 1; this.size(); requestAnimationFrame(t => this.frame(t, me)); if (s.done) { this.state = s.done; this.show = this.fall = 1; if (s.done === 'lost') this.gone = 1; }
     let img; try { img = this.img = await ART.load('b/' + s.id); } catch (e) { return; } if (this.tok !== me || s.done) return;
     const n = 64, c = mkCanvas(n, n), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0, n, n); let d = q.getImageData(0, 0, n, n).data, D = []; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3] > 215) D.push({ x: i % n / n, y: Math.floor(i / n) / n });
@@ -43,21 +43,25 @@ const SKY = {
   spray(x, y, c, n, k = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (30 + Math.random() * 90) * k; this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: .5 + Math.random() * .5, c }); } },
   // ---- drawing ----
   frame(now, me) {
-    if (this.tok !== me || !this.cv.isConnected) return; const dt = Math.min(.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; const paused = document.hidden || !$('#modal').hidden;
+    if (this.tok !== me || !this.cv.isConnected) return; const dt = Math.max(0, Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; this.t += dt; const paused = document.hidden || !$('#modal').hidden;
     if (this.state === 'rise' && (this.rise += dt / .9) >= 1) { this.rise = 1; this.state = 'play'; }
-    if (this.state === 'play' && this.going && !paused && !S.unhurried && (this.left -= dt / this.R.time) <= 0) { this.left = 0; this.finish(false); }
+    if (this.state === 'play' && this.going && !paused && !S.unhurried) { const was = Math.ceil(this.left * this.R.time); this.s.left = this.left = Math.max(0, this.left - dt / this.R.time); const n = Math.ceil(this.left * this.R.time); if (n < was && n <= 10 && n) SND.tock(n); if (!this.left) { this.s.late = 1; this.finish(false); } }
     for (const k in this.bad) if ((this.bad[k] -= dt) <= 0) delete this.bad[k]; for (const b of this.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 60 * dt; } this.bits = this.bits.filter(b => b.t > 0);
     if (this.cv.clientWidth !== this.W || this.cv.clientHeight !== this.H) this.size(); this.draw(); requestAnimationFrame(t => this.frame(t, me));
   },
   draw() {
-    const g = this.cv.getContext('2d'), { W, H, z, t: T, col } = this, light = Math.max(this.dawn, (1 - this.left) ** 2 * .55); g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, W, H);
+    const g = this.cv.getContext('2d'), { W, H, z, t: T, col } = this, light = Math.max(this.dawn, (1 - this.left) ** 2 * .35); g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, W, H);
     const n = g.createLinearGradient(0, 0, 0, H); n.addColorStop(0, `rgba(13,10,46,${.84 - light * .5})`); n.addColorStop(.62, `rgba(20,14,62,${.68 - light * .5})`); n.addColorStop(.86, `rgba(5,4,14,${.32 - light * .25})`); n.addColorStop(1, 'rgba(5,4,14,.75)'); g.fillStyle = n; g.fillRect(0, 0, W, H);
     if (light > .01) { const q = g.createRadialGradient(W / 2, this.gy, 10, W / 2, this.gy, H * .85); q.addColorStop(0, `rgba(255,214,140,${light * .75})`); q.addColorStop(1, 'rgba(255,190,110,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
     for (let i = 0; i < 70; i++) { const x = (Math.sin(i * 91.7) * .5 + .5) * W, y = (Math.sin(i * 47.3 + 2) * .5 + .5) * this.gy * .95, a = (.18 + .22 * Math.sin(T * (1 + i % 4) + i)) * (1 - light); if (a <= 0) continue; g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, y, .6 + (i % 3) * .4, 0, 7); g.fill(); }
-    this.sun(g); this.lying(g); if (z) { this.lines(g); this.stars(g); this.order(g); } this.shape(g); for (const b of this.bits) { g.globalAlpha = Math.min(1, b.t * 2); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, 2.2, 0, 7); g.fill(); } g.globalAlpha = 1;
+    this.lying(g); if (z) { this.lines(g); this.stars(g); this.order(g); } this.shape(g); this.clock(g); for (const b of this.bits) { g.globalAlpha = Math.min(1, b.t * 2); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, 2.2, 0, 7); g.fill(); } g.globalAlpha = 1;
   },
-  sun(g) { // the moon slides off as the time runs out
-    if (S.unhurried) return; const x = this.W / 2, y = this.low ? 32 : 84, r = this.low ? 15 : 23, u = 1 - this.left, sx = u * r * 2.1; g.save(); const q = g.createRadialGradient(x, y, r * .8, x, y, r * (2 + u * 1.6)); q.addColorStop(0, `rgba(255,232,180,${.65 + u * .3})`); q.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 4, 0, 7); g.fill(); g.fillStyle = this.left < .25 && Math.sin(this.t * 9) > 0 ? '#ffb27a' : '#fff4d2'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.beginPath(); g.arc(x, y, r + .6, 0, 7); g.clip(); g.fillStyle = '#05040c'; g.beginPath(); g.arc(x + sx, y, r * .97, 0, 7); g.fill(); g.restore();
+  // the seconds that are left: a ring that empties round the number, red and beating for the last ten
+  clock(g) {
+    if (S.unhurried || !this.z || this.fall > 0 || this.gone > 0) return; const T = Math.max(0, this.left * this.R.time), n = Math.ceil(T - .001), hot = n <= 10, x = this.W / 2, y = this.low ? 34 : 85, beat = hot && this.state === 'play' && !calm() ? 1 + .2 * Math.max(0, T % 1 - .6) / .4 : 1, r = (this.low ? 18 : 24) * beat, c = hot ? '#ff6a5a' : '#ffd98a';
+    g.save(); g.globalAlpha = Math.min(1, this.rise * 1.5) * (1 - this.glow); g.fillStyle = 'rgba(8,6,20,.86)'; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.fill(); g.lineWidth = this.low ? 4 : 5; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    if (this.left > 0) { g.lineCap = 'round'; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = hot ? 14 : 7; g.beginPath(); g.arc(x, y, r, -Math.PI / 2 - Math.PI * 2 * this.left, -Math.PI / 2); g.stroke(); g.shadowBlur = 0; }
+    g.fillStyle = hot ? '#ffb3a8' : '#fff'; g.font = `800 ${Math.round(r * .95)}px ${this.font || (this.font = getComputedStyle(document.body).fontFamily)}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .05); g.restore();
   },
   pic(g, x, y, w, a, flip) { if (!this.img || !this.img.naturalWidth || a <= 0) return; g.save(); g.globalAlpha = a; g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(this.img, -w / 2, -w, w, w); g.restore(); },
   feet() { return this.box ? 1 - this.box.y0 - this.box.h * this.box.k : .1; }, // how much empty picture lies under its feet
@@ -77,14 +81,14 @@ const SKY = {
       if (end && this.state === 'play') { const u = this.t * 1.1 % 1; g.strokeStyle = this.stuck ? '#ff5a6a' : '#fff'; g.lineWidth = 2; g.globalAlpha = fade * (1 - u); g.beginPath(); g.arc(x, y, R + 5 + u * 17, 0, 7); g.stroke(); } else if (can && this.path.length <= this.lock) { g.globalAlpha = fade * .6; g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, R + 6 + Math.sin(this.t * 4) * 2, 0, 7); g.stroke(); } }); g.restore();
   },
   rune(g, r, x, y, w, c) { g.save(); g.translate(x - w / 2, y - w / 2); g.scale(w / 24, w / 24); g.strokeStyle = c; g.lineWidth = 2.6; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(RUNES[r].g)); g.restore(); },
-  order(g) { const o = this.z.order, n = o.length; if (!n || this.fall > 0 || this.state === 'lost') return; const done = o.filter(s => this.path.includes(s)).length, gap = 38, y = this.low ? 78 : 128, x0 = this.low ? 40 : this.W / 2 - (n - 1) * gap / 2; o.forEach((s, i) => { const x = x0 + i * gap, c = RUNES[this.runes[i]].c, on = i < done; g.globalAlpha = i <= done ? 1 : .55; g.fillStyle = on ? c : 'rgba(8,6,16,.85)'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.strokeStyle = i === done ? '#fff' : c; g.lineWidth = i === done ? 2.4 : 1.4; g.stroke(); this.rune(g, this.runes[i], x, y, 16, on ? '#08060f' : c); if (i) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - gap + 16, y); g.lineTo(x - 16, y); g.stroke(); } }); g.globalAlpha = 1; },
+  order(g) { const o = this.z.order, n = o.length; if (!n || this.fall > 0 || this.state === 'lost') return; const done = o.filter(s => this.path.includes(s)).length, gap = 38, y = this.low ? 78 : 131, x0 = this.low ? 40 : this.W / 2 - (n - 1) * gap / 2; o.forEach((s, i) => { const x = x0 + i * gap, c = RUNES[this.runes[i]].c, on = i < done; g.globalAlpha = i <= done ? 1 : .55; g.fillStyle = on ? c : 'rgba(8,6,16,.85)'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.strokeStyle = i === done ? '#fff' : c; g.lineWidth = i === done ? 2.4 : 1.4; g.stroke(); this.rune(g, this.runes[i], x, y, 16, on ? '#08060f' : c); if (i) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - gap + 16, y); g.lineTo(x - 16, y); g.stroke(); } }); g.globalAlpha = 1; },
   shape(g) { if (this.state !== 'won' || !this.img || this.show <= 0) return; const b = this.box || { x0: .1, y0: .1, k: .8, h: .8 }, w0 = this.k / b.k, cx = this.ox - b.x0 * w0 + w0 / 2, cy = this.oy - b.y0 * w0 + w0, f = this.fall, w = lerp(w0, this.big, f), x = lerp(cx, this.W / 2, f), y = lerp(cy, this.land + this.big * this.feet(), f * f) - Math.sin(f * Math.PI) * 46; if (f >= 1) { g.fillStyle = 'rgba(2,1,6,.55)'; g.beginPath(); g.ellipse(x, this.land, w * .34, w * .05, 0, 0, 7); g.fill(); } this.pic(g, x, y + (f >= 1 ? Math.sin(this.t * 2) * 1.5 : 0), w, this.show, false); }
 };
 function skyFoot(over) {
   const f = $('#skyFoot'), r = P.run; if (!f || !r || !r.sky) return; const s = r.sky[0];
   if (!s.done) f.innerHTML = `<div class="row">${btn('skyLeave', s.from === 'sky' ? 'Leave it' : 'Let it go')}${btn('skyBack', 'Step back')}</div>`;
   else if (s.done === 'won' && r.pending && r.pending.length) { f.innerHTML = guestRow(); kick(f, 'fresh2', 700); }
-  else { f.innerHTML = `<p>${esc(beast(s.id).name)} slips away into the morning.</p><div class="choices">${btn('skyNext', 'Go on', 'big')}</div>`; kick(f, 'fresh2', 700); }
+  else { f.innerHTML = `<p>${s.late ? 'Time ran out. ' : ''}${esc(beast(s.id).name)} slips away.</p><div class="choices">${btn('skyNext', 'Go on', 'big')}</div>`; kick(f, 'fresh2', 700); }
 }
 function viewSky() {
   const run = P.run, s = run.sky[0]; LIVE.on = false; app().className = 'skyRun'; app().innerHTML = `<div class="skyBox" style="background-image:url(${scene(run.region)})"><canvas id="skyCv" tabindex="0" role="application" aria-label="${esc(beast(s.id).name)} in the stars. Arrow keys move the thread to a neighbouring star, Backspace steps back."></canvas>

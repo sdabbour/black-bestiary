@@ -2,11 +2,11 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'things', 'engine', 'brush', 'rigs', 'gallery', 'air', 'life', 'live', 'drama', 'tale', 'scenes', 'sound', 'ambience', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'fight', 'lesson', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+const js = ['spells', 'beasts', 'things', 'engine', 'brush', 'rigs', 'gallery', 'air', 'life', 'live', 'drama', 'daylight', 'tale', 'scenes', 'sound', 'ambience', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'fight', 'lesson', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
 // the pictures: beasts (b large, s small), places (p) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.
 import crypto from 'crypto';
-const art = {}; for (const d of ['b', 's', 'p', '']) for (const f of fs.readdirSync(new URL('./art/' + d, import.meta.url)).sort()) if (f.endsWith('.webp')) { const data = fs.readFileSync(new URL('./art/' + (d ? d + '/' : '') + f, import.meta.url)), n = (d ? d + '/' : '') + f.slice(0, -5); art[n] = { data, file: n.replace('/', '-') + '.' + crypto.createHash('sha256').update(data).digest('hex').slice(0, 8) + '.webp' }; }
+const art = {}; for (const d of ['b', 's', 'p', 'f', '']) for (const f of fs.readdirSync(new URL('./art/' + d, import.meta.url)).sort()) if (f.endsWith('.webp')) { const data = fs.readFileSync(new URL('./art/' + (d ? d + '/' : '') + f, import.meta.url)), n = (d ? d + '/' : '') + f.slice(0, -5); art[n] = { data, file: n.replace('/', '-') + '.' + crypto.createHash('sha256').update(data).digest('hex').slice(0, 8) + '.webp' }; }
 const named = fs.readFileSync(new URL('./src/rigs.js', import.meta.url), 'utf8').match(/^'[^']+'/gm).map(s => s.slice(1, -1)), lost = [...named.flatMap(n => ['b/' + n, 's/' + n]), ...['forge', 'deep', 'wild', 'grave', 'sky', 'veil'].flatMap(r => ['', '-elder', '-wide', '-elder-wide'].map(k => 'p/' + r + k)), 'glow'].filter(n => !art[n]);
 if (lost.length) { console.error('MISSING PICTURES', lost.length, lost.slice(0, 40).join(' ')); if (!process.argv.includes('--draft')) process.exit(1); }
 const pics = inside => `const PACKED = ${inside}, PICS = ${JSON.stringify(Object.fromEntries(Object.entries(art).map(([n, a]) => [n, inside ? a.data.toString('base64') : a.file])))};\n`, HERE = '/*PICTURES*/';
@@ -53,8 +53,11 @@ fs.writeFileSync(out('manifest.webmanifest'), JSON.stringify({ id: './', name: G
 fs.writeFileSync(out('sw.js'), `// Keeps the whole game on the phone. A new version is fetched quietly and used the next time the game is opened.
 // Pictures live in a drawer of their own: they are named after what is in them, so an update only fetches the ones that changed.
 const NAME = 'bestiary-${mark.digest('hex').slice(0, 12)}', FILES = ${JSON.stringify(files)}, DRAWER = 'bestiary-art', ART = ${JSON.stringify(shown)}.map(f => 'art/' + f);
-const stock = async () => { const c = await caches.open(DRAWER), have = new Set((await c.keys()).map(r => r.url.split('/').pop())), need = ART.filter(f => !have.has(f.slice(4))); await Promise.all(Array.from({ length: 6 }, async () => { let f; while ((f = need.shift())) { const r = await fetch(f); if (!r.ok) throw new Error(f); await c.put(f, r); } })); };
-self.addEventListener('install', e => e.waitUntil(stock().then(() => caches.open(NAME)).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+// the pictures for a phone held sideways are not worth waiting for: the page asks for them (phone.js) once the game has been open a while
+const LATER = ${JSON.stringify(Object.entries(art).filter(([k]) => k.endsWith('-wide')).map(([, a]) => a.file))}.map(f => 'art/' + f);
+const stock = async want => { const c = await caches.open(DRAWER), have = new Set((await c.keys()).map(r => r.url.split('/').pop())), need = want.filter(f => !have.has(f.slice(4))); await Promise.all(Array.from({ length: 6 }, async () => { let f; while ((f = need.shift())) { const r = await fetch(f); if (!r.ok) throw new Error(f); await c.put(f, r); } })); };
+self.addEventListener('install', e => e.waitUntil(stock(ART.filter(f => !LATER.includes(f))).then(() => caches.open(NAME)).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+self.addEventListener('message', e => { if (e.data === 'rest') e.waitUntil(stock(LATER).catch(() => { })); if (e.data === 'now') self.skipWaiting(); /* only test/phone.html asks for that */ });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith('bestiary-') && n !== NAME && n !== DRAWER) await caches.delete(n); const c = await caches.open(DRAWER); for (const r of await c.keys()) if (!ART.includes('art/' + r.url.split('/').pop())) await c.delete(r); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; const pic = e.request.url.includes('/art/'); e.respondWith(caches.open(pic ? DRAWER : NAME).then(async c => await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' && await c.match('index.html')) || fetch(e.request))); });
 `);

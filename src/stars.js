@@ -1,7 +1,7 @@
 // Star tracing: every beast has a figure in the sky. Light every one of its stars with a single unbroken thread.
 // This part is only the puzzle; sky.js draws it and handles the hands.
-const STAR_RULES = { // stars, how often a careless finger would get it right, runes that must be met in order, seconds before the light comes back
-  common: { n: 8, luck: .2, runes: 0, time: 45 }, uncommon: { n: 10, luck: .09, runes: 0, time: 60 }, hybrid: { n: 10, luck: .09, runes: 0, time: 60 }, rare: { n: 12, luck: .03, runes: 2, time: 80 }, elder: { n: 16, luck: .004, runes: 4, time: 120 }
+const STAR_RULES = { // stars, how often a careless finger would get it right, runes that must be met in order, seconds on the clock
+  common: { n: 8, luck: .2, runes: 0, time: 25 }, uncommon: { n: 10, luck: .09, runes: 0, time: 35 }, hybrid: { n: 10, luck: .09, runes: 0, time: 35 }, rare: { n: 12, luck: .03, runes: 2, time: 50 }, elder: { n: 16, luck: .004, runes: 4, time: 75 }
 };
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const crossing = (a, b, c, d) => { const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return o(a, b, c) * o(a, b, d) < -1e-9 && o(c, d, a) * o(c, d, b) < -1e-9; };

@@ -1,0 +1,10 @@
+// faces(): stands every beast and Elder alone on an upright phone and reports any whose face lies behind the words, and how much of the width each one fills. Load after stand.js.
+// packs(200): the same for random groups of two and three.
+window.hidden_ = f => { const b = $('#foe' + f.i + ' .body').getBoundingClientRect(), r = ART.rig(f.id); if (!r.brow || !r.mouth) return false; const x = b.left + (r.brow[0] + r.mouth[0]) / 2 * b.width, y = b.top + (r.brow[1] + r.mouth[1]) / 2 * b.height; return $$('.plate .nm, .plate .bar, .plate .kinds, .intent > span', $('.stage')).some(e => { const c = e.getBoundingClientRect(); return c.width && c.left < x && c.right > x && c.top < y && c.bottom > y; }); };
+window.packs = async (n = 200) => { let hid = 0, all = 0; const who = {}; for (let k = 0; k < n; k++) { const ids = Array.from({ length: 2 + k % 2 }, () => BEAST_IDS[Math.floor(Math.random() * BEAST_IDS.length)]); stand(ids); await new Promise(r => setTimeout(r, 0)); for (const f of P.run.battle.foes) { all++; if (hidden_(f)) { hid++; const w = ids.length + ':' + f.i; who[w] = (who[w] || 0) + 1; } } } return { hid, all, who }; };
+window.faces = async (ids = [...BEAST_IDS, ...Object.keys(ELDERS)]) => {
+  const bad = [], size = []; for (const id of ids) {
+    stand([id]); await new Promise(r => setTimeout(r, 0)); const st = $('.stage').getBoundingClientRect(), b = $('#foe0 .body').getBoundingClientRect(), r = ART.rig(id), W = innerWidth; size.push([id, Math.round(b.width * r.wide / W * 100)]); if (!r.brow || !r.mouth) continue;
+    const x = b.left + (r.brow[0] + r.mouth[0]) / 2 * b.width, y = b.top + (r.brow[1] + r.mouth[1]) / 2 * b.height; if ($$('.plate .nm, .plate .bar, .plate .kinds, .intent > span', $('.stage')).some(e => { const c = e.getBoundingClientRect(); return c.width && c.left < x && c.right > x && c.top < y && c.bottom > y; })) bad.push(id);
+  } size.sort((a, c) => a[1] - c[1]); return { bad, narrow: size.slice(0, 8), middle: size[size.length >> 1][1], n: size.length };
+};

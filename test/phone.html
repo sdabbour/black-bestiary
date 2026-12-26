@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- The phone version of the game at the size of a phone, whatever the size of the window: serve the project folder and open /test/phone.html -->
+<html lang="en"><meta charset="utf-8"><title>Runewild at phone size</title>
+<style>html, body { height: 100%; margin: 0; background: #15131c; overflow: hidden; } iframe { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 390px; height: 844px; border: 0; border-radius: 40px; box-shadow: 0 0 0 9px #2a2734, 0 24px 70px #000; }</style>
+<iframe id="g" title="Runewild" allow="autoplay; vibrate"></iframe>
+<script>const f = () => { const k = Math.min(1, (innerHeight - 28) / 844, (innerWidth - 24) / 390); g.style.transform = `translate(-50%, -50%) scale(${k})`; }; addEventListener('resize', f); f();
+// the game keeps itself on the device and changes over only once it is closed: let a newer build take its place before opening it. The saved game is not touched
+(async () => {
+  try { const r = await navigator.serviceWorker.getRegistration('../phone/'); if (r) { await r.update(); for (let i = 0; i < 100 && (r.installing || r.waiting); i++) { if (r.waiting) r.waiting.postMessage('now'); await new Promise(ok => setTimeout(ok, 200)); } } } catch (e) { }
+  g.src = '../phone/index.html';
+})();</script>
+</html>

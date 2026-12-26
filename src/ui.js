@@ -91,8 +91,21 @@ function show() {
   else if (TALE_ID[run.phase]) { viewTale(); return; }
   else [h, cls] = [frame(RUNVIEW[run.phase]()), 'run r-' + run.phase];
   app().className = cls; app().innerHTML = h; app().scrollTop = 0; save();
-  AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
+  floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
 }
+// where the ground lies in the picture behind each page on a phone, so the horizon sits behind the beasts and not off the screen
+// a small window onto a place, for a beast to stand in on a card or a page; .spot in altar.css
+const spot = (region, elder) => `<i class="spot" style="background-image:url(${scenePic(REGIONS[region] ? region : 'veil', 1, 1, elder)})"></i>`;
+const spots = () => $$('.spot').forEach(e => sceneFit(e, e.clientHeight * .9));
+function floors() { spots(); if (wide()) return; const H = innerHeight; for (const [q, k] of [['.coverArt', .64], ['.hero', .62], ['.runMain', .6]]) { const e = $(q); if (e) { e.dataset.floor = Math.round(H * k); sceneFit(e); } } $$('.door').forEach(e => sceneFit(e, e.clientHeight * 1.15)); }
+// Turning a phone, or stretching the window, changes which picture of a place fits: the tall one or the wide one. Swap it where it hangs, without drawing the page again.
+let WIDE = wide();
+function rehang() {
+  const w = wide(); if (w === WIDE) return; WIDE = w; const all = Object.keys(REGIONS).flatMap(r => ['', '-elder'].map(k => 'p/' + r + k)), from = w ? '' : '-wide', to = w ? '-wide' : '';
+  for (const e of $$('[style*="background-image"]')) for (const n of all) { const u = PICS[n + from] && ART.url(n + from); if (u && e.style.backgroundImage.includes(u)) { e.style.backgroundImage = e.style.backgroundImage.replace(u, ART.url(n + to)); if (!e.matches('.spot')) sceneFit(e); break; } }
+  floors(); if ($('.duel')) pitch(); for (const m of AIR.list) m.k = 0; LIVE.look = 0; wake();
+}
+addEventListener('resize', rehang);
 function viewWelcome() {
   return `<div class="cover"><div class="coverArt" style="background-image:url(${scene(FACE_AT)})">${pic(FACE, 'coverBeast', 420)}</div>
   <div class="coverText"><h1>${GAME}</h1><p class="lead">Draw runes into spells. Befriend mythical beasts. Wake the Elders.</p>${btn('begin', 'Play', 'big')}</div></div>`;
@@ -103,8 +116,9 @@ function nav(on) { // rooms appear once there is something in them
   return `<nav class="nav">${T.filter(t => t[2] || t[0] === on).map(([k, t]) => `<button data-a="page:${k}" class="${on === k ? 'on' : ''}">${t}</button>`).join('')}</nav>`;
 }
 const levelLine = () => `<div class="level"><b>Level ${P.level}</b><div class="xp"><i style="width:${P.xp / xpFor(P.level) * 100}%"></i></div><span>${P.xp}/${xpFor(P.level)}</span></div>`;
+const proud = () => P.bonded.reduce((a, b) => b.lv > a.lv ? b : a); // the beast that has come furthest with you
 function viewDen() {
-  return nav('') + `<section class="hero" style="background-image:url(${scene('veil')})"><div class="heroIn"><h1>${GAME}</h1>
+  return nav('') + `<section class="hero" style="background-image:url(${scene('veil')})">${wide() || !P.bonded.length ? '' : `<button class="denBeast" data-a="entry:${proud().id}" aria-label="${esc(beast(proud().id).name)}">${pic(proud().id, '', 640)}</button>`}<div class="heroIn"><h1>${GAME}</h1>
     ${P.maxDepth > 0 ? `<div class="depth"><span>Challenge</span>${Array.from({ length: P.maxDepth + 1 }, (_, i) => `<button data-a="depth:${i}" class="${P.depth === i ? 'on' : ''}">${i}</button>`).join('')}</div>` : ''}
     ${btn('descend', 'Play', 'big')}<div>${levelLine()}</div><div class="row under">${btn('page:help', `${ico('help')} How to play`)}</div></div></section>
   <section class="wrap"><h2>Your beasts</h2><p class="dim">Three of them come with you each time.</p><div class="grid beasts">${P.bonded.map(b => beastCard(b.id, { a: 'entry:' + b.id, lv: b.lv })).join('')}</div>
@@ -137,10 +151,10 @@ const PAGES = {
 // how to play, in pictures
 const helpCards = () => `<div class="how">${[
   ['finger', 'Cast', 'Draw a line through one, two or three runes, then drag up and let go over a beast. You cast twice each turn.'],
-  ['might', 'Hit the weak spot', 'Every beast has a type and a weakness, shown above it. Runes with the arrow hit its weak spot: half again as hard, and each hit lights one of its stars.'],
+  ['might', 'Hit the weak spot', 'Every beast has a type and a weakness, shown above it. Runes with the arrow hit its weak spot. They are 50% stronger, and each hit lights a star, which makes it easier to befriend after the fight.'],
   ['block', 'Guard', 'When a beast attacks, a ring closes around a shield. Tap when they meet. Good timing softens the hit, and perfect timing stops most of it.'],
   ['charge', 'Big moves', 'Using a beast\'s runes fills its ring. When it glows, drag its picture onto a foe.'],
-  ['fresh', 'Befriend', 'After a fight, trace the beast\'s stars in one unbroken line and it joins you. Stars you lit in the fight are already done.'],
+  ['fresh', 'Befriend', 'After a fight, trace the beast\'s stars in one unbroken line before the clock runs out, and it joins you. Stars you lit in the fight are already done.'],
   ['lock', 'Elders', 'Each Elder has a true name of four runes. Every one you cast hurts it. A lock means none of your beasts carries that rune, so you cannot find it this time. You can always win without the name.'],
   ['chest', 'Goals', 'Most fights have a goal. Meet it and you choose a reward afterwards.'],
   ['heal', 'If you lose', 'You keep your level, talents, relics, every spell you found, and one new beast.']
@@ -158,9 +172,9 @@ const BOOK = {
 };
 function entryModal(id) {
   const B = beast(id), n = P.beasts[id], s = sigOf(B); VOX.say(id, 'call');
-  modal(`<div class="entryBig">${pic(id, '', 460)}<div><h2>${B.name}</h2><span class="kinds">${tyTag(typeOf(id))}${weakTag(id)}</span><p class="lore">${B.lore}</p><div class="chips runesOf">${B.runes.map(r => `<span class="chip" style="--k:${RUNES[r].c}">${glyph(r)}${RUNES[r].n}</span>`).join('')}</div><p>Big move: <b>${s.name}</b></p><div class="chips">${effChips(s.e)}</div><p class="dim">${cap(B.rarity)}. Met ${n.seen}, beaten ${n.beat}, befriended ${n.bound}.</p></div></div>`);
+  modal(`<div class="entryBig"><span class="stand">${spot(B.region)}${pic(id, '', 460)}</span><div><h2>${B.name}</h2><span class="kinds">${tyTag(typeOf(id))}${weakTag(id)}</span><p class="lore">${B.lore}</p><div class="chips runesOf">${B.runes.map(r => `<span class="chip" style="--k:${RUNES[r].c}">${glyph(r)}${RUNES[r].n}</span>`).join('')}</div><p>Big move: <b>${s.name}</b></p><div class="chips">${effChips(s.e)}</div><p class="dim">${cap(B.rarity)}. Met ${n.seen}, beaten ${n.beat}, befriended ${n.bound}.</p></div></div>`);
 }
-function modal(h) { const m = $('#modal'); m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="in">${h}<button class="x" data-a="close" aria-label="Close">Close</button></div></div>`; m.hidden = false; }
+function modal(h) { const m = $('#modal'); m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="in">${h}<button class="x" data-a="close" aria-label="Close">Close</button></div></div>`; m.hidden = false; spots(); }
 const closeModal = () => { $('#modal').hidden = true; $('#modal').innerHTML = ''; };
 
 // ---------- between fights ----------
@@ -184,7 +198,7 @@ const PATH = {
 const ART_OF = { stars: 'star', spring: 'tide', cache: 'iron', stone: 'echo', event: 'moon' };
 const RUNVIEW = {
   region: () => `<div class="center"><h1>Where to next?</h1><p class="dim">${['Three lands, three Elders.', 'One Elder down. Two to go.', 'One more and you are home.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${REGIONS[r].t}</small>${pathTypes(BEAST_IDS.filter(i => BEASTS[i].region === r).slice(0, 1))}</span></button>`).join('')}</div></div>`,
-  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}"><span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}</button>`; }).join('')}</div></div>`,
+  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${c.foes || c.who ? spot(P.run.region, c.t === 'elder') : ''}<span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}</button>`; }).join('')}</div></div>`,
   reward: () => {
     const r = P.run.reward, run = P.run; return `<div class="center story">${goalDone(r.goal)}<h1>${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'You won'}</h1><p class="dim">+${r.xp} experience, +${r.marrow} stardust${r.healed ? `, healed ${r.healed}` : ''}${r.up ? `. <b>You reached level ${P.level}</b>, with a talent point to spend after this journey` : ''}.</p>
     ${r.elder ? `<div class="card talent on relicGot"><b>${RELICS[r.elder].n}</b><p>${modText(RELICS[r.elder].m, r.rank)}</p><small>Relic, rank ${r.rank}. Yours for good.</small></div>` : ''}${pendingCards()}

@@ -8,7 +8,7 @@ function runeCard(i) { // one rune in your hand: what it does, whose it is, and 
 }
 function foeCard(i) {
   const f = P.run.battle.foes[i]; if (!f || f.dead) return ''; const t = document.createElement('div'); t.innerHTML = intentHTML(f); const says = t.querySelector('[data-tip-text]'), on = ['block', 'shroud', 'might', 'thorns', ...ailments(f)].filter(k => f[k]);
-  return `<div class="peekTop"><span><b>${beast(f.id).name}</b><span>${f.hp} of ${f.max} health</span></span></div><p class="term">${ico('wind')}<span><b>Next</b> ${esc(says ? says.dataset.tipText : '')}</span></p><p class="term"><span>${tyTag(typeOf(f.id))} ${weakTag(f.id)}<br>${WHY[typeOf(f.id)]}. Hits on its weak spot do half as much again and light its stars.</span></p>${ELDERS[f.id] ? `<p class="term">${ico('crownOf')}<span>${ELDER_RULES[ELDERS[f.id].rule]}</span></p>` : ''}${termLines(on)}`;
+  return `<div class="peekTop"><span><b>${beast(f.id).name}</b><span>${f.hp} of ${f.max} health</span></span></div><p class="term">${ico('wind')}<span><b>Next</b> ${esc(says ? says.dataset.tipText : '')}</span></p><p class="term"><span>${tyTag(typeOf(f.id))} ${weakTag(f.id)}<br>${WHY[typeOf(f.id)]}. Spells with a ${tyName(weakOf(f.id))} rune are 50% stronger against it. Each one also lights a star, which makes it easier to befriend after the fight.</span></p>${ELDERS[f.id] ? `<p class="term">${ico('crownOf')}<span>${ELDER_RULES[ELDERS[f.id].rule]}</span></p>` : ''}${termLines(on)}`;
 }
 function mateCard(uid) {
   const t = P.run.team.find(x => x.uid === uid), s = sigOf(beast(t.id)), c = P.run.battle.charge[uid] || 0;
