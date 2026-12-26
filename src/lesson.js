@@ -1,0 +1,50 @@
+// The first fight teaches the game by doing it, one thing at a time: throw a rune, join two, guard, hit the weak spot, use a big move.
+// It is a real fight in a real run. Only the runes you hold are chosen, and the beast cannot fall before you have tried everything.
+const LESSON = [null,
+  ['Drag this rune onto the beast.', 'Again. Put your finger on a rune and drag it up to the beast.'],
+  ['Now join two. Draw a line through both, then drag up.', 'That was one rune. Draw through two of them before you drag up.'],
+  ['Here it comes! Tap when the white ring meets the shield.', ''],
+  ['', ''],
+  ['', '']];
+const TEACH = {
+  cast: null, moved: null, again: false,
+  on() { const b = P && P.run && P.run.phase === 'battle' && P.run.battle; return b && b.lesson ? b : null; },
+  // a beast that one of yours is strong against, and not one you already have
+  begin() {
+    const run = P.run, mine = new Set(run.team.map(t => t.id)), homes = shuffle(run, Object.keys(REGIONS).filter(r => run.team.some(t => typeOf(t.id) === WEAK[r]))), at = homes.find(r => run.regions.includes(r)) || homes[0]; enterRegion(P, at);
+    const id = pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
+  },
+  tutor() { const b = P.run.battle, w = weakOf(b.foes[0].id); return P.run.team.find(t => typeOf(t.id) === w); },
+  // which three runes you hold for each step
+  deal(n) {
+    const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard], hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
+    if (n < 4) { const cold = h => (hot(h) ? -4 : 0) + hits(h); take(cold); take(cold); if (n === 1) take(cold); } else { take(h => (hot(h) ? 4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0)); }
+    b.hand = out; b.pile = all.filter(h => !out.includes(h)); b.discard = [];
+  },
+  go(n) {
+    const b = P.run.battle; b.lesson = n; this.again = false; if (n && n !== 3) { this.deal(n); b.spells = n === 1 ? 2 : n === 2 ? 1 : 2; } if (n === 5) { const t = this.tutor(); b.charge[t.uid] = sigOf(beast(t.id)).need; } if (!n) { P.tips.lesson = 1; b.redraws = 1; } save();
+  },
+  // called when a turn of play has settled
+  next() {
+    const b = this.on(), by = this.cast; this.cast = null; if (!b || b.over) { if (b) P.tips.lesson = 1; return; } const n = b.lesson;
+    if (n === 1 && by) this.go(2); else if (n === 2 && by) by.length > 1 ? this.go(3) : this.retry(2); else if (n === 3 && b.turn > 1) this.go(4); else if (n === 4 && by) by.some(r => strikesWeak(b.foes[0].id, [r])) ? this.go(5) : this.retry(4); else if (n === 5) b.charge[this.tutor().uid] >= sigOf(beast(this.tutor().id)).need ? by && this.retry(5) : this.go(0);
+  },
+  retry(n) { this.go(n); this.again = true; },
+  words() {
+    const b = this.on(), f = b.foes[0], n = b.lesson, w = weakOf(f.id), t = this.tutor();
+    if (n === 4) return this.again ? `Try the ${RUNES[b.hand[0].r].n} rune, the one with the arrow.` : `It is weak to ${tyTag(w)}. Throw the rune with the ${ico('might')} arrow.`; if (n === 5) return `${esc(beast(t.id).name)} is charged up. Drag its picture onto the beast.`; return LESSON[n][this.again ? 1 : 0] || LESSON[n][0];
+  },
+  up() { this.show(); },
+  show() {
+    const e = $('#teach'), b = this.on(); app().classList.toggle('lesson', !!b); if (!e) return; if (!b) { e.innerHTML = ''; this.hand(null); return; } const h = `<p>${this.words()}</p><button data-a="skipLesson">Skip</button>`; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; kick(e, 'fresh2', 600); } this.hand(U.busy ? null : b.lesson);
+  },
+  // the ghost of a finger, showing the way
+  hand(n) {
+    let g = $('#ghost'); if (this.moved) { this.moved.cancel(); this.moved = null; } if (!n || n === 3 || RING.p || U.sel.length && n !== 5) { g && g.remove(); return; } if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.innerHTML = ico('finger'); document.body.append(g); }
+    const R = RING.runes(), foe = $('#foe0 .body'), at = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; if (!R.length || !foe) return; const end = at(foe), pts = n === 5 ? [at($('#mate' + this.tutor().uid)), end] : n === 2 ? [at(R[0]), at(R[1]), end] : [at(R[0]), end], to = (p, o, s) => ({ transform: `translate(${p[0]}px, ${p[1]}px) scale(${s})`, opacity: o });
+    const K = [to(pts[0], 0, 1.4), to(pts[0], 1, 1), ...pts.slice(1).map(p => to(p, 1, 1)), to(end, 0, 1.3)], off = pts.length > 2 ? [0, .12, .4, .82, 1] : [0, .16, .78, 1]; K.forEach((k, i) => { k.offset = off[i]; k.easing = 'ease-in-out'; });
+    if (calm()) { g.style.transform = K[1].transform; g.style.opacity = 1; } else this.moved = g.animate(K, { duration: n === 2 ? 2600 : 2000, iterations: Infinity });
+  },
+  did() { this.hand(null); },
+  skip() { const b = this.on(); if (!b) return; b.lesson = 0; P.tips.lesson = 1; b.spells = Math.max(b.spells, 1); save(); sync(); this.show(); }
+};

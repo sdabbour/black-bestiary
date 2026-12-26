@@ -1,0 +1,179 @@
+// Shadow fights: a stop of their own on the road. You drag the sun, and the shadows do the fighting. Nothing here is shared with the rune fights.
+const SHADE = (() => {
+// ---- the rules, with nothing drawn ----
+// The ground is a plane: x runs left to right, d is distance from you (1 near, 2.6 far). a is where the sun stands, -1 far left to 1 far right.
+// The ground is a plane: x runs left to right, d is distance from you (1 near, 2.6 far).
+// a is where the sun stands, -1 far left to 1 far right. Every creature throws a shadow away from it.
+const FIELD = { x: 1.05, d0: 1.12, d1: 2.3, gap: .36 }, PULL = .8, STEP = .5, TOUCH = .25;
+const lean = a => ({ x: -a * 2.6, d: -(.45 + .51 * (1 - Math.abs(a))) }); // where a shadow points, for each unit of height
+const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+function shadows(list, a) {
+  const v = lean(a), live = list.filter(c => c.hp > 0 || c.mine), out = new Map(), along = c => c.x * v.x + c.d * v.d;
+  for (const side of [true, false]) {
+    const own = live.filter(c => c.mine === side).sort((p, q) => along(p) - along(q)); // nearest the sun first, so shadows can pour on from one to the next
+    for (const c of own) out.set(c.id, { c, tall: c.h, pow: c.pow, of: [c], into: null, hits: [] });
+    for (const c of own) {
+      const s = out.get(c.id); s.x = c.x + v.x * s.tall; s.d = c.d + v.d * s.tall; let near = null;
+      for (const o of live) { if (o === c) continue; const t = meets(c, s, o); if (t < 0) continue; if (o.mine === side) { if (!near || t < near.t) near = { t, o }; } else s.hits.push({ o, t }); }
+      if (near) { const n = out.get(near.o.id); if (!n.of.includes(c) && !s.of.includes(near.o)) { s.into = near.o; s.hits = s.hits.filter(h => h.t < near.t); s.x = near.o.x; s.d = near.o.d; n.of = [...n.of, ...s.of]; n.tall += s.tall * .75; n.pow = Math.round((n.pow + s.pow) * 1.35); } }
+    }
+  }
+  return [...out.values()];
+}
+// how far along its length a shadow meets a creature's feet, or -1
+function meets(c, s, o, wide = TOUCH) {
+  const X = s.x - c.x, D = (s.d - c.d) * .8, px = o.x - c.x, pd = (o.d - c.d) * .8, L = X * X + D * D, t = clampTo((px * X + pd * D) / L, 0, 1);
+  return t > .08 && Math.hypot(px - X * t, pd - D * t) < wide ? t : -1;
+}
+function outcome(list, a) { // who is bitten, and for how much, if you let go now
+  const sh = shadows(list, a), hurt = new Map(); let me = 0; const blow = (s, o) => { hurt.set(o.id, (hurt.get(o.id) || 0) + s.pow); };
+  const mine = sh.filter(s => s.c.mine), theirs = sh.filter(s => !s.c.mine); for (const s of mine) for (const h of s.hits) blow(s, h.o);
+  const dead = new Set(list.filter(c => !c.mine && c.hp - (hurt.get(c.id) || 0) <= 0).map(c => c.id));
+  // a merged shadow whose makers fell loses their share, so work the foes' shadows out again without the dead
+  const left = shadows(list.filter(c => !dead.has(c.id)), a).filter(s => !s.c.mine), bites = []; for (const s of left) for (const h of s.hits) { me += s.pow; bites.push([s, h.o]); }
+  return { sh, mine, theirs, left, hurt, dead, me, bites, deal: [...hurt].reduce((n, [id, v]) => n + Math.min(v, list.find(c => c.id === id).hp), 0) };
+}
+const clear = (list, c, x, d) => Math.abs(x) <= FIELD.x && d >= FIELD.d0 && d <= FIELD.d1 && list.every(o => o === c || (o.hp <= 0 && !o.mine) || Math.hypot(o.x - x, (o.d - d) * .8) >= FIELD.gap);
+function place(list, c, rnd) { for (let i = 0; i < 200; i++) { const x = (c.mine ? -.15 : .15) * 2 + (rnd() * 2 - 1) * .95, d = FIELD.d0 + rnd() * (FIELD.d1 - FIELD.d0); if (clear(list, c, x, d)) { c.x = x; c.d = d; return; } } c.x = c.mine ? -1 : 1; c.d = 1.8; }
+function walkFoes(list, a, rnd) { // foes step to where their shadows will reach you and yours will not reach them
+  const moved = []; for (const c of list) { if (c.mine || c.hp <= 0) continue; const x0 = c.x, d0 = c.d; let best = null;
+    for (let i = 0; i < 9; i++) { const an = rnd() * 6.283, r = i ? STEP * (.35 + rnd() * .65) : 0, x = x0 + Math.cos(an) * r, d = d0 + Math.sin(an) * r; if (!clear(list, c, x, d)) continue; c.x = x; c.d = d; const o = outcome(list, a), v = o.me * 1 - (o.hurt.get(c.id) || 0) * .3 + rnd() * 7; if (!best || v > best.v) best = { v, x, d }; }
+    c.x = best ? best.x : x0; c.d = best ? best.d : d0; moved.push([c, x0, d0]); }
+  return moved;
+}
+const powerOf = h => Math.round(9.5 - h * 5); // short beasts throw short shadows but bite harder
+// ---- what is going on ----
+const MINE = '#7df0d0', FOE = '#ff5a6a', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, HP = 40, anyN = Math.random;
+let cv = null, g = null, W = 0, H = 0, K = 1, foot = 20, list = [], sun = 0, sunShown = 0, hp = HP, hpShown = HP, state = 'off', drag = null, view = null, T = 0, region = 'veil', col = '#fff', back = null, ghosts = [], bits = [], pops = [], shake = 0, turns = 0, hint = 1, dawn = 0, me = null, last = 0;
+let rate = 1; const speed = () => (S.fast ? 1.8 : 1) * rate, wait = ms => new Promise(r => { const e = me; setTimeout(() => { if (e === me) r(); }, ms / speed()); }), // whatever was going on stops for good when you leave
+  ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, sfx = (k, ...a) => { try { SND[k] && SND[k](...a); } catch (e) { } }, tell = t => { const e = $('#shSay'); if (e && e.textContent !== t) e.textContent = t; };
+const coachUp = () => tell(state !== 'aim' || hint > 1 ? '' : turns ? 'Or drag one of your beasts instead.' : 'Drag the sun. Let go to strike.');
+// ---- the ground, seen from a little above ----
+const Q = 1.2, baseY = () => -.267 * H, G = () => 2.615 * H, at = (x, d) => { const z = d + Q; return [W / 2 + x * .93 * W / z, baseY() + G() / z, 2.32 / z]; }, back2 = (X, Y) => { const z = G() / (Y - baseY()); return [(X - W / 2) * z / (.93 * W), z - Q]; };
+const size = () => Math.min(W * .3, H * .3), edge = () => H * .415, low = () => H < 500, sunAt = a => { const r = Math.min(W, H) * (W < H ? .105 : .085); return [W / 2 + a * W * .41, Math.max(H * .17, 56 + r) + H * (low() ? .09 : .125) * a * a, r]; }; // it always hangs clear of the row of buttons
+// ---- pictures ----
+const sils = {}, unit = 158;
+function silOf(id, mine) { // a tight black cut-out of a beast with a colored edge, and its eyes kept apart so they can open. A merged shadow is plainly both of them: the second rises behind the first
+  const key = id + mine; if (sils[key]) return sils[key]; const [a, b] = id.startsWith('fuse:') ? id.split(':').slice(1) : [id], A = ART.rig(a), B = b && ART.rig(b), k = b ? .82 : 1, dx = b ? A.wide * .3 : 0, dy = b ? A.tall * .3 : 0, x1 = Math.max(A.wide, b ? dx + B.wide * k : 0), tall = Math.max(A.tall, b ? dy + B.tall * k : 0), w = Math.ceil(x1 * unit) + 12, h = Math.ceil(tall * unit) + 8, L = { w, h, tall: h / unit, wide: w / unit }, ims = [a, b].map(q => q && ART.cut(q, mine ? MINE : FOE, 316)), dark = [a, b].map(q => q && ART.cut(q, mine ? '#04070f' : '#120309', 316));
+  if (!ims[0] || b && !ims[1]) return { ...L, out: mkCanvas(w, h), eyes: mkCanvas(w, h) }; // its picture is still on the way
+  const lay = (q, im, X, Y) => { if (b) q.drawImage(im[1], 6 + (dx - B.left * k) * unit + X, h - 4 - (dy + B.ground * k) * unit + Y, unit * k, unit * k); q.drawImage(im[0], 6 - A.left * unit + X, h - 4 - A.ground * unit + Y, unit, unit); };
+  const out = mkCanvas(w, h), o = out.getContext('2d'); o.globalAlpha = .8; for (let i = 0; i < 8; i++) lay(o, ims, Math.cos(i * .785) * 2.6, Math.sin(i * .785) * 1.1); o.globalAlpha = 1; lay(o, dark, 0, 0);
+  const eyes = mkCanvas(w, h), e = eyes.getContext('2d'); for (const [R, X, Y, z] of [[A, 6 - A.left * unit, h - 4 - A.ground * unit, unit], ...(b ? [[B, 6 + (dx - B.left * k) * unit, h - 4 - (dy + B.ground * k) * unit, unit * k]] : [])]) for (const y of R.eyes) for (const [r, q] of [[2.6, .25], [1.7, .5], [.95, 1]]) { e.globalAlpha = q; e.fillStyle = q === 1 ? '#fff' : mine ? MINE : FOE; e.beginPath(); e.arc(X + y.u * z, Y + y.v * z, Math.max(2.4, y.r * z) * r, 0, 7); e.fill(); }
+  return sils[key] = { ...L, out, eyes };
+}
+const plain = id => id.startsWith('fuse:') ? id.split(':')[1] : id; // a merged beast that merges again brings its first half
+const shapeOf = s => { const ids = [...new Set(s.of.map(c => c.beast))]; const old = ids.find(id => ELDERS[id]); if (old) return old; return ids.length > 1 && plain(ids[0]) !== plain(ids[1]) ? both('fuse:' + plain(ids[1]) + ':' + plain(ids[0])) : ids[0]; };
+const both = id => (hybridOf(id), id);
+const nameOf = id => { if (!id.startsWith('fuse:')) return beast(id).name; const [, a, b] = id.split(':').map(x => x === 'fuse' ? '' : BEASTS[x].name.replace(/^The /, '').split(' ')); return a.length > 1 ? a[0] + ' ' + b[b.length - 1] : beast(id).name; };
+// ---- the backdrop: everything that does not move with the sun ----
+function paintBack() {
+  const w = Math.ceil(W / 2), h = Math.ceil(H / 2), m = mkCanvas(w, h), q = m.getContext('2d'), R = REGIONS[region], c = hex(R.c), dk = hex(R.c2), e = edge() / 2, im = q.createImageData(w, h), D = im.data; col = R.c;
+  for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) { let v;
+    if (y < e) { const n = fbm(x / h * 5 + 3, y / h * 11, 4), t = y / e; v = mix(mix(dk, '#04030a', .72), mix(dk, c, .28), t * t * .8 + (n - .5) * .5 * (.4 + t)); }
+    else { const z = G() / (y * 2 - baseY()), X = (x * 2 - W / 2) * z / (.93 * W), f = cells(X * 2.5 + 9, z * 2.5), crack = smooth(.01, .08, f[1] - f[0]), n = fbm(X * 7 + 4, z * 7, 4), near = (y - e) / (h - e); v = mix(mix(dk, '#0a0812', .35), c, .1 + .2 * n + (f[2] - .5) * .1).map(u => u * (.3 + .7 * crack) * (.55 + near * .5)); }
+    D[o] = v[0]; D[o + 1] = v[1]; D[o + 2] = v[2]; D[o + 3] = 255; }
+  q.putImageData(im, 0, 0); const r = rng32(hashStr(region)); for (let i = 0; i < 150; i++) { q.fillStyle = `rgba(255,255,255,${.15 + r() * .6})`; const s = r() ** 5 * 1.3 + .4; q.fillRect(r() * w, r() ** 1.4 * e * .85, s, s); }
+  const ridges = [0, 1, 2].map(j => { const p = []; for (let i = 0; i <= 90; i++) { const x = i / 90, n = fbm(x * (3 + j * 2.4) * Math.max(1, W / H) + j * 31 + hashStr(region) % 90, j * 7, 5); p.push([x * W, edge() - H * (.15 - j * .045) * Math.max(0, n * 1.9 - .42) - (2 - j) * H * .012]); } return { p, f: rgb(mix(mix(dk, '#06040c', .45 + j * .2), c, .1 - j * .03)) }; });
+  const halo = mkCanvas(640, 640), l = halo.getContext('2d'), I = l.createImageData(640, 640), d = I.data, hot = mix(c, '#ffffff', .72); for (let y = 0, o = 0; y < 640; y++) for (let x = 0; x < 640; x++, o += 4) { const X = (x - 320) / 64, Y = (y - 320) / 64, s = Math.hypot(X, Y); if (s < 1 || s > 5) continue; const ca = X / s, sa = Y / s, ray = fbm(ca * 3 + 9, sa * 3 + 9 + s * .1, 3), a = Math.exp(-(s - 1) * 5) + Math.exp(-(s - 1) * 1.15) * (ray * 1.5) ** 3 * .75, u = Math.min(1, a) * (1 - smooth(3.4, 5, s)), z = mix(c, hot, Math.min(1, a * 1.3)); d[o] = z[0]; d[o + 1] = z[1]; d[o + 2] = z[2]; d[o + 3] = 255 * u; }
+  l.putImageData(I, 0, 0); back = { m, ridges, halo };
+}
+function light() {
+  const [x, y, r] = sunAt(sunShown), c = hex(col); g.drawImage(back.m, 0, 0, W, H); g.save(); g.globalCompositeOperation = 'lighter';
+  const sk = g.createRadialGradient(x, y, r, x, y, W * .6 + H * .2); sk.addColorStop(0, rgb(c, .34)); sk.addColorStop(.4, rgb(c, .1)); sk.addColorStop(1, rgb(c, 0)); g.fillStyle = sk; g.fillRect(0, 0, W, edge()); const k = 1 + Math.sin(T * 1.3) * .015; g.translate(x, y); g.rotate(T * .01); g.drawImage(back.halo, -r * 5 * k, -r * 5 * k, r * 10 * k, r * 10 * k); g.restore();
+  const di = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); di.addColorStop(0, '#0d0a16'); di.addColorStop(1, '#030207'); g.fillStyle = di; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 1.6; g.strokeStyle = rgb(mix(c, '#ffffff', .8), .9); g.stroke();
+  for (const { p, f } of back.ridges) { g.beginPath(); g.moveTo(0, edge() + 4); p.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(W, edge() + 4); g.closePath(); g.fillStyle = f; g.fill(); const q = g.createRadialGradient(x, edge() - H * .1, 0, x, edge() - H * .1, W * .42); q.addColorStop(0, rgb(mix(c, '#ffffff', .6), .95)); q.addColorStop(.4, rgb(c, .4)); q.addColorStop(1, rgb(c, 0)); g.beginPath(); p.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.lineWidth = 1.6; g.strokeStyle = q; g.stroke(); }
+  g.save(); g.beginPath(); g.rect(0, edge(), W, H); g.clip(); g.globalCompositeOperation = 'lighter'; g.translate(x, edge()); g.scale(1, .62); const pool = g.createRadialGradient(0, 0, 0, 0, 0, W * .5 + H * .25); pool.addColorStop(0, rgb(mix(c, '#ffffff', .35), .62)); pool.addColorStop(.3, rgb(c, .3)); pool.addColorStop(1, rgb(c, 0)); g.fillStyle = pool; g.fillRect(-W * 2, 0, W * 4, H * 2); g.restore();
+}
+function reach() { // how far the sun may be pulled this turn
+  if (state !== 'aim' || (drag && drag.c)) return; const lo = Math.max(-1, sun - PULL), hi = Math.min(1, sun + PULL); g.save(); g.lineCap = 'round'; for (let i = 0; i <= 40; i++) { const a = lerp(lo, hi, i / 40), [x, y] = sunAt(a), o = Math.abs(a - sunShown) < .13 ? 0 : drag ? .75 : .38; g.globalAlpha = o; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, i % 40 ? 1.5 : 4, 0, 7); g.fill(); } g.restore();
+}
+// ---- shadows ----
+function castShadow(s, o = {}) {
+  const id = shapeOf(s), L = o.look || silOf(id, s.c.mine), F = at(s.c.x, s.c.d), tip = at(s.x, s.d), up = o.up || 0, v = lean(o.a ?? sunShown), n = Math.hypot(v.x, v.d), ww = L.wide * size() * F[2] / (.93 * W / (s.c.d + Q)) * (s.of.length > 1 ? 1.25 : 1), px = -v.d / n * ww / 2, pd = v.x / n * ww / 2, a1 = at(s.c.x + px, s.c.d + pd), a0 = at(s.c.x - px, s.c.d - pd);
+  let Ux = a1[0] - a0[0], Uy = a1[1] - a0[1], Vx = tip[0] - F[0], Vy = tip[1] - F[1], fx = F[0], fy = F[1];
+  if (up) { const to = o.to, big = L.tall * size() * F[2] * (s.of.length > 1 ? 1.75 : 1.25), wide = L.wide / L.tall * big, l0 = Math.hypot(Vx, Vy), a = Math.atan2(Vy, Vx), dir = Vx >= 0 ? -1 : 1; let da = -Math.PI / 2 - a; if (dir < 0 && da > 0) da -= 2 * Math.PI; if (dir > 0 && da < 0) da += 2 * Math.PI; if (Math.abs(da) > Math.PI * 1.2) da -= Math.sign(da) * 2 * Math.PI; const an = a + da * up, le = lerp(l0, big, up); fx = lerp(fx, to[0], up); fy = lerp(fy, to[1], up); Vx = Math.cos(an) * le; Vy = Math.sin(an) * le; Ux = lerp(Ux, wide * (o.flip ? -1 : 1), up); Uy = lerp(Uy, 0, up); }
+  g.save(); g.transform(Ux / L.w, Uy / L.w, -Vx / L.h, -Vy / L.h, fx - Ux / 2 + Vx, fy - Uy / 2 + Vy); g.globalAlpha = o.alpha ?? .86; g.drawImage(L.out, 0, 0); g.globalAlpha = (o.eyes ?? 0) * (o.alpha ?? 1); if (g.globalAlpha > .01) { g.globalCompositeOperation = 'lighter'; g.drawImage(L.eyes, 0, 0); } g.restore();
+}
+function ring(c, tint, a = 1, r = .5) { const [x, y, s] = at(c.x, c.d), w = size() * s * r; g.save(); g.globalAlpha = a; g.strokeStyle = tint; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, w, w * .3, 0, 0, 7); g.stroke(); g.globalAlpha = a * .25; g.fillStyle = tint; g.fill(); g.restore(); }
+function body(c) {
+  const [x, y, s] = at(c.x, c.d), p = ART.get(c.beast), z = size() * s * (c.grow ?? 1), bob = calm() ? 0 : Math.sin(T * 1.7 + c.seed) * .012, lift = ART.rig(c.beast).float ? z * (.1 + bob * 2) : 0, step = c.walk ? Math.abs(Math.sin(T * 13)) * z * .04 : 0;
+  g.save(); g.globalAlpha = c.fade ?? 1; const pad = g.createRadialGradient(0, 0, 0, 0, 0, 1), tint = hex(c.mine ? MINE : FOE); pad.addColorStop(0, rgb(tint, .75)); pad.addColorStop(.55, rgb(tint, .38)); pad.addColorStop(1, rgb(tint, 0)); g.save(); g.translate(x, y); g.scale(z * .5, z * .13); g.fillStyle = pad; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.fillStyle = 'rgba(2,1,6,.55)'; g.beginPath(); g.ellipse(x, y, z * .3, z * .055, 0, 0, 7); g.fill(); g.globalAlpha = c.fade ?? 1; g.translate(x + (c.jolt || 0), y - lift - step); if (c.asleep) { g.translate(0, z * .02); g.scale(1.06, .74 + Math.sin(T * 1.4 + c.seed) * .02); } g.scale(c.face * (1 - bob), 1 + bob); if (p) g.drawImage(p, -z / 2, -z * .955, z, z); if (p && c.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = c.flash; g.drawImage(p, -z / 2, -z * .955, z, z); g.drawImage(p, -z / 2, -z * .955, z, z); } g.restore();
+}
+function bar(x, y, w, h, v, loss, tint) { g.fillStyle = 'rgba(4,3,10,.85)'; g.beginPath(); g.roundRect(x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); g.fill(); const f = Math.max(0, v) * w; if (f > 1) { g.fillStyle = tint; g.beginPath(); g.roundRect(x, y, f, h, h / 2); g.fill(); } if (loss > 0 && f > 0) { const l = Math.min(f, loss * w); g.globalAlpha = .55 + .45 * Math.sin(T * 9); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + f - l, y, l, h, h / 2); g.fill(); g.globalAlpha = 1; } }
+function headOf(c) { const [x, y, s] = at(c.x, c.d); return [x, y - silOf(c.beast, c.mine).tall * size() * s * (c.asleep ? .76 : 1) - 14 * s - (ART.rig(c.beast).float ? size() * s * .1 : 0)]; }
+function paintAll() {
+  g.setTransform(K, 0, 0, K, 0, 0); if (!back) return; g.save(); if (shake > .2 && !calm()) g.translate((anyN() - .5) * shake, (anyN() - .5) * shake); light(); reach();
+  const aim = state === 'aim', v = view, live = list.filter(c => c.mine || c.hp > 0 || (c.fade ?? 0) > 0);
+  if (v) { const all = [...v.theirs, ...v.mine]; for (const s of all) { if (s.c.hp <= 0 && !s.c.mine) continue; const busy = ghosts.some(q => q.s.c === s.c), hot = s.hits.length > 0; castShadow(s, { alpha: busy ? .15 : hot ? .95 : s.into ? .7 : s.of.length > 1 ? .5 : .3, eyes: aim && hot && !busy ? .7 + .3 * Math.sin(T * 6 + s.c.seed) : s.of.length > 1 ? .35 : 0 }); }
+    if (aim) { for (const [id] of v.hurt) ring(list.find(c => c.id === id), MINE, .75 + .25 * Math.sin(T * 6)); const seen = new Set(); for (const [, o] of v.bites) if (!seen.has(o.id)) { seen.add(o.id); ring(o, FOE, .75 + .25 * Math.sin(T * 6)); } } }
+  if (aim && !drag && turns > 0 && hint > 0 && hint < 2) for (const c of list) if (c.mine) ring(c, '#ffffff', .3 + .2 * Math.sin(T * 3));
+  if (drag && drag.c) { const [x, y, s] = at(drag.x0, drag.d0); g.save(); g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); for (let i = 0; i <= 40; i++) { const p = at(drag.x0 + Math.cos(i / 20 * Math.PI) * STEP, drag.d0 + Math.sin(i / 20 * Math.PI) * STEP); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); g.restore(); }
+  const row = [...live.map(c => [c.d, () => body(c)]), ...ghosts.map(q => [q.o.d - .02, () => { castShadow(q.s, { up: q.up, to: q.to, alpha: q.alpha, eyes: 1, flip: q.flip, a: q.a }); }])].sort((p, q) => q[0] - p[0]); for (const [, f] of row) f();
+  for (const c of live) { if (c.mine || c.hp <= 0 || c.quiet) continue; const [x, y] = headOf(c), w = Math.max(30, size() * .3 * at(c.x, c.d)[2]); bar(x - w / 2, y, w, 5, c.shown / c.max, aim && v ? (v.hurt.get(c.id) || 0) / c.max : 0, FOE); }
+  for (const b of bits) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, b.t / b.life); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r * (.4 + b.t / b.life), 0, 7); g.fill(); g.restore(); }
+  for (const p of pops) { g.save(); g.globalAlpha = Math.min(1, p.t * 2.5); g.textAlign = 'center'; g.font = `700 ${p.s}px "Baskerville","Iowan Old Style",Georgia,serif`; g.lineWidth = 5; g.strokeStyle = 'rgba(3,2,8,.85)'; g.lineJoin = 'round'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.c; g.fillText(p.text, p.x, p.y); g.restore(); }
+  g.restore();
+  const w = Math.min(320, W * .7), y = H - foot - 13; if (state !== 'lost') bar(W / 2 - w / 2, y, w, 11, hpShown / HP, aim && v ? v.me / HP : 0, '#58c98a');
+  if (hint < 2 && aim && !drag && !turns && !calm()) { const a = Math.sin(T * 1.6) * .5, [x, y, r] = sunAt(a); g.save(); g.globalAlpha = .9; g.lineWidth = 3; g.strokeStyle = g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y + r * .2, 15, 0, 7); g.stroke(); g.globalAlpha = .3; g.fill(); g.restore(); }
+  if (dawn > 0) { g.fillStyle = `rgba(3,2,7,${dawn})`; g.fillRect(0, 0, W, H); }
+}
+// ---- playing ----
+const look = () => { view = list.length ? outcome(list, sunShown) : null; };
+const faceUp = () => { for (const c of list) { const o = list.filter(o => o.mine !== c.mine && (o.mine || o.hp > 0)).sort((p, q) => Math.hypot(p.x - c.x, p.d - c.d) - Math.hypot(q.x - c.x, q.d - c.d))[0]; if (o) c.face = o.x < c.x ? 1 : -1; } };
+const tween = (ms, f) => new Promise(done => { const e = me; let t = 0; const id = { step(dt) { t = Math.min(1, t + dt * 1000 * speed() / ms); f(t); if (t >= 1) { tweens.delete(id); if (e === me) done(); } } }; tweens.add(id); }), tweens = new Set();
+const spray = (x, y, c, n = 16) => { for (let i = 0; i < n; i++) { const a = anyN() * 6.28, v = 60 + anyN() * 240, life = .3 + anyN() * .5; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.5 + anyN() * 3, c, t: life, life }); } };
+const being = (id, mine, i) => { const h = .3 + .58 * Math.min(1, silOf(id, mine).tall); return { id: (mine ? 'm' : 'f') + i, i, beast: id, mine, h, pow: powerOf(h) + (id.startsWith('fuse:') || ELDERS[id] ? 2 : 0), hp: 22, max: 22, shown: 22, seed: anyN() * 9, face: mine ? -1 : 1, flash: 0 }; };
+async function strike(s, o, i) { // the shadow gets up, bites, and lies down again
+  const T1 = at(o.x, o.d), side = s.c.x < o.x ? -1 : 1, q = { s, o, up: 0, alpha: .92, a: sunShown, flip: side < 0, to: [T1[0] + side * size() * T1[2] * .34, T1[1] + 2] }, joined = s.of.length > 1; ghosts.push(q); sfx('foley', joined ? 'growl' : 'whoosh', 0, joined ? 1 : .6);
+  if (joined && !i) { const n = nameOf(shapeOf(s)); pops.push({ text: n, x: Math.max(90, Math.min(W - 90, q.to[0])), y: q.to[1] - silOf(shapeOf(s), s.c.mine).tall * size() * 1.75 * T1[2] - 12, vy: 0, t: 1.5, s: W < 600 ? 18 : 23, c: s.c.mine ? MINE : FOE }); }
+  await tween(joined ? 430 : 300, t => { q.up = ease(t); }); const home = q.to[0]; await tween(120, t => { q.to[0] = home - side * size() * .3 * t * T1[2]; });
+  const [hx, hy] = headOf(o); o.flash = .9; shake = joined ? 13 : 6; sfx('foley', 'bite', 0, 1); s.c.mine ? sfx('hit', s.pow) : sfx('hurt', s.pow); spray((T1[0]), (hy + T1[1]) / 2, s.c.mine ? MINE : FOE, joined ? 34 : 16); pops.push({ text: '-' + s.pow, x: T1[0] + (anyN() - .5) * 20, y: hy - 4, vy: -34, t: 1, s: joined ? 34 : 25, c: '#fff' });
+  if (s.c.mine) { o.hp -= s.pow; } else hp -= s.pow; await tween(200, t => { o.jolt = Math.sin(t * 20) * 7 * (1 - t); }); o.jolt = 0; await tween(200, t => { q.up = 1 - ease(t); q.alpha = .92 * (1 - t * .6); }); ghosts.splice(ghosts.indexOf(q), 1);
+}
+async function turn() {
+  state = 'strike'; sun = sunShown; turns++; if (turns > 1) hint = Math.max(hint, turns > 2 ? 2 : 1); look(); const v = view; const vol = async L => { await Promise.all(L.map(async ([s, o, i], j) => { await wait(j * 170); await strike(s, o, i); })); };
+  await vol(v.mine.flatMap(s => s.hits.map((h, i) => [s, h.o, i]))); const dead = list.filter(c => !c.mine && c.hp <= 0 && !c.gone); if (dead.length) { sfx('die'); await tween(420, t => { for (const c of dead) c.fade = 1 - t; }); for (const c of dead) c.gone = true; list = list.filter(c => !c.gone); } look();
+  await vol(view.theirs.flatMap(s => s.hits.map((h, i) => [s, h.o, i]))); if (hp <= 0) return over(false);
+  if (!list.some(c => !c.mine)) return over(true);
+  const mv = walkFoes(list, sun, anyN).map(([c, x0, d0]) => ({ c, x0, d0, x1: c.x, d1: c.d })); if (mv.some(m => m.x0 !== m.x1)) { sfx('walk', 3); for (const m of mv) { m.c.walk = 1; m.c.x = m.x0; m.c.d = m.d0; if (m.x1 !== m.x0) m.c.face = m.x1 < m.x0 ? 1 : -1; } await tween(620, t => { for (const m of mv) { m.c.x = lerp(m.x0, m.x1, ease(t)); m.c.d = lerp(m.d0, m.d1, ease(t)); } look(); }); for (const m of mv) m.c.walk = 0; }
+  faceUp(); look(); state = 'aim'; coachUp();
+}
+async function over(won) {
+  if (won) { sfx('win'); state = 'won'; await wait(750); shadowDone(P, true); show(); return; }
+  sfx('lose'); state = 'lost'; await tween(900, t => { dawn = t * .72; }); shadowDone(P, false); save(); shadowFoot();
+}
+const beastUnder = (X, Y) => list.filter(c => c.mine).map(c => { const [x, y, s] = at(c.x, c.d), z = size() * s, h = silOf(c.beast, true).tall * z; return [c, Math.hypot((X - x) / (z * .5), (Y - (y - h * .45)) / Math.max(24, h * .62))]; }).filter(p => p[1] < 1).sort((p, q) => p[1] - q[1])[0];
+// ---- hands ----
+function down(e) { if (state !== 'aim' || drag) return; const [X, Y] = spot(e), [ox, oy, or] = sunAt(sunShown), n = Math.hypot(X - ox, Y - oy) < or ? null : beastUnder(X, Y); drag = n ? { c: n[0], x0: n[0].x, d0: n[0].d, sx: X, sy: Y } : { sx: X, sy: Y, a0: sun }; tell(''); sfx('tap'); }
+function move(e) { if (!drag) { cv.style.cursor = state === 'aim' ? 'grab' : 'default'; return; } cv.style.cursor = 'grabbing'; const [X, Y] = spot(e);
+  if (drag.c) { const o = at(drag.x0, drag.d0); let [x, d] = back2(o[0] + X - drag.sx, Math.max(edge() + 4, o[1] + Y - drag.sy)); const dx = x - drag.x0, dd = d - drag.d0, l = Math.hypot(dx, dd), k = Math.min(1, STEP / (l || 1)); x = clampTo(drag.x0 + dx * k, -FIELD.x, FIELD.x); d = clampTo(drag.d0 + dd * k, FIELD.d0, FIELD.d1); if (clear(list, drag.c, x, d)) { drag.c.x = x; drag.c.d = d; } }
+  else sunShown = clampTo(sun + (X - drag.sx) / (W * .41), Math.max(-1, sun - PULL), Math.min(1, sun + PULL)); look(); }
+function up(e) { if (!drag) return; const d = drag, [X, Y] = spot(e); drag = null; if (e.type === 'pointercancel') { if (d.c) { d.c.x = d.x0; d.c.d = d.d0; } sunShown = sun; look(); coachUp(); return; }
+  if (d.c) { if (Math.hypot(d.c.x - d.x0, d.c.d - d.d0) < .05) { d.c.x = d.x0; d.c.d = d.d0; look(); coachUp(); return; } } else { const [x, y, r] = sunAt(sun); if (Math.abs(sunShown - sun) < .02 && !(Math.hypot(X - x, Y - y) < r * 1.5)) { sunShown = sun; look(); coachUp(); return; } } turn(); }
+function key(e) { if (state !== 'aim' || drag || (e.target.closest && e.target.closest('button'))) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { sunShown = clampTo(sunShown + (e.key === 'ArrowLeft' ? -.04 : .04), Math.max(-1, sun - PULL), Math.min(1, sun + PULL)); look(); e.preventDefault(); } else if (e.key === 'Enter' || e.key === ' ') { tell(''); turn(); e.preventDefault(); } }
+const spot = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+// ---- coming and going ----
+function fit() { if (!cv || !cv.isConnected) return; W = cv.clientWidth; H = cv.clientHeight; K = Math.min(2, devicePixelRatio || 1); cv.width = W * K; cv.height = H * K; const f = $('#shFoot'); foot = f ? parseFloat(getComputedStyle(f).paddingBottom) || 12 : 12; paintBack(); }
+function frame(t, tok) {
+  if (tok !== me || !cv.isConnected) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; T += dt; for (const w of [...tweens]) w.step(dt); shake *= Math.pow(.002, dt); hpShown += (hp - hpShown) * Math.min(1, dt * 9);
+  for (const c of list) { c.shown += (c.hp - c.shown) * Math.min(1, dt * 9); c.flash = Math.max(0, (c.flash || 0) - dt * 4); } for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; } bits = bits.filter(b => b.t > 0); for (const p of pops) { p.t -= dt * speed(); p.y += p.vy * dt; } pops = pops.filter(p => p.t > 0);
+  paintAll(); requestAnimationFrame(q => frame(q, tok));
+}
+async function mount(s) {
+  const tok = me = {}, run = P.run; cv = $('#shCv'); g = cv.getContext('2d'); tweens.clear(); region = run.region; list = []; ghosts = []; bits = []; pops = []; drag = view = null; sun = sunShown = shake = turns = 0; hp = hpShown = HP; dawn = 1; last = 0; state = 'load'; fit(); requestAnimationFrame(t => frame(t, tok));
+  if (s.done) { state = 'lost'; dawn = .72; return; } const tips = P.tips.shade || 0; hint = tips < 3 ? 1 : 2; if (tips < 3) P.tips.shade = tips + 1;
+  const r = rng32(s.seed); run.team.forEach((t, i) => { const c = being(t.id, true, i); place(list, c, r); list.push(c); const id = s.foes[i]; if (id) { const f = being(id, false, i); place(list, f, r); list.push(f); } });
+  await Promise.all(list.map(c => ART.load('b/' + c.beast).catch(() => { }))); if (tok !== me) return; faceUp(); look(); await tween(500, t => { dawn = 1 - t; }); state = 'aim'; coachUp();
+}
+addEventListener('resize', () => setTimeout(fit, 120));
+return { set rate(v) { rate = v; }, mount, down, move, up, key, turn, get state() { return state; }, get list() { return list; }, get hp() { return hp; }, sunAt, at, outcome, get sun() { return sun; }, set aim(a) { sunShown = a; look(); }, PULL };
+})();
+function shadowFoot() {
+  const s = P.run.shadow, F = $('#shFoot'); if (!F) return; F.innerHTML = s && s.done ? `<p>The dark had more teeth.</p><div class="chips"><span class="chip big s-hurt">${ico('heal')}-${s.lost}</span></div>${btn('shadowOn', 'Go on', 'big')}` : '';
+}
+function viewShadow() {
+  const run = P.run; LIVE.on = false; app().className = 'skyRun'; app().innerHTML = `<div class="skyBox shBox"><canvas id="shCv" tabindex="0" role="application" aria-label="A shadow fight. Arrow keys drag the sun, Enter strikes. Your beasts' shadows bite whatever they touch."></canvas>
+    <header class="hud"><div><b>The low sun</b></div><div class="hudR"><button class="mini" data-a="menu">Menu</button></div></header><p id="shSay" role="status"></p><div id="shFoot"></div></div>`; shadowFoot(); SHADE.mount(run.shadow); save();
+}
+document.addEventListener('pointerdown', e => { if (e.target.id === 'shCv') { try { e.target.setPointerCapture(e.pointerId); } catch (x) { } SHADE.down(e); } }); document.addEventListener('pointermove', e => { if (e.target.id === 'shCv') SHADE.move(e); }); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (P && P.run && P.run.phase === 'shadow') SHADE.up(e); });
+document.addEventListener('keydown', e => { if (P && P.run && P.run.phase === 'shadow' && !U.page && $('#modal').hidden) SHADE.key(e); });

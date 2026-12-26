@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>effects</title><style>body{margin:0;background:#0b0912;color:#ccc;font:12px system-ui}#o{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:4px}figure{margin:0;text-align:center}canvas{width:100%;display:block;background:radial-gradient(circle at 50% 40%,#4a3550,#1a1424 60%,#0b0912)}</style><div id="o"></div>
+<script>let S={style:'eclipse'},P=null;const $=(q,e=document)=>e.querySelector(q),wide=()=>true;</script>
+<script src="../src/spells.js"></script><script src="../src/beasts.js"></script><script src="../src/things.js"></script><script src="../src/engine.js"></script><script src="../src/art.js"></script><script src="../src/eclipse.js"></script><script src="../src/places.js"></script><script src="../src/air.js"></script><script src="../src/elders.js"></script><script src="../src/live.js"></script>
+<script>
+// Every rune's effect frozen mid-burst: ?t=seconds
+const at=+(new URLSearchParams(location.search).get('t')||.24),Z=300;cancelAnimationFrame(beat);beat=1;
+(async()=>{const im=new Image();im.src=beastPic('mosskin','eclipse',Z);await im.decode();
+for(const r of RUNE_IDS){const f=document.createElement('figure'),c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d');FX.ps=[];const T={x:Z/2,y:Z*.6,r:Z*.34,base:Z*.95,w:Z};HITS[r](FX,T,1,RUNES[r].c);for(let i=0;i<Math.round(at/.016);i++){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,Z,Z);g.drawImage(im,0,0);FX.paint(g,1,.016,Z,Z)}f.append(c,RUNES[r].n);o.append(f)}document.title='ready'})();
+</script>
