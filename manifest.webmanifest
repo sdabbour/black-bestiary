@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "The Black Bestiary",
-  "short_name": "Bestiary",
-  "description": "Beat beasts, trace their stars, and speak their runes.",
+  "name": "Runewild",
+  "short_name": "Runewild",
+  "description": "Draw runes into spells, befriend mythical beasts, and wake the Elders.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
