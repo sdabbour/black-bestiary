@@ -89,8 +89,8 @@ Object.assign(LIVE, {
 // breath is one solid rush of it, boiling forward, thin at the mouth and as wide as the target
 const MURKY = new Set(['shadow', 'ash', 'rot', 'stone', 'root', 'spore']);
 DRAWP.gush = (g, p, t) => {
-  const [x0, y0] = p.from(), T = p.to(), e = Math.min(1, p.age / .15), b = Math.max(0, (t - .7) / .3), dx = T.x - x0, dy = T.y - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 30, w0 = p.s, w1 = T.r * .62, murk = MURKY.has(p.r), hot = '#' + mix(p.c, '#ffffff', .45).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); if (b >= .99) return;
-  for (const [spr, k, a, op] of murk ? [[puff(p.c), 2.1, .85, 'source-over'], [puff(hot), 1.1, .4, 'source-over']] : [[puff(p.c), 1.9, .8, 'source-over'], [spark(p.c), 2, .5, 'lighter'], [spark('#ffffff'), .8, .55, 'lighter']]) { g.globalCompositeOperation = op; for (let i = 0; i < N; i++) { const f = (i / N + p.age * 2.4) % 1, v = b + (e - b) * f; if (v < 0) continue; const w = lerp(w0, w1, Math.pow(v, 1.25)), o = Math.sin(p.age * 21 - v * 9 + i * 2.4) * w * .3, s = w * k * (.85 + .3 * Math.sin(i * 7.3)); g.globalAlpha = a * Math.min(1, (1 - t) * 4) * Math.min(1, f * 7) * (f > .9 ? (1 - f) * 10 : 1); g.drawImage(spr, x0 + dx * v + nx * o - s, y0 + dy * v + ny * o - s, s * 2, s * 2); } }
+  const [x0, y0] = p.from(), T = p.to(), e = Math.min(1, p.age / .15), b = Math.max(0, (t - .7) / .3), dx = T.x - x0, dy = T.y - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 30, w0 = p.s, w1 = T.r * (p.thin ? .46 : .62), murk = MURKY.has(p.r), hot = '#' + mix(p.c, '#ffffff', .45).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); if (b >= .99) return;
+  for (const [spr, k, a, op] of murk ? [[puff(p.c), 2.1, .85, 'source-over'], [puff(hot), 1.1, .4, 'source-over']] : [[puff(p.c), 1.9, .8, 'source-over'], [spark(p.c), p.thin ? 1.5 : 2, p.thin ? .2 : .5, 'lighter'], [spark('#ffffff'), p.thin ? .55 : .8, p.thin ? .3 : .55, 'lighter']]) { g.globalCompositeOperation = op; for (let i = 0; i < N; i++) { const f = (i / N + p.age * 2.4) % 1, v = b + (e - b) * f; if (v < 0) continue; const w = lerp(w0, w1, Math.pow(v, 1.25)), o = Math.sin(p.age * 21 - v * 9 + i * 2.4) * w * .3, s = w * k * (.85 + .3 * Math.sin(i * 7.3)); g.globalAlpha = a * Math.min(1, (1 - t) * 4) * Math.min(1, f * 7) * (f > .9 ? (1 - f) * 10 : 1); g.drawImage(spr, x0 + dx * v + nx * o - s, y0 + dy * v + ny * o - s, s * 2, s * 2); } }
 };
 DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s * 2, s * 2); };
 
@@ -103,13 +103,18 @@ DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s
     if (M === 'tongue') setTimeout(() => { if (!this.on) return; const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(to); FX.add({ k: 'tongue', x: p[0], y: p[1], x1: t.x, y1: t.y, s: a.home.s * .035, life: .34 * (S.fast ? .6 : 1), add: 0, c: '#d2566a' }); }, q * 760 * .4);
     await this.play(a, M, { to, slow }); if (!this.on) return; SND.land(M, this.ear(to), big); this.blow(M, this.spot(to), c, big ? 1.35 : 1); this.hold(big ? 110 : 75); this.jolt(big ? 1.1 : .6); setTimeout(() => this.easy(), 210 * q);
   };
-  L.breath = function (a, to, rune, ms = 330) {
+  L.breath = function (a, to, rune, ms = 330, still = false) {
     was.breath.call(this, a, to, rune, ms * 1.3); this.jolt(.35);
     // and through the middle of it, a solid rush of color
-    if (a.home && a.m) { const d = a.ally ? 1 : -1, t = to && to !== a ? to : null, from = () => this.point(a, a.m.rig.mouth); FX.add({ k: 'gush', x: 0, y: 0, from, to: () => { if (t) return this.spot(t); const q = from(); return { x: q[0] + d * a.home.s, y: q[1], r: a.home.s * .3 }; }, r: rune, c: RUNES[rune].c, s: a.home.s * .035 + 2, life: ms * 1.6 / 1000, solid: 1 }); }
-    if (to && to !== a) { this.both(a, to, 1.15, 40); setTimeout(() => this.easy(), ms + 260); }
+    if (a.home && a.m) { const d = a.ally ? 1 : -1, t = to && to !== a ? to : null, from = () => this.point(a, a.m.rig.mouth); FX.add({ k: 'gush', x: 0, y: 0, from, to: () => { if (t) return this.spot(t); const q = from(); return { x: q[0] + d * a.home.s, y: q[1], r: a.home.s * .3 }; }, r: rune, c: RUNES[rune].c, s: a.home.s * .035 + 2, life: ms * 1.6 / 1000, solid: 1, thin: still }); }
+    if (to && to !== a && !still) { this.both(a, to, 1.15, 40); setTimeout(() => this.easy(), ms + 260); }
   };
-  L.cast = function (owners, e, to) { const T = to === 'me' ? null : this.foe(to); if (T) this.lookAt(T, 1 + .05 * e.runes.length, 26); if (e.runes.length > 2 || e.great) for (const u of owners) { const m = this.mate(u); if (m) { this.shine(m, e.runes[0]); setTimeout(() => this.shine(m, null, 0), 620); } } setTimeout(() => this.easy(), S.fast ? 520 : 1000); return was.cast.call(this, owners, e, to); };
+  L.cast = function (owners, e, to) { const T = to === 'me' ? null : this.foe(to); if (T) this.lookAt(T, 1 + .05 * e.runes.length, 26); if (e.runes.length > 2 || e.great) for (const u of owners) { const m = this.mate(u); if (m) { this.shine(m, e.runes[0]); setTimeout(() => this.shine(m, null, 0), 620); } } setTimeout(() => this.easy(), S.fast ? 520 : 1000); if (!T) return was.cast.call(this, owners, e, to);
+    // thrown at a foe: each beast pours out its rune the way the foes do, and the rune itself rides in front
+    const q = S.fast ? .55 : 1, last = Math.max(0, e.runes.length - 1) * 110 * q; e.runes.forEach((r, i) => { const a = owners.map(u => this.mate(u))[i] || this.mates[i % this.mates.length]; if (!a) return;
+      setTimeout(() => { if (!this.on) return; VOX.say(a.id, 'call', this.ear(a), .5); if (!a.run || a.run.name !== 'breathe') this.play(a, 'breathe', { to: T, slow: .85 }); }, i * 110 * q);
+      setTimeout(() => { if (!this.on || !a.home || !T.home) return; SND.fly(); const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(T); FX.fly(p[0], p[1], t.x, t.y, r, .36 * q, a.home.s); if (r === 'storm') for (let j = 0; j < 3; j++) FX.add({ k: 'bolt', x: 0, y: 0, pts: zig(p[0], p[1], t.x + rnd2(-.3, .3) * t.r, t.y + rnd2(-.3, .3) * t.r), c: RUNES.storm.c, w: j ? .6 : 1.2, life: .3, delay: j * .09 }); this.breath(a, T, r, 260 * q, true); }, (i * 110 + 330) * q); });
+    return new Promise(ok => setTimeout(ok, last + 680 * q)); };
   L.sig = async function (uid, rune, to, hits) {
     const a = this.mate(uid); if (!a) return wait(200); const T = to === 'me' ? null : this.foe(to), c = RUNES[rune].c, q = S.fast ? .5 : 1, nap = ms => wait(ms * q);
     // the room goes dark and closes in on one beast

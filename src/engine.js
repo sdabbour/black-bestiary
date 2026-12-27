@@ -16,15 +16,12 @@ function newProfile(seed = (Date.now() ^ (Math.random() * 1e9)) | 0) {
     const home = RUNE_IDS.filter(r => RUNES[r].f === ELDERS[id].region), away = RUNE_IDS.filter(r => RUNES[r].f !== ELDERS[id].region);
     p.names[id] = { runes: shuffle(p, [...shuffle(p, home).slice(0, 2), ...shuffle(p, away).slice(0, 2)]), known: [] };
   }
-  for (const id of firstThree(p)) { bondBeast(p, id); p.beasts[id] = { seen: 1, beat: 0, bound: 1 }; }
+  for (const id of [FIRST]) { bondBeast(p, id); p.beasts[id] = { seen: 1, beat: 0, bound: 1 }; }
   p.team = p.bonded.map(b => b.uid);
   return p;
 }
-// Three common beasts from three different places, no two built alike, with at least one good bite between them.
-function firstThree(p) {
-  const out = [], used = new Set(); for (const id of shuffle(p, BEAST_IDS.filter(i => BEASTS[i].rarity === 'common'))) { const B = BEASTS[id]; if (used.has(B.region) || used.has(B.body)) continue; used.add(B.region); used.add(B.body); out.push(id); if (out.length === 3) break; }
-  return out;
-}
+// Everyone sets out with the same beast. All the others have to be won over; up to three of yours, drawn at random, come along on a run.
+const FIRST = 'emberfox';
 const drawTeam = p => shuffle(p, p.bonded.map(b => b.uid)).slice(0, 3);
 function bondBeast(p, id) {
   const has = p.bonded.find(b => b.id === id);
@@ -81,6 +78,7 @@ function rollBeast(run, rar, not) {
   const c = poolOf(region, rar).filter(id => !not.includes(id));
   return pick(run, c.length ? c : poolOf(run.region, rar));
 }
+const QUIET = .4; // how often a stop is a quiet one, where one is to be had
 function offerPaths(p) {
   const run = p.run; run.phase = 'path'; run.battle = null; run.node = null;
   if (run.step >= STEPS) { run.choices = [{ t: 'elder', foes: [run.elder] }]; return; }
@@ -98,8 +96,9 @@ function offerPaths(p) {
   } else out.push(rnd(run) < .5 ? pack() : hunt());
   if (run.step === run.starsAt) { const not = run.team.map(t => t.id), id = pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
-  const asked = []; for (const c of out) if (c.foes) { c.goal = makeGoal(p, c, asked); asked.push(c.goal.k); }
-  run.choices = out;
+  // nobody is asked where to go: one stop is drawn. The stars and the shadows each have their step in every land, and somebody badly hurt who could rest does
+  const quiet = out.find(c => !c.foes && c.t !== 'stars' && c.t !== 'shadow'), rest = quiet && quiet.t === 'spring' && run.hp < maxHp(p) * .45, c = run.step === run.starsAt ? out[2] : run.step === run.shadeAt ? out[1] : rest || quiet && rnd(run) < QUIET ? quiet : pick(run, out.filter(x => x.foes));
+  if (c.foes) c.goal = makeGoal(p, c); run.choices = [c];
 }
 function choosePath(p, i) {
   const run = p.run, c = run.choices[i]; run.node = c; run.gain = null; if (c.foes && c.t !== 'elder' && !c.goal && !c.lesson) c.goal = makeGoal(p, c); run.lastQuiet = !c.foes && c.t !== 'shadow'; const ev = [];
@@ -199,11 +198,13 @@ const eventCost = o => { const m = o[1].match(/marrow-(\d+)/); return m ? +m[1] 
 // ---------- battle ----------
 const HP_BASE = { common: 172, uncommon: 194, rare: 245, elder: 285 }, P_BASE = { common: 22.5, uncommon: 24, rare: 25.5, elder: 18.5 };
 const REGION_HP = [1, 1.6, 2.35], REGION_P = [1, 1.35, 1.75];
-const foeHp = (run, id, n) => HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
+// a team of one or two has fewer runes to throw, so what it meets is smaller too
+const FEW_HP = [.5, .75], FEW_P = [.7, .85], few = (run, k) => k[run.team.length - 1] || 1;
+const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
 function makeFoe(p, id, i, n) {
   const run = p.run, B = beast(id);
   const hp = Math.round(foeHp(run, id, n) * (.94 + rnd(run) * .12));
-  const P = P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
+  const P = few(run, FEW_P) * P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
   const own = shuffle(run, [...new Set(B.runes)]);
   const pattern = B.elder ? [own[0], 'bite', own[1], own[2], 'bite', own[3]] : [own[0], 'bite', own[1 % own.length], ...(own[2] ? [own[2]] : []), 'bite'];
   const f = { i, id, hp, max: hp, P, block: 0, might: 0, thorns: B.rule === 'barbs' ? 3 : 0, shroud: 0, burn: 0, poison: 0, chill: 0, drowse: 0, napAt: B.elder ? NAP_ELDER : NAP_AT, nap: false, cracked: 0, bleed: 0, step: ri(run, 2), pattern, dead: false, slept: false, lit: 0, litAt: -1 };
@@ -505,7 +506,7 @@ function claimVictory(p) {
 }
 // Beating a beast does not win it over. Its light goes up into the sky, and its stars have to be traced (stars.js, sky.js).
 // Every hit on its weak spot, and every rune of an Elder's true name, leaves one of them lit already.
-function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: ri(run, 2 ** 31) })); run.phase = 'sky'; }
+function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: run.node.lesson ? 7 : ri(run, 2 ** 31) })); /* everyone's first stars are the same */ run.phase = 'sky'; }
 function skyDone(p, won) { const run = p.run, s = run.sky[0]; s.done = won ? 'won' : 'lost'; if (won) run.pending = [s.id]; }
 function nextSky(p) { const run = p.run; run.pending = []; run.sky.shift(); if (run.sky.length) return; run.sky = null; if (run.node.t === 'stars') nextStep(p); else if (run.reward.none) { run.gain = run.reward; nextStep(p); } else run.phase = 'reward'; }
 function bindPending(p, id, replace = -1) {

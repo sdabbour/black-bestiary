@@ -168,7 +168,7 @@ document.addEventListener('click', e => { if (e.isTrusted && performance.now() -
 const GUARD = {
   at: 0, on: false, got: null,
   // how long after it starts to move does each kind of attack land
-  lead(f, mv) { if (!LIVE.on) return S.fast ? 130 : 330; const q = S.fast ? .4 : 1, M = MOVE[biteOf(f.id)], s = M[0] * M[1] * (beast(f.id).elder ? 1.18 : 1) * (S.fast ? .55 : 1); if (mv === 'THUNDER') return 330 * q; if (mv === 'bite') return s; const h = HOW[mv]; return h === 'breathe' ? (S.fast ? 256 : 400) + 300 * q : h === 'fade' ? 420 * q + s : s; },
+  lead(f, mv) { if (!LIVE.on) return S.fast ? 130 : 330; const q = S.fast ? .4 : 1, M = MOVE[biteOf(f.id)], s = M[0] * M[1] * (beast(f.id).elder ? 1.18 : 1) * (S.fast ? .55 : 1); if (mv === 'THUNDER') return 330 * q; if (mv === 'bite' && !TEACH.shows()) return s; const h = mv === 'bite' ? 'breathe' : HOW[mv]; return h === 'breathe' ? (S.fast ? 256 : 400) + 300 * q : h === 'fade' ? 420 * q + s : s; },
   async meet(f, o, i, start) {
     if (!o.per) { await start(); return 0; } const mv = o.m === THUNDER ? 'THUNDER' : o.rune || 'bite', lead = i ? 0 : this.lead(f, mv), first = (P.tips.guard || 0) < 3 || !!P.run.battle.lesson, T = i ? (S.fast ? 330 : 460) : Math.max(lead, (first ? 1400 : beast(f.id).elder ? 760 : 860) * (S.fast ? .75 : 1));
     if (S.autoGuard) { i ? await wait(180) : await start(); return 1; }

@@ -80,7 +80,11 @@ const scene = (r, elder) => wide() ? scenePic(r, 1400, 720, elder) : scenePic(r,
 // ---------- router ----------
 // The region's own music, with its fight and Elder layers on top when there is something to fight.
 function score() { const r = P && P.run, b = r && r.phase === 'battle' && r.battle, at = [r && r.region && r.phase !== 'end' ? r.region : 'den', b && !b.over ? b.foes.some(f => beast(f.id).elder) ? 2 : 1 : 0]; MUS.set(...at); AMB.set(...at, r && !U.page ? r.phase : ''); }
+// What comes next is shown for a moment, and then you are there. A touch goes at once; an open menu holds everything.
+let walkT = 0; const WALK = () => P.run.step >= STEPS ? 3200 : S.fast ? 1500 : 2800;
+function walkOn() { const run = P.run, go = () => { if (!P || P.run !== run || run.phase !== 'path' || U.page) return; if (!$('#modal').hidden || document.hidden) { walkT = setTimeout(go, 600); return; } ACT.path(0); }; walkT = setTimeout(go, WALK()); }
 function show() {
+  clearTimeout(walkT);
   skin(); score(); hideTip(); SCENE_ELDER = false; const run = P && P.run; let h, cls;
   if (!P) [h, cls] = [viewWelcome(), 'welcome'];
   else if (U.page) [h, cls] = [PAGES[U.page](), 'page p-' + U.page];
@@ -90,7 +94,7 @@ function show() {
   else if (run.phase === 'shadow') { viewShadow(); return; }
   else if (TALE_ID[run.phase]) { viewTale(); return; }
   else [h, cls] = [frame(RUNVIEW[run.phase]()), 'run r-' + run.phase];
-  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save();
+  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save(); if (run && !U.page && run.phase === 'path') walkOn();
   floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
 }
 // where the ground lies in the picture behind each page on a phone, so the horizon sits behind the beasts and not off the screen
@@ -121,7 +125,7 @@ function viewDen() {
   return nav('') + `<section class="hero" style="background-image:url(${scene('veil')})">${wide() || !P.bonded.length ? '' : `<button class="denBeast" data-a="entry:${proud().id}" aria-label="${esc(beast(proud().id).name)}">${pic(proud().id, '', 640)}</button>`}<div class="heroIn"><h1>${GAME}</h1>
     ${P.maxDepth > 0 ? `<div class="depth"><span>Challenge</span>${Array.from({ length: P.maxDepth + 1 }, (_, i) => `<button data-a="depth:${i}" class="${P.depth === i ? 'on' : ''}">${i}</button>`).join('')}</div>` : ''}
     ${btn('descend', 'Play', 'big')}<div>${levelLine()}</div><div class="row under">${btn('page:help', `${ico('help')} How to play`)}</div></div></section>
-  <section class="wrap"><h2>Your beasts</h2><p class="dim">Three of them come with you each time.</p><div class="grid beasts">${P.bonded.map(b => beastCard(b.id, { a: 'entry:' + b.id, lv: b.lv })).join('')}</div>
+  <section class="wrap"><h2>Your beasts</h2><p class="dim">Up to three of them come with you each time. Win over more by tracing their stars after a fight.</p><div class="grid beasts">${P.bonded.map(b => beastCard(b.id, { a: 'entry:' + b.id, lv: b.lv })).join('')}</div>
   <div class="tally"><span><b>${boundCount()}</b> of ${BEAST_IDS.length} beasts befriended</span><span><b>${count(P.spells)}</b> of ${SPELL_TOTAL.toLocaleString()} spells found</span><span><b>${P.stats.wins}</b> of ${P.stats.runs} journeys finished</span></div></section>`;
 }
 function beastCard(id, o = {}) {
@@ -198,7 +202,7 @@ const PATH = {
 const ART_OF = { stars: 'star', spring: 'tide', cache: 'iron', stone: 'echo', event: 'moon' };
 const RUNVIEW = {
   region: () => `<div class="center"><h1>Where to next?</h1><p class="dim">${['Three lands, three Elders.', 'One Elder down. Two to go.', 'One more and you are home.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${REGIONS[r].t}</small>${pathTypes(BEAST_IDS.filter(i => BEASTS[i].region === r).slice(0, 1))}</span></button>`).join('')}</div></div>`,
-  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${c.foes || c.who ? spot(P.run.region, c.t === 'elder') : ''}<span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}</button>`; }).join('')}</div></div>`,
+  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Onward'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n1">${P.run.choices.slice(0, 1).map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${spot(P.run.region, c.t === 'elder')}<span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}<i class="walk" style="--ms:${WALK()}ms"></i></button>`; }).join('')}</div></div>`,
   reward: () => {
     const r = P.run.reward, run = P.run; return `<div class="center story">${goalDone(r.goal)}<h1>${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'You won'}</h1><p class="dim">+${r.xp} experience, +${r.marrow} stardust${r.healed ? `, healed ${r.healed}` : ''}${r.up ? `. <b>You reached level ${P.level}</b>, with a talent point to spend after this journey` : ''}.</p>
     ${r.elder ? `<div class="card talent on relicGot"><b>${RELICS[r.elder].n}</b><p>${modText(RELICS[r.elder].m, r.rank)}</p><small>Relic, rank ${r.rank}. Yours for good.</small></div>` : ''}${pendingCards()}
@@ -322,9 +326,9 @@ function turnOver() {
 for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (P && P.run && P.run.phase === 'battle' && !U.busy) setTimeout(turnOver, 30); });
 
 async function meetElder() { if (!LIVE.on || U.busy) return; U.busy = true; syncHand(); try { await LIVE.entrance(); } catch (e) { console.error(e); } U.busy = false; if ($('#hand') && P.run && P.run.battle) { sync(); turnOver(); } }
-// Setting out: three of your beasts, a region and the first fight, all drawn at random.
+// Setting out: up to three of your beasts, a region and the first fight, all drawn at random.
 function setOut() {
-  P.team = drawTeam(P); U.target = 0; U.sel = []; U.page = null; startRun(P, P.team, P.depth); const r = P.run; if (P.tips.lesson) { enterRegion(P, r.regions[ri(r, r.regions.length)]); choosePath(P, 0); } else TEACH.begin(); show(); SND.start();
+  { const f = !P.tips.lesson && P.bonded.find(b => b.id === FIRST); P.team = f ? [f.uid] : drawTeam(P); } U.target = 0; U.sel = []; U.page = null; startRun(P, P.team, P.depth); const r = P.run; if (P.tips.lesson) { enterRegion(P, r.regions[ri(r, r.regions.length)]); choosePath(P, 0); } else TEACH.begin(); show(); SND.start();
 }
 
 // ---------- input ----------

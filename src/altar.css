@@ -123,3 +123,7 @@
   .duel .stage .foes:is(.n2, .n3) .body { position: absolute; aspect-ratio: 1; max-width: none; max-height: none; margin: 0; } .duel .stage .n2 .body { width: 246px; height: 246px; left: 62px; bottom: 30px; } .duel .stage .n2 .foe + .foe .body { left: 232px; bottom: 2px; } .duel .stage .n3 .body { width: 204px; height: 204px; left: 52px; bottom: 40px; } .duel .stage .n3 .foe + .foe .body { left: 170px; bottom: 62px; } .duel .stage .n3 .foe + .foe + .foe .body { left: 286px; bottom: 6px; }
   .duel.vsElder .stage .foes.n1 .foe:not(.guest) .body { right: -9%; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .plate { top: 74px; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .plate .nm { padding-left: 11px; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .intent { top: 166px; }
 }
+/* the short walk to the next stop */
+.path .walk { position: absolute; z-index: 3; left: -4px; right: -4px; bottom: -8px; height: 5px; border-radius: 3px; background: var(--hot); box-shadow: 0 0 12px var(--hot); transform-origin: left; animation: walk var(--ms) linear both; } .r-path .paths { animation: walkIn .45s ease-out both; }
+.paths.n1 .path .art .huge, .paths.n1 .path .art > svg { width: 170px; height: 170px; color: #fff; filter: drop-shadow(0 0 5px var(--region)) drop-shadow(0 0 22px var(--region)); }
+@keyframes walk { from { transform: scaleX(0); } } @keyframes walkIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }

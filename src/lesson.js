@@ -1,5 +1,6 @@
 // The first fight teaches the game by doing it, one thing at a time: throw a rune, join two, guard, hit the weak spot, use a big move.
 // It is a real fight in a real run. Only the runes you hold are chosen, and the beast cannot fall before you have tried everything.
+const LESSON_FOE = 'mosskin';
 const LESSON = [null,
   ['Drag this rune onto the beast.', 'Again. Put your finger on a rune and drag it up to the beast.'],
   ['Now join two. Draw a line through both, then drag up.', 'That was one rune. Draw through two of them before you drag up.'],
@@ -9,15 +10,17 @@ const LESSON = [null,
 const TEACH = {
   cast: null, moved: null, again: false,
   on() { const b = P && P.run && P.run.phase === 'battle' && P.run.battle; return b && b.lesson ? b : null; },
-  // a beast that one of yours is strong against, and not one you already have
+  // the rune the beast breathes at you when you are taught to guard
+  shows() { const b = this.on(); if (!b || b.lesson !== 3) return null; const R = beast(b.foes[0].id).runes; return R.find(r => STREAM[r]) || R[0]; },
+  // always the same fight: your first beast against the same bear, in the same place. (Someone practicing without that first beast meets one that theirs is strong against.)
   begin() {
-    const run = P.run, mine = new Set(run.team.map(t => t.id)), homes = shuffle(run, Object.keys(REGIONS).filter(r => run.team.some(t => typeOf(t.id) === WEAK[r]))), at = homes.find(r => run.regions.includes(r)) || homes[0]; enterRegion(P, at);
-    const id = pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
+    const run = P.run, mine = new Set(run.team.map(t => t.id)), homes = shuffle(run, Object.keys(REGIONS).filter(r => run.team.some(t => typeOf(t.id) === WEAK[r]))), own = mine.has(FIRST), at = own ? BEASTS[LESSON_FOE].region : homes.find(r => run.regions.includes(r)) || homes[0]; enterRegion(P, at);
+    const id = own ? LESSON_FOE : pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
   },
   tutor() { const b = P.run.battle, w = weakOf(b.foes[0].id); return P.run.team.find(t => typeOf(t.id) === w); },
   // which three runes you hold for each step
   deal(n) {
-    const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard], hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
+    const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard].sort((x, y) => x.u - y.u), hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
     if (n < 4) { const cold = h => (hot(h) ? -4 : 0) + hits(h); take(cold); take(cold); if (n === 1) take(cold); } else { take(h => (hot(h) ? 4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0)); }
     b.hand = out; b.pile = all.filter(h => !out.includes(h)); b.discard = [];
   },
