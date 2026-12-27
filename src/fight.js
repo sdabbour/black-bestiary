@@ -107,7 +107,7 @@ function syncHand() {
   $('#swapB').disabled = !U.sel.length || !b.redraws || U.busy; $('#swapB').classList.toggle('go', !$('#swapB').disabled); $('#endB').disabled = U.busy; $$('#arts button').forEach(x => { x.disabled = U.busy || b.arts[x.dataset.a.slice(4)]; }); RING.draw();
 }
 function coach() {
-  const b = P.run.battle; if (b.lesson) return ''; if (P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need)) return spent(b) ? 'Throw your glowing beast at it, or wait.' : 'A beast is glowing. Drag it onto the foe for its big move.'; if (spent(b)) return '';
+  const b = P.run.battle; if (b.lesson) return ''; if (P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need)) return spent(b) ? 'Tap your glowing beast for its big move, or wait.' : 'A beast is glowing. Tap it for its big move.'; if (spent(b)) return '';
   if (ELDERS[b.foes[0].id] && b.turn === 1) { const c = nameReach(P).filter(Boolean).length; return c ? `Your beasts carry ${c === 4 ? 'all 4' : c + ' of the 4'} runes of its name. Each one you find hurts it.` : 'Its name is out of reach this time. Beat it the plain way.'; }
   return P.stats.runs < 3 || count(P.spells) < 12 ? 'Draw a line through runes, then throw it at the beast.' : '';
 }

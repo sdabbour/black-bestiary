@@ -157,7 +157,7 @@ const helpCards = () => `<div class="how">${[
   ['finger', 'Cast', 'Draw a line through one, two or three runes, then drag up and let go over a beast. You cast twice each turn.'],
   ['might', 'Hit the weak spot', 'Every beast has a type and a weakness, shown above it. Runes with the arrow hit its weak spot. They are 50% stronger, and each hit lights a star, which makes it easier to befriend after the fight.'],
   ['block', 'Guard', 'When a beast attacks, a ring closes around a shield. Tap when they meet. Good timing softens the hit, and perfect timing stops most of it.'],
-  ['charge', 'Big moves', 'Using a beast\'s runes fills its ring. When it glows, drag its picture onto a foe.'],
+  ['charge', 'Big moves', 'Using a beast\'s runes fills its ring. When it glows, tap it.'],
   ['fresh', 'Befriend', 'After a fight, trace the beast\'s stars in one unbroken line before the clock runs out, and it joins you. Stars you lit in the fight are already done.'],
   ['lock', 'Elders', 'Each Elder has a true name of four runes. Every one you cast hurts it. A lock means none of your beasts carries that rune, so you cannot find it this time. You can always win without the name.'],
   ['chest', 'Goals', 'Most fights have a goal. Meet it and you choose a reward afterwards.'],

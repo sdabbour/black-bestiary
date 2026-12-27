@@ -13,7 +13,7 @@ const SKY = {
   },
   size() {
     const cv = this.cv; if (!cv) return; const W = this.W = cv.clientWidth, H = this.H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; this.d = d; const low = this.low = H < 500, b = this.box || { w: 1, h: .7 }, foot = low ? 58 : 104;
-    const top = low ? 62 : 132, bw = Math.min(W - (low ? 300 : 72), 720), bh = H * (low ? .86 : .69) - top - (low ? 20 : 0), k = this.k = Math.min(bw / b.w, bh / b.h); this.ox = (W - k * b.w) / 2; this.oy = top + (bh - k * b.h) * .5; this.gy = low ? H - 26 : H - foot - 30; this.land = low ? H - 128 : H - (P.run.team.length >= TEAM_MAX ? 322 : 232); this.big = Math.min(W * .44, H * (low ? .4 : .27)) * (this.B && this.B.elder ? 1.35 : 1);
+    const top = low ? 62 : 132, bw = Math.min(W - (low ? 300 : 72), 720), bh = H * (low ? .86 : .69) - top - (low ? 20 : 0), k = this.k = Math.min(bw / b.w, bh / b.h); this.ox = (W - k * b.w) / 2; this.oy = top + (bh - k * b.h) * .5; const under = $('#skyFoot') && parseFloat(getComputedStyle($('#skyFoot')).paddingBottom) || 12; /* the beast lands just above its own name, however far that is lifted */ this.gy = low ? H - 26 : H - foot - 30 - Math.max(0, under - 34); this.land = low ? H - 128 : H - under - (P.run.team.length >= TEAM_MAX ? 272 : 224); this.big = Math.min(W * .44, H * (low ? .4 : .27)) * (this.B && this.B.elder ? 1.35 : 1);
     if (this.z) { let m = 1; this.z.S.forEach((a, i) => this.z.S.forEach((c, j) => { if (j > i) m = Math.min(m, Math.sqrt(dist2(a, c))); })); this.reach = Math.max(17, Math.min(32, m * k * .46)); }
   },
   at(i) { const p = this.z.S[i]; return [this.ox + p.x * this.k, this.oy + p.y * this.k]; },

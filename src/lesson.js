@@ -35,7 +35,7 @@ const TEACH = {
   retry(n) { this.go(n); this.again = true; },
   words() {
     const b = this.on(), f = b.foes[0], n = b.lesson, w = weakOf(f.id), t = this.tutor();
-    if (n === 4) return this.again ? `Try the ${RUNES[b.hand[0].r].n} rune, the one with the arrow.` : `It is weak to ${tyTag(w)}. Throw the rune with the ${ico('might')} arrow.`; if (n === 5) return `${esc(beast(t.id).name)} is charged up. Drag its picture onto the beast.`; return LESSON[n][this.again ? 1 : 0] || LESSON[n][0];
+    if (n === 4) return this.again ? `Try the ${RUNES[b.hand[0].r].n} rune, the one with the arrow.` : `It is weak to ${tyTag(w)}. Throw the rune with the ${ico('might')} arrow.`; if (n === 5) return `${esc(beast(t.id).name)} is charged up. Tap it for its big move!`; return LESSON[n][this.again ? 1 : 0] || LESSON[n][0];
   },
   up() { this.show(); },
   show() {
@@ -43,11 +43,16 @@ const TEACH = {
   },
   // the ghost of a finger, showing the way
   hand(n) {
-    let g = $('#ghost'); if (this.moved) { this.moved.cancel(); this.moved = null; } if (!n || n === 3 || RING.p || U.sel.length && n !== 5) { g && g.remove(); return; } if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.innerHTML = ico('finger'); document.body.append(g); }
-    const R = RING.runes(), foe = $('#foe0 .body'), at = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; if (!R.length || !foe) return; const end = at(foe), pts = n === 5 ? [at($('#mate' + this.tutor().uid)), end] : n === 2 ? [at(R[0]), at(R[1]), end] : [at(R[0]), end], to = (p, o, s) => ({ transform: `translate(${p[0]}px, ${p[1]}px) scale(${s})`, opacity: o });
+    let g = $('#ghost'); clearTimeout(this.later); if (this.moved) { this.moved.cancel(); this.moved = null; } if (!n || n === 3 || RING.p || U.sel.length && n !== 5) { g && g.remove(); return; } if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.innerHTML = ico('finger'); document.body.append(g); }
+    const R = RING.runes(), foe = $('#foe0 .body'), at = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; if (!R.length || !foe) return;
+    // runes fly out from the middle of the ring: wait until they have stopped before pointing at one
+    const lie = R.map(e => at(e).map(Math.round)).join(); if (lie !== this.lie) { this.lie = lie; g.style.opacity = 0; this.later = setTimeout(() => this.hand(U.busy ? null : (this.on() || {}).lesson), 130); return; }
+    if (n === 5) { const p = at($('#mate' + this.tutor().uid)), K = [[1.35, .25], [1, 1], [.8, 1], [1, 1], [1.35, .25]].map(([s, o]) => ({ transform: `translate(${p[0]}px, ${p[1]}px) scale(${s})`, opacity: o, easing: 'ease-in-out' })); if (calm()) { g.style.transform = K[1].transform; g.style.opacity = 1; } else this.moved = g.animate(K, { duration: 1300, iterations: Infinity }); return; }
+    const end = at(foe), pts = n === 2 ? [at(R[0]), at(R[1]), end] : [at(R[0]), end], to = (p, o, s) => ({ transform: `translate(${p[0]}px, ${p[1]}px) scale(${s})`, opacity: o });
     const K = [to(pts[0], 0, 1.4), to(pts[0], 1, 1), ...pts.slice(1).map(p => to(p, 1, 1)), to(end, 0, 1.3)], off = pts.length > 2 ? [0, .12, .4, .82, 1] : [0, .16, .78, 1]; K.forEach((k, i) => { k.offset = off[i]; k.easing = 'ease-in-out'; });
     if (calm()) { g.style.transform = K[1].transform; g.style.opacity = 1; } else this.moved = g.animate(K, { duration: n === 2 ? 2600 : 2000, iterations: Infinity });
   },
+  later: 0, lie: '',
   did() { this.hand(null); },
   skip() { const b = this.on(); if (!b) return; b.lesson = 0; P.tips.lesson = 1; b.spells = Math.max(b.spells, 1); save(); sync(); this.show(); }
 };

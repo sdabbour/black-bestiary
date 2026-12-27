@@ -12,7 +12,7 @@ function foeCard(i) {
 }
 function mateCard(uid) {
   const t = P.run.team.find(x => x.uid === uid), s = sigOf(beast(t.id)), c = P.run.battle.charge[uid] || 0;
-  return `<div class="peekTop">${pic(t.id, '', 160)}<span><b>${beast(t.id).name}</b><span>Big move: ${s.name}</span></span></div><div class="chips">${effChips(s.e)}</div><p class="term">${ico('charge')}<span>${c >= s.need ? 'Ready. Drag it onto a foe, or tap it.' : `<b>${c} of ${s.need}</b> charge. Its own runes fill it: ${beast(t.id).runes.map(runeDot).join('')}`}</span></p>`;
+  return `<div class="peekTop">${pic(t.id, '', 160)}<span><b>${beast(t.id).name}</b><span>Big move: ${s.name}</span></span></div><div class="chips">${effChips(s.e)}</div><p class="term">${ico('charge')}<span>${c >= s.need ? 'Ready. Tap it to use its big move.' : `<b>${c} of ${s.need}</b> charge. Its own runes fill it: ${beast(t.id).runes.map(runeDot).join('')}`}</span></p>`;
 }
 function cardFor(t) { // what to say about the thing under a finger
   if (!t || !t.closest) return null; const q = t.closest('[data-tip],[data-tip-text]'), said = q && (q.dataset.tipText ? esc(q.dataset.tipText) : TERMS[q.dataset.tip]);
