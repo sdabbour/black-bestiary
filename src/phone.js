@@ -1,6 +1,9 @@
 // Only in the phone version: keeps a copy of the game on the phone, and shows how to put it on the home screen.
 {
   const alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); let ask = null, bar = null;
+  // Opened from the home screen, an iPhone can report the screen shorter than it is by the height of the clock, leaving an empty strip at the bottom: use the real height there
+  const fill = () => { const up = innerHeight > innerWidth, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), gap = (up ? b : a) - innerHeight, full = alone && apple && innerWidth === (up ? a : b) && gap > 0 && gap <= 80 ? up ? b + 'px' : a + 'px' : '', st = document.documentElement.style; if (st.getPropertyValue('--full') === full) return; if (full) st.setProperty('--full', full); else st.removeProperty('--full'); dispatchEvent(new Event('resize')); };
+  addEventListener('resize', fill); fill();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { document.documentElement.dataset.kept = 'yes'; setTimeout(() => r.active && r.active.postMessage('rest'), 20000); if (navigator.storage && navigator.storage.persist && alone) navigator.storage.persist(); }).catch(() => { });
   const say = h => { bar.querySelector('p').innerHTML = h; };
   const offer = () => {
