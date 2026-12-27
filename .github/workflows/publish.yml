@@ -1,0 +1,46 @@
+# Every push to main checks the game, builds it, and puts it on https://sdabbour.github.io/runewild/
+# If a check fails, nothing is published and the page stays as it was.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check the code
+        run: for f in src/*.js; do node --check "$f"; done
+      - name: Play whole games with a bot
+        run: node test/sim.mjs 40 2
+      - name: Build
+        run: node build.mjs && node --check phone/sw.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: phone
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5

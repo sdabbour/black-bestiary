@@ -1,7 +1,7 @@
 .DS_Store
 
 # made by `node build.mjs` from src/ and art/ (the icons in phone/ are originals, so they are kept)
-/The Black Bestiary.html
+/Runewild.html
 /phone/*
 !/phone/icon-*.png
 

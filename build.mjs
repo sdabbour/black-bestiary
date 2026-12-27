@@ -35,7 +35,7 @@ ${HERE}${js}</script>
 </body>
 </html>
 `;
-const whole = html.replace(HERE, () => pics(true)); fs.writeFileSync(new URL('./The Black Bestiary.html', import.meta.url), whole);
+const whole = html.replace(HERE, () => pics(true)); fs.writeFileSync(new URL('./Runewild.html', import.meta.url), whole);
 console.log('built', (whole.length / 1048576).toFixed(1) + ' MB');
 
 // The phone version: the same game, plus what a phone needs to keep it on the home screen and open it with no signal.

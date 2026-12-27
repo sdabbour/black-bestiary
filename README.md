@@ -1,0 +1,84 @@
+# Runewild
+
+A phone game about mythical beasts. Draw runes into spells, befriend beasts by tracing their stars, and wake the Elders.
+
+**Play it:** https://sdabbour.github.io/runewild/ (made for a phone held upright; it can be added to the home screen and works with no signal)
+
+It is plain JavaScript with nothing to install. You only need [Node](https://nodejs.org) 22 or newer to build it.
+
+## Publishing
+
+**Whatever is pushed to `main` goes live**, usually within a couple of minutes.
+
+1. Edit the files in `src/`. Never edit the built files in `phone/`: each build replaces them, and they are not in git.
+2. Look at it on your computer:
+
+   ```bash
+   node build.mjs
+   python3 -m http.server 8767 --bind 127.0.0.1
+   ```
+
+   Then open http://localhost:8767/test/phone.html, which shows the game at the size of a phone.
+3. Save and publish:
+
+   ```bash
+   git add -A
+   git commit -m "What changed"
+   git push
+   ```
+
+GitHub then checks the code, plays some whole games with a bot, builds the game and publishes it (`.github/workflows/publish.yml`). Follow it on the [Actions page](https://github.com/sdabbour/runewild/actions). If a check fails, nothing is published and the page stays as it was.
+
+**To see an update on a phone, open the game twice while online.** The first time downloads it, and the second shows it.
+
+### Work that is not ready
+
+Keep it on a branch. Only `main` is published.
+
+```bash
+git switch -c my-change
+git push -u origin my-change
+```
+
+When it is ready:
+
+```bash
+git switch main
+git pull
+git merge my-change
+git push
+```
+
+### Going back
+
+To undo the last change and publish the version before it:
+
+```bash
+git revert --no-edit HEAD
+git push
+```
+
+If the last commit was a merge, use `git revert --no-edit -m 1 HEAD` instead. For an older change, put its id from `git log --oneline` in place of `HEAD`. Saved games keep working in both directions.
+
+The pages published before 27 December 2026, including the first storybook art, are kept as finished files on the `page-archive` branch.
+
+## Rules that protect players
+
+- Never change `SAVE_KEY` in `src/ui.js`. It still has the game's old name, `black-bestiary`, and changing it would lose everybody's progress.
+- Never rename this repository. The page's address would change, and home-screen copies would stop updating.
+- This repository is public, history included. Keep private things out of it.
+
+## What is where
+
+| Folder | What it holds |
+|---|---|
+| `src/` | The game |
+| `art/` | Finished pictures of beasts and places |
+| `audio/` | Finished sounds |
+| `atelier/` | The C++ tools that draw the pictures (`atelier/pack.sh`) |
+| `sound/` | The recipes for the sounds (`node sound/make.mjs`) |
+| `test/` | Checks and preview pages |
+| `sketches/` | Pictures of how the game has looked, and early experiments |
+| `phone/` | The built page. Only its icons are in git |
+
+`node build.mjs` also makes `Runewild.html`, the whole game in one file for a computer.
