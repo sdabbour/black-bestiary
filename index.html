@@ -347,6 +347,10 @@ body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none
   .duel .stage .foes:is(.n2, .n3) .body { position: absolute; aspect-ratio: 1; max-width: none; max-height: none; margin: 0; } .duel .stage .n2 .body { width: 246px; height: 246px; left: 62px; bottom: 30px; } .duel .stage .n2 .foe + .foe .body { left: 232px; bottom: 2px; } .duel .stage .n3 .body { width: 204px; height: 204px; left: 52px; bottom: 40px; } .duel .stage .n3 .foe + .foe .body { left: 170px; bottom: 62px; } .duel .stage .n3 .foe + .foe + .foe .body { left: 286px; bottom: 6px; }
   .duel.vsElder .stage .foes.n1 .foe:not(.guest) .body { right: -9%; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .plate { top: 74px; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .plate .nm { padding-left: 11px; } .duel.vsElder .stage .foes.n1 .foe:not(.guest) .intent { top: 166px; }
 }
+/* the short walk to the next stop */
+.path .walk { position: absolute; z-index: 3; left: -4px; right: -4px; bottom: -8px; height: 5px; border-radius: 3px; background: var(--hot); box-shadow: 0 0 12px var(--hot); transform-origin: left; animation: walk var(--ms) linear both; } .r-path .paths { animation: walkIn .45s ease-out both; }
+.paths.n1 .path .art .huge, .paths.n1 .path .art > svg { width: 170px; height: 170px; color: #fff; filter: drop-shadow(0 0 5px var(--region)) drop-shadow(0 0 22px var(--region)); }
+@keyframes walk { from { transform: scaleX(0); } } @keyframes walkIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 .keepBar { position: fixed; z-index: 70; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 14px; border-radius: 14px; background: #161022f2; border: 1px solid #6d5aa8; box-shadow: 0 8px 26px #000a; color: #f4efff; font-size: 15px; line-height: 1.35; } .keepBar p { flex: 1; margin: 0; } .keepBar svg { width: 21px; height: 21px; vertical-align: -5px; fill: none; stroke: #8ec5ff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .keepBar button { min-width: 44px; height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 24px; cursor: pointer; } .keepBar .go { padding: 0 16px; border-radius: 10px; background: #b9a2ff; color: #120b22; font-size: 16px; font-weight: 600; } .keepBar [hidden] { display: none; }
 body:not(:has(#app.welcome, #app.den)) .keepBar { display: none; }
@@ -1089,15 +1093,12 @@ function newProfile(seed = (Date.now() ^ (Math.random() * 1e9)) | 0) {
     const home = RUNE_IDS.filter(r => RUNES[r].f === ELDERS[id].region), away = RUNE_IDS.filter(r => RUNES[r].f !== ELDERS[id].region);
     p.names[id] = { runes: shuffle(p, [...shuffle(p, home).slice(0, 2), ...shuffle(p, away).slice(0, 2)]), known: [] };
   }
-  for (const id of firstThree(p)) { bondBeast(p, id); p.beasts[id] = { seen: 1, beat: 0, bound: 1 }; }
+  for (const id of [FIRST]) { bondBeast(p, id); p.beasts[id] = { seen: 1, beat: 0, bound: 1 }; }
   p.team = p.bonded.map(b => b.uid);
   return p;
 }
-// Three common beasts from three different places, no two built alike, with at least one good bite between them.
-function firstThree(p) {
-  const out = [], used = new Set(); for (const id of shuffle(p, BEAST_IDS.filter(i => BEASTS[i].rarity === 'common'))) { const B = BEASTS[id]; if (used.has(B.region) || used.has(B.body)) continue; used.add(B.region); used.add(B.body); out.push(id); if (out.length === 3) break; }
-  return out;
-}
+// Everyone sets out with the same beast. All the others have to be won over; up to three of yours, drawn at random, come along on a run.
+const FIRST = 'emberfox';
 const drawTeam = p => shuffle(p, p.bonded.map(b => b.uid)).slice(0, 3);
 function bondBeast(p, id) {
   const has = p.bonded.find(b => b.id === id);
@@ -1154,6 +1155,7 @@ function rollBeast(run, rar, not) {
   const c = poolOf(region, rar).filter(id => !not.includes(id));
   return pick(run, c.length ? c : poolOf(run.region, rar));
 }
+const QUIET = .4; // how often a stop is a quiet one, where one is to be had
 function offerPaths(p) {
   const run = p.run; run.phase = 'path'; run.battle = null; run.node = null;
   if (run.step >= STEPS) { run.choices = [{ t: 'elder', foes: [run.elder] }]; return; }
@@ -1171,8 +1173,9 @@ function offerPaths(p) {
   } else out.push(rnd(run) < .5 ? pack() : hunt());
   if (run.step === run.starsAt) { const not = run.team.map(t => t.id), id = pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
-  const asked = []; for (const c of out) if (c.foes) { c.goal = makeGoal(p, c, asked); asked.push(c.goal.k); }
-  run.choices = out;
+  // nobody is asked where to go: one stop is drawn. The stars and the shadows each have their step in every land, and somebody badly hurt who could rest does
+  const quiet = out.find(c => !c.foes && c.t !== 'stars' && c.t !== 'shadow'), rest = quiet && quiet.t === 'spring' && run.hp < maxHp(p) * .45, c = run.step === run.starsAt ? out[2] : run.step === run.shadeAt ? out[1] : rest || quiet && rnd(run) < QUIET ? quiet : pick(run, out.filter(x => x.foes));
+  if (c.foes) c.goal = makeGoal(p, c); run.choices = [c];
 }
 function choosePath(p, i) {
   const run = p.run, c = run.choices[i]; run.node = c; run.gain = null; if (c.foes && c.t !== 'elder' && !c.goal && !c.lesson) c.goal = makeGoal(p, c); run.lastQuiet = !c.foes && c.t !== 'shadow'; const ev = [];
@@ -1272,11 +1275,13 @@ const eventCost = o => { const m = o[1].match(/marrow-(\d+)/); return m ? +m[1] 
 // ---------- battle ----------
 const HP_BASE = { common: 172, uncommon: 194, rare: 245, elder: 285 }, P_BASE = { common: 22.5, uncommon: 24, rare: 25.5, elder: 18.5 };
 const REGION_HP = [1, 1.6, 2.35], REGION_P = [1, 1.35, 1.75];
-const foeHp = (run, id, n) => HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
+// a team of one or two has fewer runes to throw, so what it meets is smaller too
+const FEW_HP = [.5, .75], FEW_P = [.7, .85], few = (run, k) => k[run.team.length - 1] || 1;
+const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
 function makeFoe(p, id, i, n) {
   const run = p.run, B = beast(id);
   const hp = Math.round(foeHp(run, id, n) * (.94 + rnd(run) * .12));
-  const P = P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
+  const P = few(run, FEW_P) * P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
   const own = shuffle(run, [...new Set(B.runes)]);
   const pattern = B.elder ? [own[0], 'bite', own[1], own[2], 'bite', own[3]] : [own[0], 'bite', own[1 % own.length], ...(own[2] ? [own[2]] : []), 'bite'];
   const f = { i, id, hp, max: hp, P, block: 0, might: 0, thorns: B.rule === 'barbs' ? 3 : 0, shroud: 0, burn: 0, poison: 0, chill: 0, drowse: 0, napAt: B.elder ? NAP_ELDER : NAP_AT, nap: false, cracked: 0, bleed: 0, step: ri(run, 2), pattern, dead: false, slept: false, lit: 0, litAt: -1 };
@@ -1578,7 +1583,7 @@ function claimVictory(p) {
 }
 // Beating a beast does not win it over. Its light goes up into the sky, and its stars have to be traced (stars.js, sky.js).
 // Every hit on its weak spot, and every rune of an Elder's true name, leaves one of them lit already.
-function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: ri(run, 2 ** 31) })); run.phase = 'sky'; }
+function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: run.node.lesson ? 7 : ri(run, 2 ** 31) })); /* everyone's first stars are the same */ run.phase = 'sky'; }
 function skyDone(p, won) { const run = p.run, s = run.sky[0]; s.done = won ? 'won' : 'lost'; if (won) run.pending = [s.id]; }
 function nextSky(p) { const run = p.run; run.pending = []; run.sky.shift(); if (run.sky.length) return; run.sky = null; if (run.node.t === 'stars') nextStep(p); else if (run.reward.none) { run.gain = run.reward; nextStep(p); } else run.phase = 'reward'; }
 function bindPending(p, id, replace = -1) {
@@ -1896,13 +1901,14 @@ const AIR = {
 };
 
 // ---------- spell effects ----------
+const DEEP = {}, deep = c => DEEP[c] || (DEEP[c] = '#' + mix(c, '#140a24', .4).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); // laid under a burst, so that it shows on a bright place
 const FX = {
   ps: [], cv: null, k: 1, aura: 0,
   add(p) { if (this.ps.length < 1500) this.ps.push({ vx: 0, vy: 0, g: 0, d: 0, age: 0, life: .7, s: 6, rot: 0, vr: 0, a: 1, delay: 0, ...p }); wake(); },
   at(to) { if (LIVE.on) { const a = LIVE.who(to); return a && a.home ? LIVE.spot(a) : null; } const e = to === 'me' ? $('#me') : $('#foe' + to + ' .body'); if (!e) return null; const r = e.getBoundingClientRect(); if (to === 'me') return { x: r.left + r.width / 2, y: r.top + r.height * .4, r: Math.min(90, r.height * .5), base: r.bottom, w: r.width }; const b = Math.min(r.width, r.height); return { x: r.left + r.width / 2, y: r.bottom - b * .4, r: b * .36, base: r.bottom - b * .03, w: b }; },
   spray(n, p, q) { for (let i = 0; i < n; i++) { const a = q.a0 === undefined ? Math.random() * TAU : rnd2(q.a0, q.a1), v = rnd2(q.v0, q.v1); this.add({ ...p, x: q.x + rnd2(-1, 1) * (q.jx || 0), y: q.y + rnd2(-1, 1) * (q.jy || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rnd2(q.s0, q.s1), c: Array.isArray(p.c) ? any(p.c) : p.c, life: p.life * rnd2(.6, 1.25), rot: Math.random() * TAU, vr: rnd2(-9, 9), delay: Math.random() * (q.dl || 0) }); } },
   ring(x, y, s, s2, c, o = {}) { this.add({ k: 'ring', x, y, s, s2, c, life: .6, w: 3, q: 1, ...o }); },
-  strike(to, runes, n, src) { const T = this.at(to); if (!T) return; const f = Math.min(1.5, .55 + n / 45); this.add({ k: 'glow', x: T.x, y: T.y, s: T.r * 1.1 * f, s2: T.r * 1.7 * f, life: .24, c: RUNES[runes[0]].c, a: .8 }); if (src === 'burn') runes = ['ember']; if (src === 'poison') runes = ['venom']; [...new Set(runes)].forEach((r, i) => setTimeout(() => HITS[r](this, T, f * (runes.length > 1 ? .75 : 1), RUNES[r].c), i * 70)); },
+  strike(to, runes, n, src) { const T = this.at(to); if (!T) return; const tick = src === 'burn' || src === 'poison', f = Math.min(1.6, (tick ? .55 : .95) + n / 45), c0 = RUNES[runes[0]].c; if (!tick) { this.add({ k: 'puff', x: T.x, y: T.y, s: T.r * .6 * f, s2: T.r * 1.35 * f, life: .6, c: deep(c0), a: .8, add: 0 }); this.ring(T.x, T.y, T.r * .25, T.r * 1.5 * f, c0, { life: .45, w: 6 }); } this.add({ k: 'glow', x: T.x, y: T.y, s: T.r * 1.1 * f, s2: T.r * 1.7 * f, life: .24, c: c0, a: .8 }); if (src === 'burn') runes = ['ember']; if (src === 'poison') runes = ['venom']; [...new Set(runes)].forEach((r, i) => setTimeout(() => HITS[r](this, T, f * (runes.length > 1 ? .75 : 1), RUNES[r].c), i * 70)); },
   status(to, s) { if (LIVE.on) LIVE.status(to, s); const r = { burn: 'ember', poison: 'venom', chill: 'frost', drowse: 'dream', bleed: 'blood', cracked: 'rot', thorns: 'thorn', regen: 'root', shroud: 'shadow' }[s], T = this.at(to); if (LIVE.on && to === 'me' && r) { for (const a of LIVE.mates.slice(0, 3)) HITS[r](this, LIVE.spot(a), .4, RUNES[r].c); return; } if (LIVE.on && (s === 'block' || s === 'ward')) return; if (r && T) HITS[r](this, to === 'me' ? { ...T, r: T.r * .7 } : T, .38, RUNES[r].c); else if (T && (s === 'block' || s === 'ward')) this.guard(to, s === 'ward' ? '#8fb0d6' : '#d5cfbf'); else if (T) this.ring(T.x, T.y, T.r * .3, T.r, '#ffcf5a'); },
   guard(to, c = '#d5cfbf') { const T = this.at(to); if (T) this.add({ k: 'shield', x: T.x, y: T.y, s: to === 'me' && !LIVE.on ? T.w * .54 : T.r * 1.15, q: to === 'me' && !LIVE.on ? .3 : 1.1, c, life: .55 }); },
   mend(to = 'me') { for (const T of LIVE.on && to === 'me' ? LIVE.mates.map(a => LIVE.spot(a)) : [this.at(to)]) if (T) this.spray(16, { k: 'glow', c: ['#9ff0b8', '#d8ffe0'], life: 1, g: -40, d: 1 }, { x: T.x, y: T.y + 20, jx: T.w * .45, jy: 20, v0: 4, v1: 24, s0: 4, s1: 11, dl: .3 }); },
@@ -2269,7 +2275,7 @@ const LIVE = {
   // a foe takes its turn
   async foeAct(e) {
     const a = this.foe(e.to); if (!a) return; const ms = this.mates; this.victim = any(ms.slice(0, 3)) || null; const v = this.victim, mv = e.mv, how = HOW[mv]; this.jabs = 0; this.cur = a;
-    if (mv === 'THUNDER') { VOX.say(a.id, 'roar', this.ear(a)); this.play(a, 'roar'); await wait(330); const t = this.spot(v); HITS.storm(FX, t, 1.5, RUNES.storm.c); return; } if (mv === 'bite') return this.strikeOut(a, v);
+    if (mv === 'THUNDER') { VOX.say(a.id, 'roar', this.ear(a)); this.play(a, 'roar'); await wait(330); const t = this.spot(v); HITS.storm(FX, t, 1.5, RUNES.storm.c); return; } if (mv === 'bite' && TEACH.shows()) { const r = TEACH.shows(); this.shine && this.shine(a, r); VOX.say(a.id, 'strike', this.ear(a)); this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, r, 420); await wait(300); HITS[r](FX, this.spot(v), 1.3, RUNES[r].c); setTimeout(() => this.shine && this.shine(a, null, 0), 500); return; } if (mv === 'bite') return this.strikeOut(a, v);
     const c = RUNES[mv].c; if (how) VOX.say(a.id, how === 'breathe' ? 'strike' : 'call', this.ear(a), .8); if (how === 'breathe') { this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, mv); await wait(300); if (e.atk) HITS[mv](FX, this.spot(v), .8, c); return; }
     if (how) { this.play(a, how); if (how === 'fade' && e.atk) { await wait(420); await this.strikeOut(a, v, mv); HITS.shadow(FX, this.spot(v), .7, c); return; } await wait(300); HITS[mv](FX, this.spot(a), .85, c); await wait(180); return; } await this.strikeOut(a, v, mv); HITS[mv](FX, this.spot(v), .75, c);
   },
@@ -2410,8 +2416,8 @@ Object.assign(LIVE, {
 // breath is one solid rush of it, boiling forward, thin at the mouth and as wide as the target
 const MURKY = new Set(['shadow', 'ash', 'rot', 'stone', 'root', 'spore']);
 DRAWP.gush = (g, p, t) => {
-  const [x0, y0] = p.from(), T = p.to(), e = Math.min(1, p.age / .15), b = Math.max(0, (t - .7) / .3), dx = T.x - x0, dy = T.y - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 30, w0 = p.s, w1 = T.r * .62, murk = MURKY.has(p.r), hot = '#' + mix(p.c, '#ffffff', .45).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); if (b >= .99) return;
-  for (const [spr, k, a, op] of murk ? [[puff(p.c), 2.1, .85, 'source-over'], [puff(hot), 1.1, .4, 'source-over']] : [[puff(p.c), 1.9, .8, 'source-over'], [spark(p.c), 2, .5, 'lighter'], [spark('#ffffff'), .8, .55, 'lighter']]) { g.globalCompositeOperation = op; for (let i = 0; i < N; i++) { const f = (i / N + p.age * 2.4) % 1, v = b + (e - b) * f; if (v < 0) continue; const w = lerp(w0, w1, Math.pow(v, 1.25)), o = Math.sin(p.age * 21 - v * 9 + i * 2.4) * w * .3, s = w * k * (.85 + .3 * Math.sin(i * 7.3)); g.globalAlpha = a * Math.min(1, (1 - t) * 4) * Math.min(1, f * 7) * (f > .9 ? (1 - f) * 10 : 1); g.drawImage(spr, x0 + dx * v + nx * o - s, y0 + dy * v + ny * o - s, s * 2, s * 2); } }
+  const [x0, y0] = p.from(), T = p.to(), e = Math.min(1, p.age / .15), b = Math.max(0, (t - .7) / .3), dx = T.x - x0, dy = T.y - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 30, w0 = p.s, w1 = T.r * (p.thin ? .46 : .62), murk = MURKY.has(p.r), hot = '#' + mix(p.c, '#ffffff', .45).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); if (b >= .99) return;
+  for (const [spr, k, a, op] of murk ? [[puff(p.c), 2.1, .85, 'source-over'], [puff(hot), 1.1, .4, 'source-over']] : [[puff(p.c), 1.9, .8, 'source-over'], [spark(p.c), p.thin ? 1.5 : 2, p.thin ? .2 : .5, 'lighter'], [spark('#ffffff'), p.thin ? .55 : .8, p.thin ? .3 : .55, 'lighter']]) { g.globalCompositeOperation = op; for (let i = 0; i < N; i++) { const f = (i / N + p.age * 2.4) % 1, v = b + (e - b) * f; if (v < 0) continue; const w = lerp(w0, w1, Math.pow(v, 1.25)), o = Math.sin(p.age * 21 - v * 9 + i * 2.4) * w * .3, s = w * k * (.85 + .3 * Math.sin(i * 7.3)); g.globalAlpha = a * Math.min(1, (1 - t) * 4) * Math.min(1, f * 7) * (f > .9 ? (1 - f) * 10 : 1); g.drawImage(spr, x0 + dx * v + nx * o - s, y0 + dy * v + ny * o - s, s * 2, s * 2); } }
 };
 DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s * 2, s * 2); };
 
@@ -2424,13 +2430,18 @@ DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s
     if (M === 'tongue') setTimeout(() => { if (!this.on) return; const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(to); FX.add({ k: 'tongue', x: p[0], y: p[1], x1: t.x, y1: t.y, s: a.home.s * .035, life: .34 * (S.fast ? .6 : 1), add: 0, c: '#d2566a' }); }, q * 760 * .4);
     await this.play(a, M, { to, slow }); if (!this.on) return; SND.land(M, this.ear(to), big); this.blow(M, this.spot(to), c, big ? 1.35 : 1); this.hold(big ? 110 : 75); this.jolt(big ? 1.1 : .6); setTimeout(() => this.easy(), 210 * q);
   };
-  L.breath = function (a, to, rune, ms = 330) {
+  L.breath = function (a, to, rune, ms = 330, still = false) {
     was.breath.call(this, a, to, rune, ms * 1.3); this.jolt(.35);
     // and through the middle of it, a solid rush of color
-    if (a.home && a.m) { const d = a.ally ? 1 : -1, t = to && to !== a ? to : null, from = () => this.point(a, a.m.rig.mouth); FX.add({ k: 'gush', x: 0, y: 0, from, to: () => { if (t) return this.spot(t); const q = from(); return { x: q[0] + d * a.home.s, y: q[1], r: a.home.s * .3 }; }, r: rune, c: RUNES[rune].c, s: a.home.s * .035 + 2, life: ms * 1.6 / 1000, solid: 1 }); }
-    if (to && to !== a) { this.both(a, to, 1.15, 40); setTimeout(() => this.easy(), ms + 260); }
+    if (a.home && a.m) { const d = a.ally ? 1 : -1, t = to && to !== a ? to : null, from = () => this.point(a, a.m.rig.mouth); FX.add({ k: 'gush', x: 0, y: 0, from, to: () => { if (t) return this.spot(t); const q = from(); return { x: q[0] + d * a.home.s, y: q[1], r: a.home.s * .3 }; }, r: rune, c: RUNES[rune].c, s: a.home.s * .035 + 2, life: ms * 1.6 / 1000, solid: 1, thin: still }); }
+    if (to && to !== a && !still) { this.both(a, to, 1.15, 40); setTimeout(() => this.easy(), ms + 260); }
   };
-  L.cast = function (owners, e, to) { const T = to === 'me' ? null : this.foe(to); if (T) this.lookAt(T, 1 + .05 * e.runes.length, 26); if (e.runes.length > 2 || e.great) for (const u of owners) { const m = this.mate(u); if (m) { this.shine(m, e.runes[0]); setTimeout(() => this.shine(m, null, 0), 620); } } setTimeout(() => this.easy(), S.fast ? 520 : 1000); return was.cast.call(this, owners, e, to); };
+  L.cast = function (owners, e, to) { const T = to === 'me' ? null : this.foe(to); if (T) this.lookAt(T, 1 + .05 * e.runes.length, 26); if (e.runes.length > 2 || e.great) for (const u of owners) { const m = this.mate(u); if (m) { this.shine(m, e.runes[0]); setTimeout(() => this.shine(m, null, 0), 620); } } setTimeout(() => this.easy(), S.fast ? 520 : 1000); if (!T) return was.cast.call(this, owners, e, to);
+    // thrown at a foe: each beast pours out its rune the way the foes do, and the rune itself rides in front
+    const q = S.fast ? .55 : 1, last = Math.max(0, e.runes.length - 1) * 110 * q; e.runes.forEach((r, i) => { const a = owners.map(u => this.mate(u))[i] || this.mates[i % this.mates.length]; if (!a) return;
+      setTimeout(() => { if (!this.on) return; VOX.say(a.id, 'call', this.ear(a), .5); if (!a.run || a.run.name !== 'breathe') this.play(a, 'breathe', { to: T, slow: .85 }); }, i * 110 * q);
+      setTimeout(() => { if (!this.on || !a.home || !T.home) return; SND.fly(); const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(T); FX.fly(p[0], p[1], t.x, t.y, r, .36 * q, a.home.s); if (r === 'storm') for (let j = 0; j < 3; j++) FX.add({ k: 'bolt', x: 0, y: 0, pts: zig(p[0], p[1], t.x + rnd2(-.3, .3) * t.r, t.y + rnd2(-.3, .3) * t.r), c: RUNES.storm.c, w: j ? .6 : 1.2, life: .3, delay: j * .09 }); this.breath(a, T, r, 260 * q, true); }, (i * 110 + 330) * q); });
+    return new Promise(ok => setTimeout(ok, last + 680 * q)); };
   L.sig = async function (uid, rune, to, hits) {
     const a = this.mate(uid); if (!a) return wait(200); const T = to === 'me' ? null : this.foe(to), c = RUNES[rune].c, q = S.fast ? .5 : 1, nap = ms => wait(ms * q);
     // the room goes dark and closes in on one beast
@@ -4078,7 +4089,7 @@ document.addEventListener('click', e => { if (e.isTrusted && performance.now() -
 const GUARD = {
   at: 0, on: false, got: null,
   // how long after it starts to move does each kind of attack land
-  lead(f, mv) { if (!LIVE.on) return S.fast ? 130 : 330; const q = S.fast ? .4 : 1, M = MOVE[biteOf(f.id)], s = M[0] * M[1] * (beast(f.id).elder ? 1.18 : 1) * (S.fast ? .55 : 1); if (mv === 'THUNDER') return 330 * q; if (mv === 'bite') return s; const h = HOW[mv]; return h === 'breathe' ? (S.fast ? 256 : 400) + 300 * q : h === 'fade' ? 420 * q + s : s; },
+  lead(f, mv) { if (!LIVE.on) return S.fast ? 130 : 330; const q = S.fast ? .4 : 1, M = MOVE[biteOf(f.id)], s = M[0] * M[1] * (beast(f.id).elder ? 1.18 : 1) * (S.fast ? .55 : 1); if (mv === 'THUNDER') return 330 * q; if (mv === 'bite' && !TEACH.shows()) return s; const h = mv === 'bite' ? 'breathe' : HOW[mv]; return h === 'breathe' ? (S.fast ? 256 : 400) + 300 * q : h === 'fade' ? 420 * q + s : s; },
   async meet(f, o, i, start) {
     if (!o.per) { await start(); return 0; } const mv = o.m === THUNDER ? 'THUNDER' : o.rune || 'bite', lead = i ? 0 : this.lead(f, mv), first = (P.tips.guard || 0) < 3 || !!P.run.battle.lesson, T = i ? (S.fast ? 330 : 460) : Math.max(lead, (first ? 1400 : beast(f.id).elder ? 760 : 860) * (S.fast ? .75 : 1));
     if (S.autoGuard) { i ? await wait(180) : await start(); return 1; }
@@ -4112,6 +4123,7 @@ async function endIt() {
 
 // The first fight teaches the game by doing it, one thing at a time: throw a rune, join two, guard, hit the weak spot, use a big move.
 // It is a real fight in a real run. Only the runes you hold are chosen, and the beast cannot fall before you have tried everything.
+const LESSON_FOE = 'mosskin';
 const LESSON = [null,
   ['Drag this rune onto the beast.', 'Again. Put your finger on a rune and drag it up to the beast.'],
   ['Now join two. Draw a line through both, then drag up.', 'That was one rune. Draw through two of them before you drag up.'],
@@ -4121,15 +4133,17 @@ const LESSON = [null,
 const TEACH = {
   cast: null, moved: null, again: false,
   on() { const b = P && P.run && P.run.phase === 'battle' && P.run.battle; return b && b.lesson ? b : null; },
-  // a beast that one of yours is strong against, and not one you already have
+  // the rune the beast breathes at you when you are taught to guard
+  shows() { const b = this.on(); if (!b || b.lesson !== 3) return null; const R = beast(b.foes[0].id).runes; return R.find(r => STREAM[r]) || R[0]; },
+  // always the same fight: your first beast against the same bear, in the same place. (Someone practicing without that first beast meets one that theirs is strong against.)
   begin() {
-    const run = P.run, mine = new Set(run.team.map(t => t.id)), homes = shuffle(run, Object.keys(REGIONS).filter(r => run.team.some(t => typeOf(t.id) === WEAK[r]))), at = homes.find(r => run.regions.includes(r)) || homes[0]; enterRegion(P, at);
-    const id = pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
+    const run = P.run, mine = new Set(run.team.map(t => t.id)), homes = shuffle(run, Object.keys(REGIONS).filter(r => run.team.some(t => typeOf(t.id) === WEAK[r]))), own = mine.has(FIRST), at = own ? BEASTS[LESSON_FOE].region : homes.find(r => run.regions.includes(r)) || homes[0]; enterRegion(P, at);
+    const id = own ? LESSON_FOE : pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
   },
   tutor() { const b = P.run.battle, w = weakOf(b.foes[0].id); return P.run.team.find(t => typeOf(t.id) === w); },
   // which three runes you hold for each step
   deal(n) {
-    const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard], hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
+    const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard].sort((x, y) => x.u - y.u), hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
     if (n < 4) { const cold = h => (hot(h) ? -4 : 0) + hits(h); take(cold); take(cold); if (n === 1) take(cold); } else { take(h => (hot(h) ? 4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0)); }
     b.hand = out; b.pile = all.filter(h => !out.includes(h)); b.discard = [];
   },
@@ -4243,7 +4257,11 @@ const scene = (r, elder) => wide() ? scenePic(r, 1400, 720, elder) : scenePic(r,
 // ---------- router ----------
 // The region's own music, with its fight and Elder layers on top when there is something to fight.
 function score() { const r = P && P.run, b = r && r.phase === 'battle' && r.battle, at = [r && r.region && r.phase !== 'end' ? r.region : 'den', b && !b.over ? b.foes.some(f => beast(f.id).elder) ? 2 : 1 : 0]; MUS.set(...at); AMB.set(...at, r && !U.page ? r.phase : ''); }
+// What comes next is shown for a moment, and then you are there. A touch goes at once; an open menu holds everything.
+let walkT = 0; const WALK = () => P.run.step >= STEPS ? 3200 : S.fast ? 1500 : 2800;
+function walkOn() { const run = P.run, go = () => { if (!P || P.run !== run || run.phase !== 'path' || U.page) return; if (!$('#modal').hidden || document.hidden) { walkT = setTimeout(go, 600); return; } ACT.path(0); }; walkT = setTimeout(go, WALK()); }
 function show() {
+  clearTimeout(walkT);
   skin(); score(); hideTip(); SCENE_ELDER = false; const run = P && P.run; let h, cls;
   if (!P) [h, cls] = [viewWelcome(), 'welcome'];
   else if (U.page) [h, cls] = [PAGES[U.page](), 'page p-' + U.page];
@@ -4253,7 +4271,7 @@ function show() {
   else if (run.phase === 'shadow') { viewShadow(); return; }
   else if (TALE_ID[run.phase]) { viewTale(); return; }
   else [h, cls] = [frame(RUNVIEW[run.phase]()), 'run r-' + run.phase];
-  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save();
+  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save(); if (run && !U.page && run.phase === 'path') walkOn();
   floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
 }
 // where the ground lies in the picture behind each page on a phone, so the horizon sits behind the beasts and not off the screen
@@ -4284,7 +4302,7 @@ function viewDen() {
   return nav('') + `<section class="hero" style="background-image:url(${scene('veil')})">${wide() || !P.bonded.length ? '' : `<button class="denBeast" data-a="entry:${proud().id}" aria-label="${esc(beast(proud().id).name)}">${pic(proud().id, '', 640)}</button>`}<div class="heroIn"><h1>${GAME}</h1>
     ${P.maxDepth > 0 ? `<div class="depth"><span>Challenge</span>${Array.from({ length: P.maxDepth + 1 }, (_, i) => `<button data-a="depth:${i}" class="${P.depth === i ? 'on' : ''}">${i}</button>`).join('')}</div>` : ''}
     ${btn('descend', 'Play', 'big')}<div>${levelLine()}</div><div class="row under">${btn('page:help', `${ico('help')} How to play`)}</div></div></section>
-  <section class="wrap"><h2>Your beasts</h2><p class="dim">Three of them come with you each time.</p><div class="grid beasts">${P.bonded.map(b => beastCard(b.id, { a: 'entry:' + b.id, lv: b.lv })).join('')}</div>
+  <section class="wrap"><h2>Your beasts</h2><p class="dim">Up to three of them come with you each time. Win over more by tracing their stars after a fight.</p><div class="grid beasts">${P.bonded.map(b => beastCard(b.id, { a: 'entry:' + b.id, lv: b.lv })).join('')}</div>
   <div class="tally"><span><b>${boundCount()}</b> of ${BEAST_IDS.length} beasts befriended</span><span><b>${count(P.spells)}</b> of ${SPELL_TOTAL.toLocaleString()} spells found</span><span><b>${P.stats.wins}</b> of ${P.stats.runs} journeys finished</span></div></section>`;
 }
 function beastCard(id, o = {}) {
@@ -4361,7 +4379,7 @@ const PATH = {
 const ART_OF = { stars: 'star', spring: 'tide', cache: 'iron', stone: 'echo', event: 'moon' };
 const RUNVIEW = {
   region: () => `<div class="center"><h1>Where to next?</h1><p class="dim">${['Three lands, three Elders.', 'One Elder down. Two to go.', 'One more and you are home.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${REGIONS[r].t}</small>${pathTypes(BEAST_IDS.filter(i => BEASTS[i].region === r).slice(0, 1))}</span></button>`).join('')}</div></div>`,
-  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Choose a path'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n${P.run.choices.length}">${P.run.choices.map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${c.foes || c.who ? spot(P.run.region, c.t === 'elder') : ''}<span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}</button>`; }).join('')}</div></div>`,
+  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Onward'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n1">${P.run.choices.slice(0, 1).map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${spot(P.run.region, c.t === 'elder')}<span class="kind">${k}</span><span class="art">${c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}<i class="walk" style="--ms:${WALK()}ms"></i></button>`; }).join('')}</div></div>`,
   reward: () => {
     const r = P.run.reward, run = P.run; return `<div class="center story">${goalDone(r.goal)}<h1>${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'You won'}</h1><p class="dim">+${r.xp} experience, +${r.marrow} stardust${r.healed ? `, healed ${r.healed}` : ''}${r.up ? `. <b>You reached level ${P.level}</b>, with a talent point to spend after this journey` : ''}.</p>
     ${r.elder ? `<div class="card talent on relicGot"><b>${RELICS[r.elder].n}</b><p>${modText(RELICS[r.elder].m, r.rank)}</p><small>Relic, rank ${r.rank}. Yours for good.</small></div>` : ''}${pendingCards()}
@@ -4485,9 +4503,9 @@ function turnOver() {
 for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (P && P.run && P.run.phase === 'battle' && !U.busy) setTimeout(turnOver, 30); });
 
 async function meetElder() { if (!LIVE.on || U.busy) return; U.busy = true; syncHand(); try { await LIVE.entrance(); } catch (e) { console.error(e); } U.busy = false; if ($('#hand') && P.run && P.run.battle) { sync(); turnOver(); } }
-// Setting out: three of your beasts, a region and the first fight, all drawn at random.
+// Setting out: up to three of your beasts, a region and the first fight, all drawn at random.
 function setOut() {
-  P.team = drawTeam(P); U.target = 0; U.sel = []; U.page = null; startRun(P, P.team, P.depth); const r = P.run; if (P.tips.lesson) { enterRegion(P, r.regions[ri(r, r.regions.length)]); choosePath(P, 0); } else TEACH.begin(); show(); SND.start();
+  { const f = !P.tips.lesson && P.bonded.find(b => b.id === FIRST); P.team = f ? [f.uid] : drawTeam(P); } U.target = 0; U.sel = []; U.page = null; startRun(P, P.team, P.depth); const r = P.run; if (P.tips.lesson) { enterRegion(P, r.regions[ri(r, r.regions.length)]); choosePath(P, 0); } else TEACH.begin(); show(); SND.start();
 }
 
 // ---------- input ----------
