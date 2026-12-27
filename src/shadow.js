@@ -1,7 +1,6 @@
 // Shadow fights: a stop of their own on the road. You drag the sun, and the shadows do the fighting. Nothing here is shared with the rune fights.
 const SHADE = (() => {
 // ---- the rules, with nothing drawn ----
-// The ground is a plane: x runs left to right, d is distance from you (1 near, 2.6 far). a is where the sun stands, -1 far left to 1 far right.
 // The ground is a plane: x runs left to right, d is distance from you (1 near, 2.6 far).
 // a is where the sun stands, -1 far left to 1 far right. Every creature throws a shadow away from it.
 const FIELD = { x: 1.05, d0: 1.12, d1: 2.3, gap: .36 }, PULL = .8, STEP = .5, TOUCH = .25;
@@ -43,8 +42,8 @@ function walkFoes(list, a, rnd) { // foes step to where their shadows will reach
 }
 const powerOf = h => Math.round(9.5 - h * 5); // short beasts throw short shadows but bite harder
 // ---- what is going on ----
-const MINE = '#7df0d0', FOE = '#ff5a6a', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, HP = 40, anyN = Math.random;
-let cv = null, g = null, W = 0, H = 0, K = 1, foot = 20, list = [], sun = 0, sunShown = 0, hp = HP, hpShown = HP, state = 'off', drag = null, view = null, T = 0, region = 'veil', col = '#fff', back = null, ghosts = [], bits = [], pops = [], shake = 0, turns = 0, hint = 1, dawn = 0, me = null, last = 0;
+const GOLD = '#ffd86b', MINE = '#7df0d0', FOE = '#ff5a6a', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, anyN = Math.random;
+let HP = 40, out = 0, stop = 0, felt = 0, cv = null, g = null, W = 0, H = 0, K = 1, foot = 20, list = [], sun = 0, sunShown = 0, hp = HP, hpShown = HP, state = 'off', drag = null, view = null, T = 0, region = 'veil', col = '#fff', back = null, ghosts = [], bits = [], pops = [], shake = 0, turns = 0, hint = 1, dawn = 0, me = null, last = 0;
 let rate = 1; const speed = () => (S.fast ? 1.8 : 1) * rate, wait = ms => new Promise(r => { const e = me; setTimeout(() => { if (e === me) r(); }, ms / speed()); }), // whatever was going on stops for good when you leave
   ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, sfx = (k, ...a) => { try { SND[k] && SND[k](...a); } catch (e) { } }, tell = t => { const e = $('#shSay'); if (e && e.textContent !== t) e.textContent = t; };
 const coachUp = () => tell(state !== 'aim' || hint > 1 ? '' : turns ? 'Or drag one of your beasts instead.' : 'Drag the sun. Let go to strike.');
@@ -64,7 +63,7 @@ function silOf(id, mine) { // a tight black cut-out of a beast with a colored ed
 const plain = id => id.startsWith('fuse:') ? id.split(':')[1] : id; // a merged beast that merges again brings its first half
 const shapeOf = s => { const ids = [...new Set(s.of.map(c => c.beast))]; const old = ids.find(id => ELDERS[id]); if (old) return old; return ids.length > 1 && plain(ids[0]) !== plain(ids[1]) ? both('fuse:' + plain(ids[1]) + ':' + plain(ids[0])) : ids[0]; };
 const both = id => (hybridOf(id), id);
-const nameOf = id => { if (!id.startsWith('fuse:')) return beast(id).name; const [, a, b] = id.split(':').map(x => x === 'fuse' ? '' : BEASTS[x].name.replace(/^The /, '').split(' ')); return a.length > 1 ? a[0] + ' ' + b[b.length - 1] : beast(id).name; };
+const nameOf = id => id.startsWith('fuse:') ? id.split(':').slice(1).map(x => BEASTS[x].name.replace(/^The /, '')).join(' & ') : beast(id).name;
 // ---- the backdrop: everything that does not move with the sun ----
 function paintBack() {
   const w = Math.ceil(W / 2), h = Math.ceil(H / 2), m = mkCanvas(w, h), q = m.getContext('2d'), R = REGIONS[region], c = hex(R.c), dk = hex(R.c2), e = edge() / 2, im = q.createImageData(w, h), D = im.data; col = R.c;
@@ -80,7 +79,9 @@ function paintBack() {
 function light() {
   const [x, y, r] = sunAt(sunShown), c = hex(col); g.drawImage(back.m, 0, 0, W, H); g.save(); g.globalCompositeOperation = 'lighter';
   const sk = g.createRadialGradient(x, y, r, x, y, W * .6 + H * .2); sk.addColorStop(0, rgb(c, .34)); sk.addColorStop(.4, rgb(c, .1)); sk.addColorStop(1, rgb(c, 0)); g.fillStyle = sk; g.fillRect(0, 0, W, edge()); const k = 1 + Math.sin(T * 1.3) * .015; g.translate(x, y); g.rotate(T * .01); g.drawImage(back.halo, -r * 5 * k, -r * 5 * k, r * 10 * k, r * 10 * k); g.restore();
-  const di = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); di.addColorStop(0, '#0d0a16'); di.addColorStop(1, '#030207'); g.fillStyle = di; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 1.6; g.strokeStyle = rgb(mix(c, '#ffffff', .8), .9); g.stroke();
+  const di = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); di.addColorStop(0, '#0d0a16'); di.addColorStop(1, '#030207'); g.fillStyle = di; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (out > 0) { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, '#ffffff'); s.addColorStop(.7, '#fff3c4'); s.addColorStop(1, '#ffd774'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = '#05030b'; g.beginPath(); g.arc(x + out * r * 1.7, y - out * r * 1.4, r * 1.02, 0, 7); g.fill(); g.restore(); g.save(); g.globalCompositeOperation = 'lighter'; g.globalCompositeOperation = 'source-over'; g.globalAlpha = out * .85; const z = r * (2.4 + out * 2.6); g.drawImage(spark('#ffc65a'), x - z, y - z, z * 2, z * 2); g.restore(); g.beginPath(); g.arc(x, y, r, 0, 7); }
+  g.lineWidth = 1.6; g.strokeStyle = rgb(mix(c, '#ffffff', .8), .9); g.stroke();
   for (const { p, f } of back.ridges) { g.beginPath(); g.moveTo(0, edge() + 4); p.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(W, edge() + 4); g.closePath(); g.fillStyle = f; g.fill(); const q = g.createRadialGradient(x, edge() - H * .1, 0, x, edge() - H * .1, W * .42); q.addColorStop(0, rgb(mix(c, '#ffffff', .6), .95)); q.addColorStop(.4, rgb(c, .4)); q.addColorStop(1, rgb(c, 0)); g.beginPath(); p.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.lineWidth = 1.6; g.strokeStyle = q; g.stroke(); }
   g.save(); g.beginPath(); g.rect(0, edge(), W, H); g.clip(); g.globalCompositeOperation = 'lighter'; g.translate(x, edge()); g.scale(1, .62); const pool = g.createRadialGradient(0, 0, 0, 0, 0, W * .5 + H * .25); pool.addColorStop(0, rgb(mix(c, '#ffffff', .35), .62)); pool.addColorStop(.3, rgb(c, .3)); pool.addColorStop(1, rgb(c, 0)); g.fillStyle = pool; g.fillRect(-W * 2, 0, W * 4, H * 2); g.restore();
 }
@@ -96,29 +97,32 @@ function castShadow(s, o = {}) {
 }
 function ring(c, tint, a = 1, r = .5) { const [x, y, s] = at(c.x, c.d), w = size() * s * r; g.save(); g.globalAlpha = a; g.strokeStyle = tint; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, w, w * .3, 0, 0, 7); g.stroke(); g.globalAlpha = a * .25; g.fillStyle = tint; g.fill(); g.restore(); }
 function body(c) {
-  const [x, y, s] = at(c.x, c.d), p = ART.get(c.beast), z = size() * s * (c.grow ?? 1), bob = calm() ? 0 : Math.sin(T * 1.7 + c.seed) * .012, lift = ART.rig(c.beast).float ? z * (.1 + bob * 2) : 0, step = c.walk ? Math.abs(Math.sin(T * 13)) * z * .04 : 0;
-  g.save(); g.globalAlpha = c.fade ?? 1; const pad = g.createRadialGradient(0, 0, 0, 0, 0, 1), tint = hex(c.mine ? MINE : FOE); pad.addColorStop(0, rgb(tint, .75)); pad.addColorStop(.55, rgb(tint, .38)); pad.addColorStop(1, rgb(tint, 0)); g.save(); g.translate(x, y); g.scale(z * .5, z * .13); g.fillStyle = pad; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.fillStyle = 'rgba(2,1,6,.55)'; g.beginPath(); g.ellipse(x, y, z * .3, z * .055, 0, 0, 7); g.fill(); g.globalAlpha = c.fade ?? 1; g.translate(x + (c.jolt || 0), y - lift - step); if (c.asleep) { g.translate(0, z * .02); g.scale(1.06, .74 + Math.sin(T * 1.4 + c.seed) * .02); } g.scale(c.face * (1 - bob), 1 + bob); if (p) g.drawImage(p, -z / 2, -z * .955, z, z); if (p && c.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = c.flash; g.drawImage(p, -z / 2, -z * .955, z, z); g.drawImage(p, -z / 2, -z * .955, z, z); } g.restore();
+  const [x, y, s] = at(c.x, c.d), p = ART.get(c.beast), z = size() * s * (c.grow ?? 1), bob = calm() ? 0 : Math.sin(T * 1.7 + c.seed) * .012, lift = ART.rig(c.beast).float ? z * (.1 + bob * 2) : 0, step = c.cheer ? Math.abs(Math.sin(T * 7 + c.seed)) * z * .13 : c.walk ? Math.abs(Math.sin(T * 13)) * z * .04 : 0;
+  g.save(); g.globalAlpha = c.fade ?? 1; const pad = g.createRadialGradient(0, 0, 0, 0, 0, 1), tint = hex(c.mine ? MINE : FOE); pad.addColorStop(0, rgb(tint, .75)); pad.addColorStop(.55, rgb(tint, .38)); pad.addColorStop(1, rgb(tint, 0)); g.save(); g.translate(x, y); g.scale(z * .5, z * .13); g.fillStyle = pad; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.fillStyle = 'rgba(2,1,6,.55)'; g.beginPath(); g.ellipse(x, y, z * .3, z * .055, 0, 0, 7); g.fill(); g.globalAlpha = c.fade ?? 1; g.translate(x + (c.jolt || 0), y - lift - step); if (c.asleep) { g.translate(0, z * .02); g.scale(1.06, .74 + Math.sin(T * 1.4 + c.seed) * .02); } g.scale(c.face * (1 - bob) * (1 + (c.sink || 0) * .35), (1 + bob) * (1 - (c.sink || 0) * .85)); if (p) g.drawImage(p, -z / 2, -z * .955, z, z); if (p && c.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = c.flash; g.drawImage(p, -z / 2, -z * .955, z, z); g.drawImage(p, -z / 2, -z * .955, z, z); } g.restore();
 }
 function bar(x, y, w, h, v, loss, tint) { g.fillStyle = 'rgba(4,3,10,.85)'; g.beginPath(); g.roundRect(x - 2, y - 2, w + 4, h + 4, (h + 4) / 2); g.fill(); const f = Math.max(0, v) * w; if (f > 1) { g.fillStyle = tint; g.beginPath(); g.roundRect(x, y, f, h, h / 2); g.fill(); } if (loss > 0 && f > 0) { const l = Math.min(f, loss * w); g.globalAlpha = .55 + .45 * Math.sin(T * 9); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + f - l, y, l, h, h / 2); g.fill(); g.globalAlpha = 1; } }
+function word(t, x, y, s, c) { g.save(); g.textAlign = 'center'; g.font = `700 ${s}px "Baskerville","Iowan Old Style",Georgia,serif`; const w = g.measureText(t).width / 2 + 8; x = Math.max(w, Math.min(W - w, x)); g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,2,8,.9)'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); g.restore(); }
 function headOf(c) { const [x, y, s] = at(c.x, c.d); return [x, y - silOf(c.beast, c.mine).tall * size() * s * (c.asleep ? .76 : 1) - 14 * s - (ART.rig(c.beast).float ? size() * s * .1 : 0)]; }
 function paintAll() {
   g.setTransform(K, 0, 0, K, 0, 0); if (!back) return; g.save(); if (shake > .2 && !calm()) g.translate((anyN() - .5) * shake, (anyN() - .5) * shake); light(); reach();
   const aim = state === 'aim', v = view, live = list.filter(c => c.mine || c.hp > 0 || (c.fade ?? 0) > 0);
-  if (v) { const all = [...v.theirs, ...v.mine]; for (const s of all) { if (s.c.hp <= 0 && !s.c.mine) continue; const busy = ghosts.some(q => q.s.c === s.c), hot = s.hits.length > 0; castShadow(s, { alpha: busy ? .15 : hot ? .95 : s.into ? .7 : s.of.length > 1 ? .5 : .3, eyes: aim && hot && !busy ? .7 + .3 * Math.sin(T * 6 + s.c.seed) : s.of.length > 1 ? .35 : 0 }); }
-    if (aim) { for (const [id] of v.hurt) ring(list.find(c => c.id === id), MINE, .75 + .25 * Math.sin(T * 6)); const seen = new Set(); for (const [, o] of v.bites) if (!seen.has(o.id)) { seen.add(o.id); ring(o, FOE, .75 + .25 * Math.sin(T * 6)); } } }
+  if (v) { const all = [...v.theirs, ...v.mine]; for (const s of all) { if (s.c.hp <= 0 && !s.c.mine) continue; const busy = ghosts.some(q => q.s.c === s.c), hot = s.hits.length > 0; castShadow(s, { alpha: (busy ? .12 : hot ? .95 : s.into ? .6 : .17) * (s.c.grow ?? 1), eyes: aim && hot && !busy ? .7 + .3 * Math.sin(T * 6 + s.c.seed) : s.of.length > 1 ? .35 : 0 }); }
+    if (aim) { for (const [id] of v.hurt) ring(list.find(c => c.id === id), v.dead.has(id) ? GOLD : MINE, .75 + .25 * Math.sin(T * 6)); const seen = new Set(); for (const [, o] of v.bites) if (!seen.has(o.id)) { seen.add(o.id); ring(o, FOE, .75 + .25 * Math.sin(T * 6)); } } }
   if (aim && !drag && turns > 0 && hint > 0 && hint < 2) for (const c of list) if (c.mine) ring(c, '#ffffff', .3 + .2 * Math.sin(T * 3));
   if (drag && drag.c) { const [x, y, s] = at(drag.x0, drag.d0); g.save(); g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); for (let i = 0; i <= 40; i++) { const p = at(drag.x0 + Math.cos(i / 20 * Math.PI) * STEP, drag.d0 + Math.sin(i / 20 * Math.PI) * STEP); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); g.restore(); }
   const row = [...live.map(c => [c.d, () => body(c)]), ...ghosts.map(q => [q.o.d - .02, () => { castShadow(q.s, { up: q.up, to: q.to, alpha: q.alpha, eyes: 1, flip: q.flip, a: q.a }); }])].sort((p, q) => q[0] - p[0]); for (const [, f] of row) f();
-  for (const c of live) { if (c.mine || c.hp <= 0 || c.quiet) continue; const [x, y] = headOf(c), w = Math.max(30, size() * .3 * at(c.x, c.d)[2]); bar(x - w / 2, y, w, 5, c.shown / c.max, aim && v ? (v.hurt.get(c.id) || 0) / c.max : 0, FOE); }
+  for (const c of live) { if (c.mine || c.hp <= 0 || c.quiet) continue; const [x, y] = headOf(c), w = Math.max(40, size() * .36 * at(c.x, c.d)[2]); bar(x - w / 2, y, w, 7, c.shown / c.max, aim && v ? (v.hurt.get(c.id) || 0) / c.max : 0, FOE); }
+  // what would happen if you let go now, in numbers: gold for a foe that would fall
+  if (aim && v) { for (const [id, n] of v.hurt) { const c = list.find(q => q.id === id), [x, y] = headOf(c), dead = v.dead.has(id); word('-' + n, x, y - 8, dead ? 25 : 20, dead ? GOLD : MINE); } const sum = new Map(); for (const [s, o] of v.bites) sum.set(o, (sum.get(o) || 0) + s.pow); for (const [o, n] of sum) { const [x, y] = headOf(o); word('-' + n, x, y + 4, 19, FOE); } }
   for (const b of bits) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, b.t / b.life); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r * (.4 + b.t / b.life), 0, 7); g.fill(); g.restore(); }
-  for (const p of pops) { g.save(); g.globalAlpha = Math.min(1, p.t * 2.5); g.textAlign = 'center'; g.font = `700 ${p.s}px "Baskerville","Iowan Old Style",Georgia,serif`; g.lineWidth = 5; g.strokeStyle = 'rgba(3,2,8,.85)'; g.lineJoin = 'round'; g.strokeText(p.text, p.x, p.y); g.fillStyle = p.c; g.fillText(p.text, p.x, p.y); g.restore(); }
+  for (const p of pops) { g.save(); g.globalAlpha = Math.min(1, p.t * 2.5); word(p.text, p.x, Math.max(120, p.y), p.s, p.c); g.restore(); }
   g.restore();
-  const w = Math.min(320, W * .7), y = H - foot - 13; if (state !== 'lost') bar(W / 2 - w / 2, y, w, 11, hpShown / HP, aim && v ? v.me / HP : 0, '#58c98a');
+  const w = Math.min(340, W * .78), y = H - foot - 22; if (state !== 'lost' && state !== 'won') { const q = g.createLinearGradient(0, H - foot - 100, 0, H); q.addColorStop(0, 'rgba(4,3,10,0)'); q.addColorStop(.6, 'rgba(4,3,10,.72)'); q.addColorStop(1, 'rgba(4,3,10,.9)'); g.fillStyle = q; g.fillRect(0, H - foot - 100, W, foot + 100); const risk = aim && v ? v.me : 0; bar(W / 2 - w / 2, y, w, 20, hpShown / HP, risk / HP, hpShown / HP < .3 ? '#e2654f' : '#58c98a'); word(`${Math.max(0, Math.round(hpShown))}/${HP}`, W / 2, y + 15.5, 15, '#ffffff'); if (risk) word('-' + risk, W / 2 + w / 2 - 20, y + 16, 17, '#ff9aa2'); }
   if (hint < 2 && aim && !drag && !turns && !calm()) { const a = Math.sin(T * 1.6) * .5, [x, y, r] = sunAt(a); g.save(); g.globalAlpha = .9; g.lineWidth = 3; g.strokeStyle = g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y + r * .2, 15, 0, 7); g.stroke(); g.globalAlpha = .3; g.fill(); g.restore(); }
   if (dawn > 0) { g.fillStyle = `rgba(3,2,7,${dawn})`; g.fillRect(0, 0, W, H); }
 }
 // ---- playing ----
-const look = () => { view = list.length ? outcome(list, sunShown) : null; };
+const look = () => { view = list.length ? outcome(list, sunShown) : null; if (!drag || !view) return; const n = view.hurt.size + view.dead.size * 2; if (n > felt) { sfx('graze', n + 1); navigator.vibrate && navigator.vibrate(6); } felt = n; };
 const faceUp = () => { for (const c of list) { const o = list.filter(o => o.mine !== c.mine && (o.mine || o.hp > 0)).sort((p, q) => Math.hypot(p.x - c.x, p.d - c.d) - Math.hypot(q.x - c.x, q.d - c.d))[0]; if (o) c.face = o.x < c.x ? 1 : -1; } };
 const tween = (ms, f) => new Promise(done => { const e = me; let t = 0; const id = { step(dt) { t = Math.min(1, t + dt * 1000 * speed() / ms); f(t); if (t >= 1) { tweens.delete(id); if (e === me) done(); } } }; tweens.add(id); }), tweens = new Set();
 const spray = (x, y, c, n = 16) => { for (let i = 0; i < n; i++) { const a = anyN() * 6.28, v = 60 + anyN() * 240, life = .3 + anyN() * .5; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.5 + anyN() * 3, c, t: life, life }); } };
@@ -127,19 +131,22 @@ async function strike(s, o, i) { // the shadow gets up, bites, and lies down aga
   const T1 = at(o.x, o.d), side = s.c.x < o.x ? -1 : 1, q = { s, o, up: 0, alpha: .92, a: sunShown, flip: side < 0, to: [T1[0] + side * size() * T1[2] * .34, T1[1] + 2] }, joined = s.of.length > 1; ghosts.push(q); sfx('foley', joined ? 'growl' : 'whoosh', 0, joined ? 1 : .6);
   if (joined && !i) { const n = nameOf(shapeOf(s)); pops.push({ text: n, x: Math.max(90, Math.min(W - 90, q.to[0])), y: q.to[1] - silOf(shapeOf(s), s.c.mine).tall * size() * 1.75 * T1[2] - 12, vy: 0, t: 1.5, s: W < 600 ? 18 : 23, c: s.c.mine ? MINE : FOE }); }
   await tween(joined ? 430 : 300, t => { q.up = ease(t); }); const home = q.to[0]; await tween(120, t => { q.to[0] = home - side * size() * .3 * t * T1[2]; });
-  const [hx, hy] = headOf(o); o.flash = .9; shake = joined ? 13 : 6; sfx('foley', 'bite', 0, 1); s.c.mine ? sfx('hit', s.pow) : sfx('hurt', s.pow); spray((T1[0]), (hy + T1[1]) / 2, s.c.mine ? MINE : FOE, joined ? 34 : 16); pops.push({ text: '-' + s.pow, x: T1[0] + (anyN() - .5) * 20, y: hy - 4, vy: -34, t: 1, s: joined ? 34 : 25, c: '#fff' });
+  const [hx, hy] = headOf(o), last = s.c.mine && o.hp - s.pow <= 0 && !list.some(c => !c.mine && c !== o && c.hp > 0); o.flash = .9; stop = calm() ? 0 : last ? .26 : joined ? .1 : .055; shake = last ? 18 : joined ? 13 : 6; navigator.vibrate && navigator.vibrate(last ? 45 : 15); sfx('foley', 'bite', 0, 1); s.c.mine ? sfx('hit', s.pow) : sfx('hurt', s.pow); spray((T1[0]), (hy + T1[1]) / 2, s.c.mine ? MINE : FOE, joined ? 34 : 16); pops.push({ text: '-' + s.pow, x: T1[0] + (anyN() - .5) * 20, y: hy - 4, vy: -34, t: 1, s: joined ? 34 : 25, c: '#fff' });
   if (s.c.mine) { o.hp -= s.pow; } else hp -= s.pow; await tween(200, t => { o.jolt = Math.sin(t * 20) * 7 * (1 - t); }); o.jolt = 0; await tween(200, t => { q.up = 1 - ease(t); q.alpha = .92 * (1 - t * .6); }); ghosts.splice(ghosts.indexOf(q), 1);
 }
 async function turn() {
   state = 'strike'; sun = sunShown; turns++; if (turns > 1) hint = Math.max(hint, turns > 2 ? 2 : 1); look(); const v = view; const vol = async L => { await Promise.all(L.map(async ([s, o, i], j) => { await wait(j * 170); await strike(s, o, i); })); };
-  await vol(v.mine.flatMap(s => s.hits.map((h, i) => [s, h.o, i]))); const dead = list.filter(c => !c.mine && c.hp <= 0 && !c.gone); if (dead.length) { sfx('die'); await tween(420, t => { for (const c of dead) c.fade = 1 - t; }); for (const c of dead) c.gone = true; list = list.filter(c => !c.gone); } look();
+  await vol(v.mine.flatMap(s => s.hits.map((h, i) => [s, h.o, i]))); const dead = list.filter(c => !c.mine && c.hp <= 0 && !c.gone); if (dead.length) { sfx('die'); for (const c of dead) { const [x, y, s] = at(c.x, c.d); c.quiet = 1; spray(x, y - size() * s * .3, FOE, 26); spray(x, y - size() * s * .2, '#ffffff', 8); } await tween(520, t => { for (const c of dead) { c.fade = 1 - t; c.sink = ease(t); } }); for (const c of dead) c.gone = true; list = list.filter(c => !c.gone); } look();
   await vol(view.theirs.flatMap(s => s.hits.map((h, i) => [s, h.o, i]))); if (hp <= 0) return over(false);
   if (!list.some(c => !c.mine)) return over(true);
   const mv = walkFoes(list, sun, anyN).map(([c, x0, d0]) => ({ c, x0, d0, x1: c.x, d1: c.d })); if (mv.some(m => m.x0 !== m.x1)) { sfx('walk', 3); for (const m of mv) { m.c.walk = 1; m.c.x = m.x0; m.c.d = m.d0; if (m.x1 !== m.x0) m.c.face = m.x1 < m.x0 ? 1 : -1; } await tween(620, t => { for (const m of mv) { m.c.x = lerp(m.x0, m.x1, ease(t)); m.c.d = lerp(m.d0, m.d1, ease(t)); } look(); }); for (const m of mv) m.c.walk = 0; }
   faceUp(); look(); state = 'aim'; coachUp();
 }
 async function over(won) {
-  if (won) { sfx('win'); state = 'won'; await wait(750); shadowDone(P, true); show(); return; }
+  if (won) { // the eclipse ends, and the sun comes out over your beasts
+    state = 'won'; view = null; tell(''); await wait(180); sfx('win'); for (const c of list) c.cheer = calm() ? 0 : 1; list.forEach((c, i) => setTimeout(() => { try { VOX.say(c.beast, 'call', 0, .6); } catch (e) { } }, 250 + i * 160)); const a0 = sunShown, t = tween(calm() ? 60 : 1300, q => { out = ease(q); sunShown = lerp(a0, 0, out); }), e = me;
+    await Promise.all([t, CHEER.play({ title: 'The sun returns!', col: '#ffd774', y: sunAt(0)[1] / H, ty: .38, ms: 2300 / rate })]); if (e !== me) return; shadowDone(P, true); show(); return;
+  }
   sfx('lose'); state = 'lost'; await tween(900, t => { dawn = t * .72; }); shadowDone(P, false); save(); shadowFoot();
 }
 const beastUnder = (X, Y) => list.filter(c => c.mine).map(c => { const [x, y, s] = at(c.x, c.d), z = size() * s, h = silOf(c.beast, true).tall * z; return [c, Math.hypot((X - x) / (z * .5), (Y - (y - h * .45)) / Math.max(24, h * .62))]; }).filter(p => p[1] < 1).sort((p, q) => p[1] - q[1])[0];
@@ -155,15 +162,16 @@ const spot = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.
 // ---- coming and going ----
 function fit() { if (!cv || !cv.isConnected) return; W = cv.clientWidth; H = cv.clientHeight; K = Math.min(2, devicePixelRatio || 1); cv.width = W * K; cv.height = H * K; const f = $('#shFoot'); foot = f ? parseFloat(getComputedStyle(f).paddingBottom) || 12 : 12; paintBack(); }
 function frame(t, tok) {
-  if (tok !== me || !cv.isConnected) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; T += dt; for (const w of [...tweens]) w.step(dt); shake *= Math.pow(.002, dt); hpShown += (hp - hpShown) * Math.min(1, dt * 9);
+  if (tok !== me || !cv.isConnected) return; let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (stop > 0) { stop -= dt; dt = 0; } /* a blow is held for a moment */ T += dt; for (const w of [...tweens]) w.step(dt); shake *= Math.pow(.002, dt); hpShown += (hp - hpShown) * Math.min(1, dt * 9);
   for (const c of list) { c.shown += (c.hp - c.shown) * Math.min(1, dt * 9); c.flash = Math.max(0, (c.flash || 0) - dt * 4); } for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; } bits = bits.filter(b => b.t > 0); for (const p of pops) { p.t -= dt * speed(); p.y += p.vy * dt; } pops = pops.filter(p => p.t > 0);
   paintAll(); requestAnimationFrame(q => frame(q, tok));
 }
 async function mount(s) {
-  const tok = me = {}, run = P.run; cv = $('#shCv'); g = cv.getContext('2d'); tweens.clear(); region = run.region; list = []; ghosts = []; bits = []; pops = []; drag = view = null; sun = sunShown = shake = turns = 0; hp = hpShown = HP; dawn = 1; last = 0; state = 'load'; fit(); requestAnimationFrame(t => frame(t, tok));
+  const tok = me = {}, run = P.run; cv = $('#shCv'); g = cv.getContext('2d'); tweens.clear(); region = run.region; list = []; ghosts = []; bits = []; pops = []; drag = view = null; sun = sunShown = shake = turns = out = stop = felt = 0; HP = 40 + 10 * run.trinkets.filter(x => TRINKETS[x].m.hp).length; hp = hpShown = HP; dawn = 1; last = 0; state = 'load'; fit(); requestAnimationFrame(t => frame(t, tok));
   if (s.done) { state = 'lost'; dawn = .72; return; } const tips = P.tips.shade || 0; hint = tips < 3 ? 1 : 2; if (tips < 3) P.tips.shade = tips + 1;
   const r = rng32(s.seed); run.team.forEach((t, i) => { const c = being(t.id, true, i); place(list, c, r); list.push(c); const id = s.foes[i]; if (id) { const f = being(id, false, i); place(list, f, r); list.push(f); } });
-  await Promise.all(list.map(c => ART.load('b/' + c.beast).catch(() => { }))); if (tok !== me) return; faceUp(); look(); await tween(500, t => { dawn = 1 - t; }); state = 'aim'; coachUp();
+  await Promise.all(list.map(c => ART.load('b/' + c.beast).catch(() => { }))); if (tok !== me) return; faceUp(); for (const c of list) { c.grow = calm() ? 1 : 0; c.quiet = 1; } look(); await tween(450, t => { dawn = 1 - t; });
+  if (!calm()) await Promise.all([...list].sort((p, q) => p.mine - q.mine || p.d - q.d).map(async (c, i) => { await wait(i * 90); if (tok !== me) return; sfx('foley', 'whoosh', 0, .25); await tween(300, t => { c.grow = t < .7 ? t / .7 * 1.1 : 1.1 - (t - .7) / .3 * .1; }); })); for (const c of list) c.quiet = 0; state = 'aim'; coachUp();
 }
 addEventListener('resize', () => setTimeout(fit, 120));
 return { set rate(v) { rate = v; }, mount, down, move, up, key, turn, get state() { return state; }, get list() { return list; }, get hp() { return hp; }, sunAt, at, outcome, get sun() { return sun; }, set aim(a) { sunShown = a; look(); }, PULL };

@@ -20,18 +20,26 @@ function viewBattle() {
 }
 // On an upright phone the place fills the whole screen, and the beasts fill the place: each is as big as its own outline allows.
 // at: where the middle of each one comes, back: how far behind the front line it stands, w and h: how much of the width and the height it may take.
-const PITCH = { 1: [{ at: .55, back: 0, w: 1.13, h: 1 }], 2: [{ at: .3, back: 0, w: .7, h: .74 }, { at: .73, back: .2, w: .68, h: .72 }], 3: [{ at: .19, back: .03, w: .54, h: .56 }, { at: .53, back: .3, w: .54, h: .56 }, { at: .83, back: 0, w: .52, h: .56 }] };
+const PITCH = { 1: [{ at: .66, back: 0, w: .74, h: 1 }], 2: [{ at: .27, back: 0, w: .5, h: .74 }, { at: .75, back: .1, w: .5, h: .74 }], 3: [{ at: .175, back: 0, w: .35, h: .6 }, { at: .5, back: .16, w: .35, h: .6 }, { at: .825, back: 0, w: .35, h: .6 }] };
+// Yours stand in a row of their own in front, every one of them in full view, and the foes further back: their feet are level with the backs of yours.
+const LINE = { 1: [.2], 2: [.17, .47], 3: [.155, .445, .735], 4: [.135, .38, .625, .87], 5: [.11, .305, .5, .695, .89] }, LINE_H = [0, .31, .3, .28, .26, .24], RISE = .2;
+function lineUp(W, front, room) {
+  const team = P.run.team, n = Math.min(5, team.length); team.forEach((t, i) => {
+    const el = $('#ally' + t.uid + ' .body'), r = ART.rig(t.id), at = LINE[n][Math.min(i, n - 1)], gap = n > 1 ? LINE[n][1] - LINE[n][0] : .4, s = Math.min(LINE_H[n] * room / r.tall, gap * W * 1.04 / r.wide, W * .42); if (!el) return;
+    const mid = 1 - r.left - r.wide / 2 /* yours are mirrored */, e = el.style, a = el.parentNode.style; a.position = 'absolute'; a.left = a.right = a.top = a.bottom = 'auto'; a.left = Math.max(W * .015 - (mid - r.wide / 2) * s, Math.min(W * .985 - (mid + r.wide / 2) * s, at * W - mid * s)).toFixed(1) + 'px'; a.top = (front - s).toFixed(1) + 'px'; a.width = a.height = e.width = e.height = s.toFixed(1) + 'px'; a.zIndex = 12; e.position = 'absolute'; e.left = e.top = '0'; e.margin = '0';
+  });
+}
 function pitch() {
-  const D = $('.duel'), st = D && $('.stage', D); if (!st) return; const up = !wide() && innerHeight > innerWidth * 1.1; D.classList.toggle('tall', up); if (!up) { delete st.dataset.floor; return; }
+  const D = $('.duel'), st = D && $('.stage', D); if (!st) return; const up = !wide() && innerHeight > innerWidth * 1.1; D.classList.toggle('tall', up); if (!up) { delete st.dataset.floor; for (const e of $$('.ally, .ally .body, .foe .body', st)) for (const k of ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'margin', 'zIndex']) e.style[k] = ''; if (LIVE.on && LIVE.list.length && LIVE.cv.isConnected) LIVE.place(); return; }
   const W = st.clientWidth, floor = $('.table', D).offsetTop, foes = P.run.battle.foes, big = D.classList.contains('vsElder'), front = floor - 20, teach = $('#teach'), top = teach && teach.offsetHeight ? teach.offsetTop + teach.offsetHeight + 4 : 0; if (!W || floor < 90) return; D.style.setProperty('--floor', floor + 'px'); D.style.setProperty('--top', top ? top + 'px' : 'max(8px, env(safe-area-inset-top))'); st.dataset.floor = front;
-  const under = Math.max(...$$('.plate', st).map(e => e.offsetTop + e.offsetHeight)), roof = Math.max(top, Math.min(under - (foes.length > 1 ? 4 : 14), floor * (foes.length < 2 && floor < 390 ? .09 : .2))), room = front - roof;
+  const under = Math.max(...$$('.plate', st).map(e => e.offsetTop + e.offsetHeight)), roof = Math.max(top, Math.min(under - (foes.length > 1 ? 4 : 14), floor * (foes.length < 2 && floor < 390 ? .09 : .2))), deep = front - roof, rise = deep * RISE, back0 = front - rise, room = back0 - roof; lineUp(W, front, deep);
   // nothing written on the screen may lie over a face: a beast shrinks towards its feet, and steps forward, until its face is clear, if that helps
   foes.forEach(f => { const e = $('#foe' + f.i + ' .intent'); if (!f.dead && !e.innerHTML) e.innerHTML = intentHTML(f); }); const at = st.getBoundingClientRect(), words = $$('.plate .nm, .plate .bar, .plate .kinds, .intent > span', st).map(e => e.getBoundingClientRect()).filter(c => c.width).map(c => [c.left - at.left - 3, c.top - at.top, c.right - at.left + 3, c.bottom - at.top + 3]);
   foes.forEach((f, i) => {
-    const q = PITCH[Math.min(3, foes.length)][i], r = ART.rig(f.id), g = big ? 1.13 : 1, most = Math.min(q.w * g * W / r.wide, q.h * (big ? 1.06 : 1) * room / r.tall, W * (big ? 1.62 : 1.45)), e = $('#foe' + f.i + ' .body').style;
-    let t = 0; const lie = s => { const foot = front - q.back * (1 - t * .85) * room * .8, bw = s * r.wide, left = bw > W * .97 && !t ? -W * .015 : Math.max(-W * .02, Math.min(W * (1.03 + t * .03) - bw, (q.at + (foes.length < 2 ? t * .22 : 0)) * W - bw / 2)); return [left - r.left * s, foot - s]; };
+    const q = PITCH[Math.min(3, foes.length)][i], r = ART.rig(f.id), g = big ? 1.28 : 1, most = Math.min(q.w * g * W / r.wide, q.h * (big ? 1.05 : .96) * room / r.tall, W * 1.3), e = $('#foe' + f.i + ' .body').style;
+    let t = 0; const lie = s => { const foot = back0 - q.back * (1 - t * .85) * room * .8, bw = s * r.wide, left = bw > W * .97 && !t ? -W * .015 : Math.max(-W * .02, Math.min(W * (1.03 + t * .03) - bw, (q.at + (foes.length < 2 ? t * .16 : 0)) * W - bw / 2)); return [left - r.left * s, foot - s]; };
     const seen = s => { if (!r.brow || !r.mouth) return true; const [x, y] = lie(s), x0 = x + (Math.min(r.brow[0], r.mouth[0]) - .01) * s, x1 = x + (Math.max(r.brow[0], r.mouth[0]) + .03) * s, y0 = y + (r.brow[1] - .02) * s, y1 = y + (r.mouth[1] + .02) * s; return !words.some(c => c[0] < x1 && c[2] > x0 && c[1] < y1 && c[3] > y0); };
-    const size = () => most * (1 - t * .36); while (t < 1 && !seen(size())) t = Math.min(1, t + .06); if (!seen(size())) t = 0; const s = size(), [x, y] = lie(s);
+    const size = () => most * (1 - t * .55); while (t < 1 && !seen(size())) t = Math.min(1, t + .06); if (!seen(size())) t = foes.length > 1 ? .5 : 0; const s = size(), [x, y] = lie(s);
     e.width = e.height = s.toFixed(1) + 'px'; e.left = x.toFixed(1) + 'px'; e.top = y.toFixed(1) + 'px'; e.zIndex = Math.round(9 - q.back * 10); e.setProperty('--rl', ((r.left + r.wide * .1) * 100).toFixed(1) + '%'); e.setProperty('--rr', ((1 - r.left - r.wide * .9) * 100).toFixed(1) + '%');
   }); if (LIVE.on && LIVE.list.length && LIVE.cv.isConnected) LIVE.place();
 }
@@ -45,12 +53,11 @@ const intentHTML = f => {
   return `<span class="${o.total ? 'atk' : ''}" data-tip-text="${S1}" aria-label="Next: ${S1}">${o.total ? `${ico('dmg')}<b>${o.per}${o.hits > 1 ? '×' + o.hits : ''}</b>` : cold ? `${ico('chill')}<b>0</b>` : few.length ? '' : ico('hour')}${few.length ? `<small>${few.join('')}</small>` : ''}</span>`;
 };
 function sync() {
-  const run = P.run, b = run.battle; if (!b || !$('#hand')) return; const me = b.me, many = alive(b).length > 1;
+  const run = P.run, b = run.battle; if (!b || !$('#hand')) return; const many = alive(b).length > 1;
   for (const f of b.foes) {
     const e = $('#foe' + f.i); e.classList.toggle('dead', f.dead); e.classList.toggle('won', !!f.won); e.classList.toggle('tgt', !f.dead && f.i === U.target && many); e.disabled = f.dead; $('.intent', e).innerHTML = f.dead ? '' : intentHTML(f); setHp(e, f.hp, f.max); $('.litBox', e).innerHTML = litStars(f.lit);
-    $('.ails', e).innerHTML = f.dead ? '' : ['block', 'shroud', 'might', 'thorns'].filter(k => f[k]).map(k => chip(k, f[k])).join('') + ailments(f).map(k => chip(k, k === 'drowse' ? `${f.drowse}/${f.napAt}` : f[k])).join('');
   }
-  setHp($('#me'), run.hp, maxHp(P)); $('#myAils').innerHTML = ['block', 'ward', 'shroud', 'thorns', 'regen', 'might', 'burn', 'poison', 'numb', 'frail', 'snare'].filter(k => me[k]).map(k => chip(k, me[k])).join('');
+  setHp($('#me'), run.hp, maxHp(P)); syncAils();
   for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0, on = c >= s.need; if (on && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', on); $('#ally' + t.uid).classList.toggle('ready', on); e.style.setProperty('--p', c / s.need); }
   syncName(); TEACH.hand(null); LIVE.sync(); b.goal && syncGoal(); syncHand();
 }
@@ -77,6 +84,11 @@ function syncSoon(e = {}, runes = []) {
 function whenLine(e, f, more) { // more: a new spell, whose bonus is still a surprise
   const b = (e.b || 0) + (e.B || 0), p = (e.p || 0) + (e.P || 0); if (!f || !b && !p) return ''; const B = b && b + f.burn, Q = p && p + f.poison;
   return `<p class="means when">On its turn: ${[B && `${ico('burn')}<b>${B}</b>${more || Q || B < 2 ? '' : `, then ${B >> 1}`}`, Q && `${ico('poison')}<b>${Q}</b>${more || B || Q < 2 ? '' : `, then ${Q - 1}`}`].filter(Boolean).join(' and ')}${more ? ' or more' : ''}</p>`;
+}
+// the badges: what each side is under
+function syncAils() {
+  const run = P.run, me = run.battle.me; for (const f of run.battle.foes) { const e = $('#foe' + f.i); if (e) $('.ails', e).innerHTML = f.dead ? '' : ['block', 'shroud', 'might', 'thorns'].filter(k => f[k]).map(k => chip(k, f[k])).join('') + ailments(f).map(k => chip(k, k === 'drowse' ? `${f.drowse}/${f.napAt}` : f[k])).join(''); }
+  if ($('#myAils')) $('#myAils').innerHTML = ['block', 'ward', 'shroud', 'thorns', 'regen', 'might', 'burn', 'poison', 'numb', 'frail', 'snare'].filter(k => me[k]).map(k => chip(k, me[k])).join('');
 }
 function setHp(e, hp, max) { if (!e) return; const i = $('.bar i', e); if (i) { i.style.width = Math.max(0, hp / max * 100) + '%'; $('.hpn', e).textContent = hp; $('.mxn', e).textContent = max; } }
 // What one rune does, as two small pictures and their numbers.

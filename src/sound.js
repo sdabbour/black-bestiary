@@ -279,7 +279,15 @@ const SND = {
   die: fx((B, t, elder) => { B.tone(B.room, 190, t, .7, .42, 'sawtooth', 38); B.tick(B.room, t, .8, 480, .45, .6); if (elder) { MUS.dip(.15, 3); B.tom(B.far, 40, t, .9, 1.5); B.rumble(B.far, t, 2.2, 1.2); B.toll(B.far, keyHz(0, 40), t + .1, 0, .3); } }),
   bind: fx((B, t) => { MUS.dip(.45, 1.6); [0, 4, 7, 9, 11].forEach((d, i) => B.pluck(B.room, keyHz(d, 55), t + i * .085, 1, .34, .35, 1.6)); B.hum(B.far, keyHz(0, 55), t + .25, .7, .09); B.hum(B.far, keyHz(4, 55), t + .25, .7, .08); }),
   level: fx((B, t) => [0, 2, 4, 7, 9].forEach((d, i) => B.brass(B.room, keyHz(d, 58), t + i * .075, i === 4 ? .6 : .1, .1, 2200))),
-  win: fx((B, t) => { [0, 4, 7].forEach((d, i) => B.brass(B.far, keyHz(d, 50), t + i * .11, i === 2 ? .8 : .12, .1, 1600)); B.bell(B.far, keyHz(7, 62), t + .24, 0, .12, 1.8); }),
+  // always bright, whatever the place's own key: three quick horn calls, a held chord with drums under it, and bells running up over the top
+  win: fx((B, t, big) => {
+    const T = MUS.key(); let r = T.root; while (r < 50) r += 12; while (r > 61) r -= 12; const n = s => hz(r + s), h = big ? 1.25 : 1, at = t + (big ? .62 : .42); MUS.dip(.12, big ? 4.2 : 2.6);
+    [[0, 0], [7, .14], [12, .28], ...(big ? [[16, .45]] : [])].forEach(([s, d]) => { B.brass(B.far, n(s), t + d, .1, .11, 2000); B.pluck(B.room, n(s + 12), t + d, 0, .2, .3, .8); }); B.tom(B.far, 62, t, .5, .5);
+    for (const s of [0, 4, 7, 12, 16]) B.brass(B.far, n(s), at, .85 * h, s > 7 ? .1 : .085, 2300); B.tom(B.far, 46, at, .8 * h, 1); B.tom(B.far, 70, at + .02, .35, .4); B.tick(B.far, at, .13 * h, 5600, 1.2, .4, 'highpass'); B.tone(B.room, n(-12), at, .9, .16, 'triangle');
+    [12, 16, 19, 24, 28, 31, 36].forEach((s, i) => B.bell(B.room, n(s), at + .1 + i * .07, 0, .075, 1.4)); if (big) { for (const s of [5, 9, 12, 17]) B.brass(B.far, n(s), at + 1.05, .3, .08, 2300); for (const s of [0, 4, 7, 12, 16, 19]) B.brass(B.far, n(s), at + 1.4, 1.2, .08, 2600); B.tom(B.far, 42, at + 1.4, .95, 1.6); B.tick(B.far, at + 1.4, .16, 5200, 1.6, .4, 'highpass'); [24, 28, 31, 36, 40].forEach((s, i) => B.bell(B.far, n(s), at + 1.45 + i * .08, 0, .09, 2.2)); }
+  }),
+  // the sun is being dragged, and a shadow has just reached something
+  graze: fx((B, t, i) => { B.pluck(B.near, keyHz(Math.min(9, i), 60), t, 0, .13, .25, .4); }),
   lose: fx((B, t) => { MUS.dip(.1, 4); [7, 5, 4, 2, 1, 0].forEach((d, i) => B.hum(B.far, keyHz(d, 46), t + i * .24, i === 5 ? 1.3 : .2, .16)); B.toll(B.far, keyHz(0, 34), t + 1.2, 0, .3); }),
   start: fx((B, t) => { B.tom(B.far, 70, t, .5, .5); B.tom(B.far, 54, t + .18, .65, .8); B.air(B.far, t, .4, .25, 300, 1500, 1, .8); }),
   elder: fx((B, t) => { MUS.dip(.25, 2.4); B.tom(B.far, 38, t, .95, 1.8); B.rumble(B.far, t, 2, 1); for (const d of [0, 1, 4]) B.brass(B.far, keyHz(d, 34), t + .05, 1.3, .13, 1100); }),

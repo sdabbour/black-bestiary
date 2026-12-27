@@ -94,6 +94,8 @@ DRAWP.gush = (g, p, t) => {
 };
 DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s * 2, s * 2); };
 
+// Lunges were over before they could be followed, and small idle movements looked like twitches. The table itself is slowed, so that guarding and landing keep time with it.
+for (const k of new Set(Object.values(BITE))) MOVE[k][0] = Math.round(MOVE[k][0] * 1.22); for (const k of ['hop', 'twitch', 'ruffle', 'jab']) MOVE[k][0] = Math.round(MOVE[k][0] * 1.3);
 // ---------- the acts themselves, restaged ----------
 {
   const L = LIVE, was = { mount: L.mount, hurt: L.hurt, die: L.die, entrance: L.entrance, breath: L.breath, cast: L.cast, kneel: L.kneel };
@@ -112,16 +114,16 @@ DRAWP.rays = (g, p, t, s) => { g.rotate(p.rot); g.drawImage(rays(p.c), -s, -s, s
   L.cast = function (owners, e, to) { const T = to === 'me' ? null : this.foe(to); if (T) this.lookAt(T, 1 + .05 * e.runes.length, 26); if (e.runes.length > 2 || e.great) for (const u of owners) { const m = this.mate(u); if (m) { this.shine(m, e.runes[0]); setTimeout(() => this.shine(m, null, 0), 620); } } setTimeout(() => this.easy(), S.fast ? 520 : 1000); if (!T) return was.cast.call(this, owners, e, to);
     // thrown at a foe: each beast pours out its rune the way the foes do, and the rune itself rides in front
     const q = S.fast ? .55 : 1, last = Math.max(0, e.runes.length - 1) * 110 * q; e.runes.forEach((r, i) => { const a = owners.map(u => this.mate(u))[i] || this.mates[i % this.mates.length]; if (!a) return;
-      setTimeout(() => { if (!this.on) return; VOX.say(a.id, 'call', this.ear(a), .5); if (!a.run || a.run.name !== 'breathe') this.play(a, 'breathe', { to: T, slow: .85 }); }, i * 110 * q);
-      setTimeout(() => { if (!this.on || !a.home || !T.home) return; SND.fly(); const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(T); FX.fly(p[0], p[1], t.x, t.y, r, .36 * q, a.home.s); if (r === 'storm') for (let j = 0; j < 3; j++) FX.add({ k: 'bolt', x: 0, y: 0, pts: zig(p[0], p[1], t.x + rnd2(-.3, .3) * t.r, t.y + rnd2(-.3, .3) * t.r), c: RUNES.storm.c, w: j ? .6 : 1.2, life: .3, delay: j * .09 }); this.breath(a, T, r, 260 * q, true); }, (i * 110 + 330) * q); });
-    return new Promise(ok => setTimeout(ok, last + 680 * q)); };
+      setTimeout(() => { if (!this.on) return; VOX.say(a.id, 'call', this.ear(a), .5); if (!a.run || a.run.name !== 'breathe') this.play(a, 'breathe', { to: T }); }, i * 110 * q);
+      setTimeout(() => { if (!this.on || !a.home || !T.home) return; SND.fly(); const p = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = this.spot(T); FX.fly(p[0], p[1], t.x, t.y, r, .36 * q, a.home.s); if (r === 'storm') for (let j = 0; j < 3; j++) FX.add({ k: 'bolt', x: 0, y: 0, pts: zig(p[0], p[1], t.x + rnd2(-.3, .3) * t.r, t.y + rnd2(-.3, .3) * t.r), c: RUNES.storm.c, w: j ? .6 : 1.2, life: .3, delay: j * .09 }); this.breath(a, T, r, 260 * q, true); }, (i * 110 + 390) * q); });
+    return new Promise(ok => setTimeout(ok, last + 740 * q)); };
   L.sig = async function (uid, rune, to, hits) {
     const a = this.mate(uid); if (!a) return wait(200); const T = to === 'me' ? null : this.foe(to), c = RUNES[rune].c, q = S.fast ? .5 : 1, nap = ms => wait(ms * q);
     // the room goes dark and closes in on one beast
     this.lookAt(a, 1.6, 80); this.duskTo = .62; this.shine(a, rune, 1.3); const s0 = this.spot(a); FX.add({ k: 'rays', x: s0.x, y: s0.y, s: s0.r, s2: s0.r * 5, c, life: 1 * q, vr: .8 }); FX.add({ k: 'sigil', x: s0.x, y: s0.y, s: s0.r * 2.6, runes: [rune], c, life: .95 * q, vr: 1.6 }); VOX.say(a.id, 'roar', this.ear(a), .85); this.play(a, 'roar', { slow: .8 }); await nap(240); this.bellow(a, 4, c); this.jolt(.45); { const s = this.spot(a); FX.spray(26, { k: 'glow', c: [c, '#ffffff'], life: .8, g: -160, d: .8 }, { x: s.x, y: s.base, jx: s.r * 1.2, v0: 20, v1: 160, a0: -2.3, a1: -.8, s0: 3, s1: 10 }); } await nap(400);
     if (T && hits) { await this.strikeOut(a, T, rune); HITS[rune](FX, this.spot(T), 1.5, c); this.hold(110); this.jolt(1.2); const s = this.spot(T); FX.ring(s.x, s.y, s.r * .3, s.r * 2.4, c, { life: .6, w: 7 }); this.duskTo = 0; setTimeout(() => this.shine(a, null, 0), 300 * q); }
     else if (T) { this.play(a, 'breathe', { to: T }); await nap(410); this.breath(a, T, rune, 460); await nap(360); HITS[rune](FX, this.spot(T), 1.15, c); this.jolt(.7); this.duskTo = 0; this.shine(a, null, 0); }
-    else { this.easy(50); for (const m of this.mates) { this.shine(m, rune); this.play(m, 'swell'); } await nap(320); this.mates.forEach((x, i) => setTimeout(() => this.on && HITS[rune](FX, this.spot(x), .75, c), i * 90 * q)); await nap(340); this.duskTo = 0; for (const m of this.mates) this.shine(m, null, 0); }
+    else { this.easy(50); for (const m of this.mates) { this.shine(m, rune); this.play(m, 'swell'); } await nap(320);  await nap(340); this.duskTo = 0; for (const m of this.mates) this.shine(m, null, 0); }
   };
   L.hurt = function (to, n, src) {
     const a = this.who(to); if (!a) return; const f = to === 'me' ? null : P.run.battle && P.run.battle.foes[a.i], part = n / (f ? f.max : maxHp(P)), hard = n && (part > .16 || n > 30); if (n) { this.jolt(Math.min(1.1, .25 + part * 2.6)); if (hard) this.hold(70); }

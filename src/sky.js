@@ -35,7 +35,7 @@ const SKY = {
   // ---- how it ends ----
   async finish(won) {
     const me = this.tok, s = this.s; this.state = won ? 'won' : 'lost'; this.held = false; this.tell(''); $('#skyFoot').innerHTML = ''; skyDone(P, won); save();
-    if (won) { SND.great(); await this.ease(650, t => { this.glow = t; }, me); await this.ease(700, t => { this.show = t; }, me); await this.ease(620, t => { this.fall = t; }, me); if (this.tok !== me) return; SND.bind(); VOX.say(s.id, 'bow'); this.spray(this.W / 2, this.land, this.col, 34, 2); }
+    if (won) { SND.great(); await this.ease(650, t => { this.glow = t; }, me); await this.ease(700, t => { this.show = t; }, me); await this.ease(620, t => { this.fall = t; }, me); if (this.tok !== me) return; SND.bind(); CHEER.play({ col: this.col, y: Math.max(.2, (this.land - this.big * .3) / this.H), ms: 1500 }); VOX.say(s.id, 'bow'); this.spray(this.W / 2, this.land, this.col, 34, 2); }
     else { SND.nap(); await this.ease(900, t => { this.dawn = t; }, me); await this.ease(1100, t => { this.gone = t; }, me); }
     if (this.tok === me) skyFoot(true);
   },
