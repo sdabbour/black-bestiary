@@ -1,4 +1,4 @@
-// Sounds made ahead of time in the workshop (sound/, remade with node sound/make.mjs): richer than anything a phone could build while you play.
+// Sounds made ahead of time in the workshop (sound/src/, remade with node sound/src/make.mjs): richer than anything a phone could build while you play.
 // SOUNDS (made by build.mjs) says where each take is. They are fetched once sound first wakes, and until a sound has arrived
 // the one built while you play (sound.js, ambience.js) stands in for it, so the game never waits for them.
 const SAMP = {
@@ -29,7 +29,7 @@ const SAMP = {
   // the layer under a beast's voice that says what it is made of
   FAMILY: { forge: 'fire', deep: 'water', wild: 'wood', grave: 'spirit', sky: 'air', veil: 'veil' },
   MOOD: { roar: 'roar', strike: 'strike', hurt: 'hurt', die: 'die', call: 'call', bow: 'call' },
-  // the beasts' own voices, recorded from real animals (sound/voices.mjs): which voice each body speaks with, and how high.
+  // the beasts' own voices, recorded from real animals (sound/src/voices.mjs): which voice each body speaks with, and how high.
   // The storied ones borrow: dragons an alligator under a grizzly, lions a slowed cat's growl, selkies a loon, the deep things a loon at half speed.
   // Bodies not here (moths, beetles, wisps, golems, crabs and the like have no throat to record) keep the voice built while you play.
   VOICE: {

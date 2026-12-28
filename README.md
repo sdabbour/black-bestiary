@@ -91,10 +91,10 @@ DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is op
 | Folder | What it holds |
 |---|---|
 | `src/` | The game |
-| `art/` | Finished pictures of beasts and places |
-| `audio/` | Finished sounds |
-| `atelier/` | The C++ tools that draw the pictures (`atelier/pack.sh`) |
-| `sound/` | The recipes for the sounds (`node sound/make.mjs`) |
+| `art/res/` | Finished pictures of beasts and places, which the game uses |
+| `art/src/` | The C++ tools that draw them (`art/src/pack.sh`) |
+| `sound/res/` | Finished sounds, which the game uses |
+| `sound/src/` | The scripts that make them (`node sound/src/make.mjs`) |
 | `test/` | Checks and preview pages |
 | `sketches/` | Pictures of how the game has looked, and early experiments |
 | `phone/` | The built page. Only its icons are in git |

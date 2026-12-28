@@ -1,5 +1,5 @@
-// Fetches the field recordings the beasts' voices are cut from into sound/raw/ (kept out of git): node sound/fetch.mjs
-// Where each comes from, and on what terms, is in sound/SOURCES.md. Files already there are skipped.
+// Fetches the field recordings the beasts' voices are cut from into sound/src/raw/ (kept out of git): node sound/src/fetch.mjs
+// Where each comes from, and on what terms, is in sound/src/SOURCES.md. Files already there are skipped.
 import fs from 'fs'; import path from 'path';
 const RAW = new URL('raw/', import.meta.url).pathname, UA = { 'User-Agent': 'RunewildSoundFetch/0.1 (game sound workshop)' };
 const NPS = ['bearcubs', 'bighorn-ram', 'canada-geese', 'chickens', 'coyote-chase', 'elk', 'pigfrog', 'spotted-owl'];

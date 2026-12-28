@@ -1,4 +1,4 @@
-// Finds the calls inside a long field recording: node sound/scan.mjs [file or folder ...] [--look DIR]
+// Finds the calls inside a long field recording: node sound/src/scan.mjs [file or folder ...] [--look DIR]
 // Prints each loud stretch (start, length, how far it stands above the background, brightness, pitch), so the clean ones can be picked by number.
 // --look DIR draws each file's spectrum with its calls numbered underneath.
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';

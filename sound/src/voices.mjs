@@ -1,4 +1,4 @@
-// The beasts' voices, cut from real animals recorded in the wild (sound/SOURCES.md says where each came from: all public domain or CC0).
+// The beasts' voices, cut from real animals recorded in the wild (sound/src/SOURCES.md says where each came from: all public domain or CC0).
 // Every beast body is matched to one of these voices in src/samples.js (VOICE), at its own pitch. The storied ones borrow from the real:
 // a dragon is an alligator's bellow slowed down under a grizzly's roar, a lion is a house cat's growl slowed until it is huge, and so on.
 // Each voice has five moods: roar (meeting you), call, strike (attacking), hurt and die. Idle and bow reuse the call, softer.

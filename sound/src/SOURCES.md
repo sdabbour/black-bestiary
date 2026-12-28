@@ -1,8 +1,8 @@
 # Where the beasts' voices come from
 
-The beasts' voices (`audio/v-*.m4a`, made by `sound/voices.mjs`) are cut from real animals recorded in the wild. Every recording is public domain or CC0, so none of them needs credit in the game; they are listed here anyway. `node sound/fetch.mjs` downloads them all into `sound/raw/`, which is not kept in git. After that, `node sound/make.mjs voice` remakes the voices.
+The beasts' voices (`sound/res/v-*.m4a`, made by `sound/src/voices.mjs`) are cut from real animals recorded in the wild. Every recording is public domain or CC0, so none of them needs credit in the game; they are listed here anyway. `node sound/src/fetch.mjs` downloads them all into `sound/src/raw/`, which is not kept in git. After that, `node sound/src/make.mjs voice` remakes the voices.
 
-Each recording is cleaned of background noise (`sound/clean.mjs`), trimmed to the call, and for the storied beasts slowed, sped up or layered. The rest of the game's sounds are made from nothing, in the other recipe files.
+Each recording is cleaned of background noise (`sound/src/clean.mjs`), trimmed to the call, and for the storied beasts slowed, sped up or layered. The rest of the game's sounds are made from nothing, in the other recipe files.
 
 ## Public domain
 

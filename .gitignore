@@ -1,10 +1,10 @@
 .DS_Store
 
-# made by `node build.mjs` from src/ and art/ (the icons in phone/ are originals, so they are kept)
+# made by `node build.mjs` from src/, art/res/ and sound/res/ (the icons in phone/ are originals, so they are kept)
 /Runewild.html
 /phone/*
 !/phone/icon-*.png
 
-# made by atelier/pack.sh: compiled tools and full-size renders; the finished pictures are in art/
-/atelier/out/
-sound/raw/
+# made by art/src/pack.sh: compiled tools and full-size renders; the finished pictures are in art/res/
+/art/src/out/
+sound/src/raw/

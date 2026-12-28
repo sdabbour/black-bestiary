@@ -1,4 +1,4 @@
-// Draws many short cuts side by side as numbered spectrums, to choose calls by eye: node sound/sheet.mjs cuts.json out.png
+// Draws many short cuts side by side as numbered spectrums, to choose calls by eye: node sound/src/sheet.mjs cuts.json out.png
 // cuts.json: [[file, start, length], ...]. Each tile runs 40 Hz to 16 kHz upwards on a log scale; the number in its corner is its place in the list.
 import fs from 'fs'; import zlib from 'zlib'; import { load, SR } from './scan.mjs';
 const W = 260, H = 150, COLS = 5, N = 1024;

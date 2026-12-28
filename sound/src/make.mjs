@@ -1,5 +1,5 @@
-// Makes every sound in the workshop and keeps the finished ones in audio/: node sound/make.mjs [family or name-prefix ...] [--look DIR]
-// e.g. node sound/make.mjs water   or   node sound/make.mjs frost-hit
+// Makes every sound in the workshop and keeps the finished ones in sound/res/: node sound/src/make.mjs [family or name-prefix ...] [--look DIR]
+// e.g. node sound/src/make.mjs water   or   node sound/src/make.mjs frost-hit
 // Each recipe is [how many takes, (random, take number) => samples]. Takes differ a little, so a sound heard twice in a row is never quite the same.
 // Every take is brought to the same felt loudness; how loud each one plays in the game is set in src/samples.js.
 // --look DIR also draws each take's spectrum there, to check by eye.
@@ -9,7 +9,7 @@ import { FIRE } from './fire.mjs'; import { WATER } from './water.mjs'; import {
 // each family, and the bitrate it is kept at (Fire was approved at 80k and is kept so; the rest are smaller)
 const FAMILIES = { fire: [FIRE, 80], water: [WATER, 64], wood: [WOOD, 64], spirit: [SPIRIT, 64], air: [AIR, 64], veil: [VEIL, 64], voice: [VOICE, 64] };
 const args = process.argv.slice(2), li = args.indexOf('--look'), look = li >= 0 ? args.splice(li, 2)[1] : null, only = args;
-const out = new URL('../audio/', import.meta.url).pathname, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'runewild-sound-'));
+const out = new URL('../res/', import.meta.url).pathname, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'runewild-sound-'));
 fs.mkdirSync(out, { recursive: true }); if (look) fs.mkdirSync(look, { recursive: true });
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 let made = 0, bytes = 0;
@@ -24,6 +24,6 @@ for (const [fam, [ALL, kbps]] of Object.entries(FAMILIES)) for (const [name, [ta
   }
 }
 fs.rmSync(tmp, { recursive: true });
-// the list the listening page (test/listen.html) reads, since it plays them straight from audio/
+// the list the listening page (test/listen.html) reads, since it plays them straight from sound/res/
 fs.writeFileSync(path.join(out, 'list.json'), JSON.stringify(fs.readdirSync(out).filter(f => f.endsWith('.m4a')).sort()));
  console.log(made, 'sounds,', (bytes / 1024).toFixed(0), 'KB');
