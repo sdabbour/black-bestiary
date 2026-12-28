@@ -180,6 +180,7 @@ const LIVE = {
   async foeAct(e) {
     const a = this.foe(e.to); if (!a) return; const ms = this.mates; this.victim = any(ms.slice(0, 3)) || null; const v = this.victim, mv = e.mv, how = HOW[mv]; this.jabs = 0; this.cur = a;
     if (mv === 'THUNDER') { VOX.say(a.id, 'roar', this.ear(a)); this.play(a, 'roar'); await wait(330); const t = this.spot(v); HITS.storm(FX, t, 1.5, RUNES.storm.c); return; } if (mv === 'bite' && TEACH.shows()) { const r = TEACH.shows(); this.shine && this.shine(a, r); VOX.say(a.id, 'strike', this.ear(a)); this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, r, 420); await wait(300); HITS[r](FX, this.spot(v), 1.3, RUNES[r].c); SND.burst(r, this.ear(v)); setTimeout(() => this.shine && this.shine(a, null, 0), 500); return; } if (mv === 'bite') return this.strikeOut(a, v);
+    if (mv === 'REEL') { this.play(a, 'hurt', { amp: .6 }); await wait(520); return; }
     const c = RUNES[mv].c; if (how) VOX.say(a.id, how === 'breathe' ? 'strike' : 'call', this.ear(a), .8); if (how === 'breathe') { this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, mv); await wait(300); if (e.atk) { HITS[mv](FX, this.spot(v), .8, c); SND.burst(mv, this.ear(v)); } return; }
     if (how) { this.play(a, how); if (how === 'fade' && e.atk) { await wait(420); await this.strikeOut(a, v, mv); HITS.shadow(FX, this.spot(v), .7, c); return; } await wait(480); return; } await this.strikeOut(a, v, mv); HITS[mv](FX, this.spot(v), .75, c); SND.burst(mv, this.ear(v), .6); 
   },

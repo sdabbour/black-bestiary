@@ -2,7 +2,7 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'things', 'engine', 'brush', 'rigs', 'gallery', 'air', 'life', 'live', 'drama', 'daylight', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'fight', 'lesson', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+const js = ['spells', 'beasts', 'things', 'clash', 'engine', 'brush', 'rigs', 'gallery', 'air', 'life', 'live', 'drama', 'daylight', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'lesson', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
 // the pictures: beasts (b large, s small), places (p) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.
 import crypto from 'crypto';
