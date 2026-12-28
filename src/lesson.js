@@ -1,4 +1,4 @@
-// The first fight teaches the game by doing it, one thing at a time: throw a rune, join two, guard, hit the weak spot, use a big move.
+// The first fight teaches the game by doing it, one thing at a time: throw a rune, join two, guard, hit the weak spot, use a big move, set a burn off.
 // It is a real fight in a real run. Only the runes you hold are chosen, and the beast cannot fall before you have tried everything.
 const LESSON_FOE = 'mosskin';
 const LESSON = [null,
@@ -6,7 +6,8 @@ const LESSON = [null,
   ['Now join two. Draw a line through both, then drag up.', 'That was one rune. Draw through two of them before you drag up.'],
   ['Here it comes! Tap when the white ring meets the shield.', ''],
   ['', ''],
-  ['', '']];
+  ['', ''],
+  ['It is burning. Throw the Gale rune: Sky fans a burn.', 'Try the Gale rune, the one with the flame on it.']];
 const TEACH = {
   cast: null, moved: null, again: false,
   on() { const b = P && P.run && P.run.phase === 'battle' && P.run.battle; return b && b.lesson ? b : null; },
@@ -18,19 +19,21 @@ const TEACH = {
     const id = own ? LESSON_FOE : pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && !mine.has(i))); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 74; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; this.go(1);
   },
   tutor() { const b = P.run.battle, w = weakOf(b.foes[0].id); return P.run.team.find(t => typeOf(t.id) === w); },
+  // can somebody here fan a burn? Your first beast can
+  fans() { return P.run.team.some(t => beast(t.id).runes.some(r => RUNES[r].f === 'sky')); },
   // which three runes you hold for each step
   deal(n) {
     const b = P.run.battle, f = b.foes[0], all = [...b.hand, ...b.pile, ...b.discard].sort((x, y) => x.u - y.u), hot = h => strikesWeak(f.id, [h.r]), hits = h => /[dGHSma]/.test(RUNES[h.r].e.replace(/\d|\s/g, '')) ? 1 : 0, out = [], take = t => { const h = all.filter(x => !out.includes(x) && !out.some(o => o.r === x.r)).sort((a, c) => t(c) - t(a))[0]; h && out.push(h); };
-    if (n < 4) { const cold = h => (hot(h) ? -4 : 0) + hits(h); take(cold); take(cold); if (n === 1) take(cold); } else { take(h => (hot(h) ? 4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0)); }
+    if (n === 6) { const sky = h => RUNES[h.r].f === 'sky' ? 9 : 0; take(sky); take(h => -sky(h)); take(h => -sky(h)); } else if (n < 4) { const cold = h => (hot(h) ? -4 : 0) + hits(h); take(cold); take(cold); if (n === 1) take(cold); } else { take(h => (hot(h) ? 4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0) + hits(h)); take(h => (hot(h) ? -4 : 0)); }
     b.hand = out; b.pile = all.filter(h => !out.includes(h)); b.discard = [];
   },
   go(n) {
-    const b = P.run.battle; b.lesson = n; this.again = false; if (n && n !== 3) { this.deal(n); b.spells = n === 1 ? 2 : n === 2 ? 1 : 2; } if (n === 5) { const t = this.tutor(); b.charge[t.uid] = sigOf(beast(t.id)).need; } if (!n) { P.tips.lesson = 1; b.redraws = 1; } save();
+    const b = P.run.battle; b.lesson = n; this.again = false; if (n && n !== 3) { this.deal(n); b.spells = n === 2 ? 2 : USES; } if (n === 6) { const f = b.foes[0]; f.burn = Math.max(f.burn, Math.ceil(f.hp / SETOFF.firestorm.x)); } // enough that this ends the fight if (n === 5) { const t = this.tutor(); b.charge[t.uid] = sigOf(beast(t.id)).need; } if (!n) { P.tips.lesson = 1; b.redraws = 1; } save();
   },
   // called when a turn of play has settled
   next() {
     const b = this.on(), by = this.cast; this.cast = null; if (!b || b.over) { if (b) P.tips.lesson = 1; return; } const n = b.lesson;
-    if (n === 1 && by) this.go(2); else if (n === 2 && by) by.length > 1 ? this.go(3) : this.retry(2); else if (n === 3 && b.turn > 1) this.go(4); else if (n === 4 && by) by.some(r => strikesWeak(b.foes[0].id, [r])) ? this.go(5) : this.retry(4); else if (n === 5) b.charge[this.tutor().uid] >= sigOf(beast(this.tutor().id)).need ? by && this.retry(5) : this.go(0);
+    if (n === 1 && by) this.go(2); else if (n === 2 && by) by.length > 1 ? this.go(3) : this.retry(2); else if (n === 3 && b.turn > 1) this.go(4); else if (n === 4 && by) by.some(r => strikesWeak(b.foes[0].id, [r])) ? this.go(5) : this.retry(4); else if (n === 5) b.charge[this.tutor().uid] >= sigOf(beast(this.tutor().id)).need ? by && this.retry(5) : this.go(b.foes[0].dead || !this.fans() ? 0 : 6); else if (n === 6 && by) by.some(r => RUNES[r].f === 'sky') ? this.go(0) : this.retry(6);
   },
   retry(n) { this.go(n); this.again = true; },
   words() {

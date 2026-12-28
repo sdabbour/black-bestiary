@@ -2,7 +2,7 @@
 const MOD_TEXT = {
   hp: '+# maximum health', power: 'Spells are #% stronger', ward0: 'Start each fight with # armor', block0: 'Start each fight with a shield of #', might0: 'Start each fight with # strength',
   thorns0: 'Start each fight with # thorns', regen0: 'Start each fight with # healing', shroud0: 'Start each fight hidden: the first hit does half', charge0: 'Your beasts gain # charge as each fight begins',
-  draw1: 'Draw # more runes on the first turn', hand: 'Hold # more rune', redraw: '# more swap each turn', spells: '# more cast each turn', healAfter: 'Heal # after each fight',
+  draw1: 'Draw # more runes on the first turn', hand: 'Hold # more rune', redraw: '# more swap each turn', spells: 'Use # more rune each turn', healAfter: 'Heal # after each fight',
   killHeal: 'Heal # whenever you beat a beast', newDraw: 'Draw # when you find a new spell', newPow: 'New spells are #% stronger the first time', sigBlock: 'Gain a shield of # when you use a big move',
   redrawBlock: 'Gain a shield of # when you swap runes', burnX: 'Whenever you burn, add # more', poisonX: 'Whenever you poison, add # more', chillX: 'Whenever you chill, add # more',
   litX: 'Each hit on a weak spot lights # more star', drowseX: 'Whenever you make something sleepy, add # more', bleedX: 'Whenever you cause bleeding, add # more', blockX: 'Shields from spells are #% stronger', lowPow: 'Spells are #% stronger under half health',

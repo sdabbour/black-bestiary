@@ -68,6 +68,24 @@ The pages published before 27 December 2026, including the first storybook art, 
 - Never rename this repository. The page's address would change, and home-screen copies would stop updating.
 - This repository is public, history included. Keep private things out of it.
 
+## How a fight works
+
+The rules are in `src/engine.js`, and what makes one turn different from the next is in `src/clash.js`:
+
+- **Three runes a turn.** Use them together or one at a time. The rest stay in your hand.
+- **Setting things off.** Burn, chill, poison and sleepiness stay on a beast until a later spell with the right type of rune sets them off (`SETOFF`).
+- **Habits.** Each shape of beast behaves in its own way (`HABITS`). Some gather for a huge blow, which a hit on the weak spot, or setting something off, will stop.
+- **Gifts.** Beating an Elder clears its land and offers a gift that changes a rule for the rest of the journey (`GIFTS`). Each Elder keeps its own.
+- **Challenges.** The first two add a new rule each (`TWISTS`), and all of them make beasts tougher.
+
+After changing any numbers, check that good choices still matter. A careful player should win far more often than one throwing random runes:
+
+```bash
+node test/sim.mjs 100 4             # a careful player
+BOT=mash node test/sim.mjs 100 4    # random runes
+DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is open
+```
+
 ## What is where
 
 | Folder | What it holds |
