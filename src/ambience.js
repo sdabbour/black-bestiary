@@ -172,7 +172,7 @@ const VOX = {
   },
   // each beast keeps its own pitch, near the others of its body; the grander ones are lower, and Elders far lower and fill the room
   pitch(id) { const b = beast(id), h = (hashStr(id + 'voice') >>> 0) % 1000 / 1000; return b.elder ? .5 : lerp(.9, 1.1, h) * ({ uncommon: .94, rare: .86 }[b.rarity] || 1); },
-  say(id, mood, pan = 0, v = 1) { const B = AU.wake(); if (!B || !S.fx) return; const t = B.c.currentTime + .005, k = id + mood; if (this.last[k] > t - .18) return; this.last[k] = t; const e = beast(id).elder; this.cry(B, B.side(pan, e ? .7 : .22), t, beast(id).body, mood, this.pitch(id), .34 * v * (e ? 1.25 : 1)); SAMP.under(B, B.side(pan, e ? .7 : .22), id, mood, t, v); if (e && mood === 'roar') { B.rumble(B.side(pan, .7), t, 2.4, .7); B.tone(B.side(pan, .7), 58, t, 1.8, .5, 'sine', 34, .1); } }
+  say(id, mood, pan = 0, v = 1) { const B = AU.wake(); if (!B || !S.fx) return; const t = B.c.currentTime + .005, k = id + mood; if (this.last[k] > t - .18) return; this.last[k] = t; const e = beast(id).elder; const own = SAMP.voice(id, mood); if (own) SAMP.play(B, B.side(pan, e ? .7 : .22), own[0], t, v * own[2] * (e ? 1.25 : 1), own[1]); else this.cry(B, B.side(pan, e ? .7 : .22), t, beast(id).body, mood, this.pitch(id), .34 * v * (e ? 1.25 : 1)); SAMP.under(B, B.side(pan, e ? .7 : .22), id, mood, t, v); if (e && mood === 'roar') { B.rumble(B.side(pan, .7), t, 2.4, .7); B.tone(B.side(pan, .7), 58, t, 1.8, .5, 'sine', 34, .1); } }
 };
 
 // ---------- claws, hooves, feet ----------
