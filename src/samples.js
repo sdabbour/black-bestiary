@@ -5,8 +5,9 @@ const SAMP = {
   takes: {}, last: {}, asked: false,
   // how loud each kind plays: every take was made at the same felt loudness, so this is the whole mix
   // (set by measuring each against the sound it replaces, offline: hits a little above the old ones, flights under the music, a beast's layer under its voice)
-  LEVEL: { swell: .32, fly: .15, hit: .45, heavy: .45, breath: .6, burn: .4, roar: .5, strike: .25, hurt: .15, die: .2, call: .2, land: .3 },
-  TRIM: { 'ash-hit': .8, 'ash-heavy': .8, 'glass-hit': 1.15 },
+  LEVEL: { swell: .32, fly: .15, hit: .45, heavy: .45, breath: .6, burn: .4, poison: .4, roar: .5, strike: .25, hurt: .15, die: .2, call: .2, land: .3 },
+  // and the few that measured away from the approved Fire sounds, brought back to them
+  TRIM: { 'ash-hit': .8, 'ash-heavy': .8, 'glass-hit': 1.15, 'shadow-hit': .55, 'shadow-heavy': .65, 'salt-hit': 1.35, 'mirror-hit': 1.25, 'thorn-hit': 1.2, 'bone-hit': 1.25 },
   load(B) {
     if (this.asked || typeof SOUNDS === 'undefined') return; this.asked = true;
     const names = Object.keys(SOUNDS), bytes = n => PACKED ? Promise.resolve(Uint8Array.from(atob(SOUNDS[n]), c => c.charCodeAt(0)).buffer) : fetch((typeof SOUND_AT === 'string' ? SOUND_AT : 'art/') + SOUNDS[n]).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); });
@@ -26,7 +27,7 @@ const SAMP = {
     if (n >= 14 && this.has(rs[0] + '-heavy')) this.play(B, to, rs[0] + '-heavy', t, v * Math.min(1, (n - 10) / 25)); return true;
   },
   // the layer under a beast's voice that says what it is made of
-  FAMILY: { forge: 'fire' },
+  FAMILY: { forge: 'fire', deep: 'water', wild: 'wood', grave: 'spirit', sky: 'air', veil: 'veil' },
   MOOD: { roar: 'roar', strike: 'strike', hurt: 'hurt', die: 'die', call: 'call', bow: 'call' },
   under(B, to, id, mood, t, v = 1) { const f = this.FAMILY[beast(id).region], m = this.MOOD[mood]; if (f && m) this.play(B, to, f + '-' + m, t, v * (mood === 'bow' ? .5 : 1) * (beast(id).elder ? 1.3 : 1), beast(id).elder ? .8 : 1); },
 };
