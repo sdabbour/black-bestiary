@@ -160,9 +160,9 @@ function up(e) { if (!drag) return; const d = drag, [X, Y] = spot(e); drag = nul
 function key(e) { if (state !== 'aim' || drag || (e.target.closest && e.target.closest('button'))) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { sunShown = clampTo(sunShown + (e.key === 'ArrowLeft' ? -.04 : .04), Math.max(-1, sun - PULL), Math.min(1, sun + PULL)); look(); e.preventDefault(); } else if (e.key === 'Enter' || e.key === ' ') { tell(''); turn(); e.preventDefault(); } }
 const spot = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 // ---- coming and going ----
-function fit() { if (!cv || !cv.isConnected) return; W = cv.clientWidth; H = cv.clientHeight; K = Math.min(2, devicePixelRatio || 1); cv.width = W * K; cv.height = H * K; const f = $('#shFoot'); foot = f ? parseFloat(getComputedStyle(f).paddingBottom) || 12 : 12; paintBack(); }
+function fit() { if (!cv || !cv.isConnected) return; W = cv.clientWidth; H = cv.clientHeight; K = PACE.sharp(); cv.width = W * K; cv.height = H * K; const f = $('#shFoot'); foot = f ? parseFloat(getComputedStyle(f).paddingBottom) || 12 : 12; paintBack(); }
 function frame(t, tok) {
-  if (tok !== me || !cv.isConnected) return; let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (stop > 0) { stop -= dt; dt = 0; } /* a blow is held for a moment */ T += dt; for (const w of [...tweens]) w.step(dt); shake *= Math.pow(.002, dt); hpShown += (hp - hpShown) * Math.min(1, dt * 9);
+  if (tok !== me || !cv.isConnected) return; if (!PACE.due(t, last, PACE.hand(t))) { requestAnimationFrame(q => frame(q, tok)); return; } let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (stop > 0) { stop -= dt; dt = 0; } /* a blow is held for a moment */ T += dt; for (const w of [...tweens]) w.step(dt); shake *= Math.pow(.002, dt); hpShown += (hp - hpShown) * Math.min(1, dt * 9);
   for (const c of list) { c.shown += (c.hp - c.shown) * Math.min(1, dt * 9); c.flash = Math.max(0, (c.flash || 0) - dt * 4); } for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; } bits = bits.filter(b => b.t > 0); for (const p of pops) { p.t -= dt * speed(); p.y += p.vy * dt; } pops = pops.filter(p => p.t > 0);
   paintAll(); requestAnimationFrame(q => frame(q, tok));
 }

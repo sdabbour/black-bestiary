@@ -22,9 +22,9 @@ const GLEAM = { forge: ['#ffd98a', 1], deep: ['#cfeaff', 0], wild: ['#fff6b8', 1
 const BEAMS = {}, beams = c => BEAMS[c] || (BEAMS[c] = (() => { const v = mkCanvas(512, 512), g = v.getContext('2d'); g.translate(256, 256); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + rnd2(-.18, .18), w = rnd2(.05, .15), l = rnd2(190, 254); for (let j = 1; j < 5; j++) { const q = g.createRadialGradient(0, 0, 70, 0, 0, l); q.addColorStop(0, rgb(hex(c), .085)); q.addColorStop(1, rgb(hex(c), 0)); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, l, a - w * j / 4, a + w * j / 4); g.fill(); } } g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 84, 0, TAU); g.fill(); return v; })());
 const AIR = {
   list: [],
-  mount(el, region, fit = 'center', dim = 1) { if (!el) return; const f = sceneFit(el, 0, fit); if (!alive3()) return; const cv = document.createElement('canvas'); cv.className = 'air'; el.classList.add('hasAir'); el.prepend(cv); this.list.push({ cv, g: cv.getContext('2d'), el, region, W: WEATHER[region], c: REGIONS[region].c, fit, f, w: 0, h: 0, dim, ps: [], t: Math.random() * 40, next: rnd2(3, 8), bolt: null, k: 0 }); wake(); },
+  mount(el, region, fit = 'center', dim = 1) { if (!el) return; const f = sceneFit(el, 0, fit); if (!alive3()) return; const cv = document.createElement('canvas'); cv.className = 'air'; el.classList.add('hasAir'); el.prepend(cv); this.list.push({ cv, g: cv.getContext('2d'), el, region, W: WEATHER[region], c: REGIONS[region].c, fit, f, w: 0, h: 0, dim, ps: [], t: Math.random() * 40, next: rnd2(3, 8), bolt: null, k: 0 }); PACE.stir(); wake(); },
   draw(m, dt) {
-    const { g, cv, W, el } = m, q = Math.min(2, devicePixelRatio || 1); m.t += dt; if (m.k++ % 40 === 0) { m.w = el.clientWidth; m.h = el.clientHeight; if (m.w && m.h) m.f = sceneFit(el, 0, m.fit); const a = Math.round(m.w * q), b = Math.round(m.h * q); if (a !== cv.width || b !== cv.height) { cv.width = a; cv.height = b; } } const { w, h, f: F } = m; if (!w || !h) return; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    const { g, cv, W, el } = m, q = m.k % 40 ? m.q : m.q = PACE.sharp(); m.t += dt; if (m.k++ % 40 === 0) { m.w = el.clientWidth; m.h = el.clientHeight; if (m.w && m.h) m.f = sceneFit(el, 0, m.fit); const a = Math.round(m.w * q), b = Math.round(m.h * q); if (a !== cv.width || b !== cv.height) { cv.width = a; cv.height = b; } } const { w, h, f: F } = m; if (!w || !h) return; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
     const L = LIGHT(m.region, !wide(), SCENE_ELDER), sx = F.coreX + F.coreW * L.x, sy = F.coreY + F.coreH * L.y, sr = L.r * F.coreH * (SCENE_ELDER ? 1 : 1.5), R = sr * 3.05;
     if (!SCENE_ELDER) { const [c, on] = GLEAM[m.region], v = .5 + .5 * Math.sin(m.t * .45), H = sr * (1.7 + v * .16); g.globalAlpha = (.12 + v * .16) * m.dim; g.drawImage(spark(c), sx - H, sy - H, H * 2, H * 2); if (on) for (const [v, a] of [[.014, .8], [-.009, .6]]) { g.save(); g.translate(sx, sy); g.rotate(m.t * v); g.globalAlpha = a * m.dim * (.7 + .3 * Math.sin(m.t * .4 + v * 90)); g.drawImage(beams(c), -R, -R, R * 2, R * 2); g.restore(); } }
     else for (const [v, a] of [[.011, .5], [-.017, .42]]) { const spr = rays(m.c); g.save(); g.translate(sx, sy); g.rotate(m.t * v); g.globalAlpha = a * m.dim * (.75 + .25 * Math.sin(m.t * .5 + v * 90)); g.drawImage(spr, -R, -R, R * 2, R * 2); g.restore(); }
@@ -42,8 +42,8 @@ const AIR = {
 function badge(to, k) { if (!P.run || !P.run.battle || !$('#hand')) return; syncAils(); kick($((to === 'me' ? '#myAils' : `#foe${to} .ails`) + ` .s-${k}`), 'popped', 650); }
 const DEEP = {}, deep = c => DEEP[c] || (DEEP[c] = '#' + mix(c, '#140a24', .4).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); // laid under a burst, so that it shows on a bright place
 const FX = {
-  ps: [], cv: null, k: 1,
-  add(p) { if (this.ps.length < 1500) this.ps.push({ vx: 0, vy: 0, g: 0, d: 0, age: 0, life: .7, s: 6, rot: 0, vr: 0, a: 1, delay: 0, ...p }); wake(); },
+  ps: [], cv: null, k: 1, idle: false, // idle: what is added now is only a beast passing the time (see pace.js)
+  add(p) { if (this.ps.length < 1500) this.ps.push({ vx: 0, vy: 0, g: 0, d: 0, age: 0, life: .7, s: 6, rot: 0, vr: 0, a: 1, delay: 0, idle: this.idle, ...p }); wake(); },
   at(to) { if (LIVE.on) { const a = LIVE.who(to); return a && a.home ? LIVE.spot(a) : null; } const e = to === 'me' ? $('#me') : $('#foe' + to + ' .body'); if (!e) return null; const r = e.getBoundingClientRect(); if (to === 'me') return { x: r.left + r.width / 2, y: r.top + r.height * .4, r: Math.min(90, r.height * .5), base: r.bottom, w: r.width }; const b = Math.min(r.width, r.height); return { x: r.left + r.width / 2, y: r.bottom - b * .4, r: b * .36, base: r.bottom - b * .03, w: b }; },
   spray(n, p, q) { for (let i = 0; i < n; i++) { const a = q.a0 === undefined ? Math.random() * TAU : rnd2(q.a0, q.a1), v = rnd2(q.v0, q.v1); this.add({ ...p, x: q.x + rnd2(-1, 1) * (q.jx || 0), y: q.y + rnd2(-1, 1) * (q.jy || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rnd2(q.s0, q.s1), c: Array.isArray(p.c) ? any(p.c) : p.c, life: p.life * rnd2(.6, 1.25), rot: Math.random() * TAU, vr: rnd2(-9, 9), delay: Math.random() * (q.dl || 0) }); } },
   ring(x, y, s, s2, c, o = {}) { this.add({ k: 'ring', x, y, s, s2, c, life: .6, w: 3, q: 1, ...o }); },
@@ -65,7 +65,7 @@ const FX = {
     const T = { x: r.left + r.width / 2, y: y0 + b * .55 }; this.ring(T.x, T.y, b * .1, b * .62, won ? '#ffe9a8' : '#ffffff', { life: .8, w: 5 });
   },
   draw(dt) {
-    const host = $('#fx'); if (!host) { this.ps = []; return; } if (!this.cv || this.cv.parentNode !== host) { this.cv = document.createElement('canvas'); this.cv.className = 'spells'; host.prepend(this.cv); } const cv = this.cv, k = this.k = Math.min(1.5, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); } const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); this.paint(g, k, dt, w, h);
+    const host = $('#fx'); if (!host) { this.ps = []; return; } if (!this.cv || this.cv.parentNode !== host) { this.cv = document.createElement('canvas'); this.cv.className = 'spells'; host.prepend(this.cv); } const cv = this.cv, k = this.k = PACE.sharp(1.5), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); } const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); this.paint(g, k, dt, w, h);
     if (!this.ps.length) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
   },
   paint(g, k, dt, w, h) {
@@ -143,6 +143,7 @@ const HITS = {
 let beat = 0, last = 0, odd = 0;
 const wake = () => { if (!beat) { last = performance.now(); beat = requestAnimationFrame(pulse); } };
 function pulse(now) {
+  const rate = PACE.rate(now); if (!PACE.due(now, last, rate)) { beat = requestAnimationFrame(pulse); return; } PACE.note(now - last, rate);
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; AIR.list = AIR.list.filter(m => m.cv.isConnected); odd += dt; if (odd >= .03) { for (const m of AIR.list) AIR.draw(m, odd); odd = 0; } if (alive3()) LIVE.tick(dt); TALE.draw(dt); if (LIVE.on && LIVE.cv && LIVE.cv.isConnected) LIVE.draw(dt); FX.draw(dt); beat = AIR.list.length || FX.ps.length || TALE.on && !TALE.still ? requestAnimationFrame(pulse) : 0;
 }
 

@@ -12,7 +12,7 @@ const SKY = {
     const tips = P.tips.sky || 0; if (tips < 3) { P.tips.sky = tips + 1; this.hint = z.order.length ? 'One thread through every star, and the runes in order.' : 'Light every star with one thread.'; } this.tell(this.hint);
   },
   size() {
-    const cv = this.cv; if (!cv) return; const W = this.W = cv.clientWidth, H = this.H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; this.d = d; const low = this.low = H < 500, b = this.box || { w: 1, h: .7 }, foot = low ? 58 : 104;
+    const cv = this.cv; if (!cv) return; const W = this.W = cv.clientWidth, H = this.H = cv.clientHeight, d = PACE.sharp(); cv.width = W * d; cv.height = H * d; this.d = d; const low = this.low = H < 500, b = this.box || { w: 1, h: .7 }, foot = low ? 58 : 104;
     const top = low ? 62 : 132, bw = Math.min(W - (low ? 300 : 72), 720), bh = H * (low ? .86 : .69) - top - (low ? 20 : 0), k = this.k = Math.min(bw / b.w, bh / b.h); this.ox = (W - k * b.w) / 2; this.oy = top + (bh - k * b.h) * .5; const under = $('#skyFoot') && parseFloat(getComputedStyle($('#skyFoot')).paddingBottom) || 12; /* the beast lands just above its own name, however far that is lifted */ this.gy = low ? H - 26 : H - foot - 30 - Math.max(0, under - 34); this.land = low ? H - 128 : H - under - (P.run.team.length >= TEAM_MAX ? 272 : 224); this.big = Math.min(W * .44, H * (low ? .4 : .27)) * (this.B && this.B.elder ? 1.35 : 1);
     if (this.z) { let m = 1; this.z.S.forEach((a, i) => this.z.S.forEach((c, j) => { if (j > i) m = Math.min(m, Math.sqrt(dist2(a, c))); })); this.reach = Math.max(17, Math.min(32, m * k * .46)); }
   },
@@ -43,7 +43,7 @@ const SKY = {
   spray(x, y, c, n, k = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (30 + Math.random() * 90) * k; this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: .5 + Math.random() * .5, c }); } },
   // ---- drawing ----
   frame(now, me) {
-    if (this.tok !== me || !this.cv.isConnected) return; const dt = Math.max(0, Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; this.t += dt; const paused = document.hidden || !$('#modal').hidden;
+    if (this.tok !== me || !this.cv.isConnected) return; if (!PACE.due(now, this.last || 0, PACE.hand(now))) { requestAnimationFrame(t => this.frame(t, me)); return; } const dt = Math.max(0, Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; this.t += dt; const paused = document.hidden || !$('#modal').hidden;
     if (this.state === 'rise' && (this.rise += dt / .9) >= 1) { this.rise = 1; this.state = 'play'; }
     if (this.state === 'play' && this.going && !paused && !S.unhurried) { const was = Math.ceil(this.left * this.R.time); this.s.left = this.left = Math.max(0, this.left - dt / this.R.time); const n = Math.ceil(this.left * this.R.time); if (n < was && n <= 10 && n) SND.tock(n); if (!this.left) { this.s.late = 1; this.finish(false); } }
     for (const k in this.bad) if ((this.bad[k] -= dt) <= 0) delete this.bad[k]; for (const b of this.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 60 * dt; } this.bits = this.bits.filter(b => b.t > 0);

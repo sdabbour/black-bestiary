@@ -9,7 +9,7 @@ const CHEER = {
   },
   stop() { if (this.end) this.end(); },
   draw(e, cv, col, big, y, life) {
-    const k = Math.min(1.5, devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), gold = ['#ffe9a8', '#ffcf5a', '#ffffff', col], ps = [], X = W / 2, Y = H * y; cv.width = W * k; cv.height = H * k; let last = performance.now(), t = 0;
+    const k = PACE.sharp(1.5), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), gold = ['#ffe9a8', '#ffcf5a', '#ffffff', col], ps = [], X = W / 2, Y = H * y; cv.width = W * k; cv.height = H * k; let last = performance.now(), t = 0;
     for (let i = 0; i < (big ? 110 : 64); i++) { const a = Math.random() * TAU, v = rnd2(120, big ? 620 : 460); ps.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 420, d: 1.5, s: rnd2(1.5, 4.5), c: any(gold), life: rnd2(.6, 1.3), t: 0 }); }
     for (let i = 0; i < (big ? 70 : 36); i++) ps.push({ leaf: 1, x: Math.random() * W, y: rnd2(-H * .35, -10), vx: rnd2(-18, 18), vy: rnd2(110, 230), g: 0, d: 0, s: rnd2(3.5, 7.5), c: any(gold), life: 4, t: 0, r: Math.random() * TAU, vr: rnd2(2, 6) });
     const go = now => {
