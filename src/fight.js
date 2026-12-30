@@ -8,14 +8,14 @@ const weakSay = f => `${beast(f.id).name} is weak to ${tyName(weakOf(f.id))}, so
 const litStars = n => n ? `<span class="lits" data-tip-text="You lit these stars by hitting its weak spot. After the fight you trace its stars to befriend it, and these are already done for you.">${Array.from({ length: LIT_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}">${ico('fresh')}</i>`).join('')}</span>` : '';
 function viewBattle() {
   const run = P.run, b = run.battle, n = b.foes.length, el = ELDERS[b.foes[0].id]; if (!b.foes[U.target] || b.foes[U.target].dead) U.target = Math.max(0, b.foes.findIndex(f => !f.dead));
-  const L = LIVE.on = alive3() && LIVE.start(), kin = run.team.map(t => `<button class="mate sig" id="mate${t.uid}" data-a="sig:${t.uid}" aria-label="${esc(beast(t.id).name)}: ${esc(sigOf(beast(t.id)).name)}" style="--c:${REGIONS[typeOf(t.id)].c}"><span class="face" style="${faceOf(t.id)}">${pic(t.id, '', 400)}</span><span class="what">${sigIcons(sigOf(beast(t.id)).e, 2)}</span></button>`), arts = Object.keys(TALENTS).filter(t => TALENTS[t].art && P.talents[t]);
+  const L = LIVE.on = alive3() && LIVE.start(), kin = run.team.map(t => `<button class="mate sig" id="mate${t.uid}" data-a="sig:${t.uid}" aria-label="${esc(callOf(t))}: ${esc(sigOf(beast(t.id)).name)}" style="--c:${REGIONS[typeOf(t.id)].c}"><span class="face" style="${faceOf(t.id)}">${fig(t, 400)}</span><span class="what">${sigIcons(sigOf(beast(t.id)).e, 2)}</span></button>`), arts = Object.keys(TALENTS).filter(t => TALENTS[t].art && P.talents[t]);
   SCENE_ELDER = !!el; app().className = `battle duel${el ? ' vsElder' : ''}${L ? ' live' : ''}`;
-  app().innerHTML = `<div class="stage" style="background-image:url(${scene(run.region, !!el)})"><header class="hud">${b.goal ? '<div class="goal" id="goal" role="status"></div>' : '<div></div>'}<div class="hudR"><button class="orbBtn" data-a="spells" aria-label="Runes and spells">${ico('book')}</button><button class="orbBtn" data-a="menu" aria-label="Menu">${ico('menu')}</button></div></header><div id="teach" role="status"></div>
+  app().innerHTML = `<div class="stage" style="background-image:url(${scene(run.region, !!el)})"><header class="hud">${b.goal ? '<div class="goal" id="goal" role="status"></div>' : '<div></div>'}<div class="hudR"><button class="orbBtn" data-a="what" aria-label="What is everything?">${ico('help')}</button><button class="orbBtn" data-a="spells" aria-label="Runes and spells">${ico('book')}</button><button class="orbBtn" data-a="menu" aria-label="Menu">${ico('menu')}</button></div></header><div id="teach" role="status"></div>
     ${el ? `<div class="trueName"><small>True name</small><div>${P.names[el.id].runes.map((r, i) => `<span class="dot q" id="nm${i}"></span>`).join('')}</div></div>` : ''}
-    <div class="field"><div class="allies">${run.team.map(t => `<button class="ally" id="ally${t.uid}" data-a="sig:${t.uid}" tabindex="-1" aria-hidden="true"><span class="body">${L ? '' : pic(t.id, '', 220)}</span></button>`).join('')}</div><div class="foes n${n}">${b.foes.map(f => `<button class="foe" id="foe${f.i}" data-a="foe:${f.i}" aria-label="${beast(f.id).name}, ${tyName(typeOf(f.id))}, weak to ${tyName(weakOf(f.id))}"><span class="plate"><b class="nm">${n > 1 || el ? '' : tyTag(typeOf(f.id))}${beast(f.id).name}</b>${bar(f.hp, f.max)}<span class="kinds">${el ? tyTag(typeOf(f.id)) : ''}${weakTag(f.id)}${habitChips(f)}<span class="litBox"></span></span><span class="ails"></span></span><span class="intent"></span><span class="body">${L ? '' : pic(f.id, '', n > 1 ? 380 : 540)}</span></button>`).join('')}</div></div>
-    <div id="ward" aria-hidden="true"></div><div id="banner" aria-live="polite"></div></div>
+    <div class="field"><div class="allies">${run.team.map(t => `<button class="ally" id="ally${t.uid}" data-a="sig:${t.uid}" tabindex="-1" aria-hidden="true"><span class="body">${L ? '' : fig(t, 220)}</span></button>`).join('')}</div><div class="foes n${n}">${b.foes.map(f => `<button class="foe" id="foe${f.i}" data-a="foe:${f.i}" aria-label="${beast(f.id).name}, ${tyName(typeOf(f.id))}, weak to ${tyName(weakOf(f.id))}"><span class="plate"><b class="nm">${n > 1 || el ? '' : tyTag(typeOf(f.id))}${beast(f.id).name}</b>${bar(f.hp, f.max)}<span class="kinds">${el ? tyTag(typeOf(f.id)) : ''}${weakTag(f.id)}${habitChips(f)}${wornOf(f).map(id => `<span class="onIt" data-tip-text="${esc(`It wears the ${CLOTHES[id].n}. Beat it, and that is yours.`)}">${wearPic(id)}</span>`).join('')}<span class="litBox"></span></span><span class="ails"></span></span><span class="intent"></span><span class="body">${L ? '' : fig(f, n > 1 ? 380 : 540)}</span></button>`).join('')}</div></div>
+    <div id="banner" aria-live="polite"></div></div>
   <div class="table"><div class="me" id="me">${bar(run.hp, maxHp(P), 'mine')}<span class="ails" id="myAils"></span></div>${arts.length ? `<div class="arts" id="arts">${arts.map(a => btn('art:' + a, TALENTS[a].n, 'mini')).join('')}</div>` : ''}<div class="forge" id="forge" aria-live="polite"></div>
-    <div class="altar" id="altar"><div class="kin l">${kin.filter((_, i) => i % 2 === 0).join('')}</div><div class="ring" id="hand"><button class="core" id="core" data-a="speak"></button></div><div class="kin r">${kin.filter((_, i) => i % 2).join('')}</div><button class="corner l" id="swapB" data-a="swap">${ico('swap')}<span>Swap</span></button><button class="corner r" id="endB" data-a="end">${ico('skip')}<span>End turn</span></button></div></div><svg id="thread" aria-hidden="true"></svg><div id="fx"></div>`;
+    <div class="altar" id="altar"><div class="kin l">${kin.filter((_, i) => i % 2 === 0).join('')}</div><div class="ring" id="hand"><button class="core" id="core" data-a="speak"></button></div><div class="kin r">${kin.filter((_, i) => i % 2).join('')}</div><button class="corner l" id="swapB" data-a="swap">${ico('swap')}<span>Swap</span></button><button class="corner r" id="endB" data-a="end">${ico('skip')}<span>End turn</span></button></div></div><svg id="thread" aria-hidden="true"></svg><div id="ward" aria-hidden="true"></div><div id="fx"></div>`;
   pitch(); AIR.mount($('.stage'), run.region, 'bottom'); LIVE.mount(); sync(); save(); turnOver(); TEACH.up(); if ($('.lesson')) pitch(); if (U.sel.length) for (const ms of [120, 450, 900]) setTimeout(() => RING.draw(), ms); // runes are still flying to their places
 }
 // On an upright phone the place fills the whole screen, and the beasts fill the place: each is as big as its own outline allows.
@@ -44,8 +44,11 @@ function pitch() {
   }); if (LIVE.on && LIVE.list.length && LIVE.cv.isConnected) LIVE.place();
 }
 addEventListener('resize', () => { if ($('.duel')) pitch(); });
+// Sleep: it fills up, then the beast misses exactly one turn, then it wakes
+const sleepSays = f => f.nap ? 'Asleep. It misses its next turn, then it wakes. Hitting it does not wake it.' : `Sleepy, ${f.drowse} of ${napAt(P, f)}. ${napAt(P, f) - f.drowse} more and it falls asleep, and misses its next turn.`;
+const sleepBar = f => f.drowse > 0 && !f.nap ? `<span class="slp" data-tip-text="${sleepSays(f)}" aria-label="${sleepSays(f)}"><i style="width:${Math.min(100, f.drowse / napAt(P, f) * 100)}%"></i>${ico('drowse')}<b>${napAt(P, f) - f.drowse} more to sleep</b></span>` : '';
 const intentHTML = f => {
-  const b = P.run.battle; if (f.nap) return `<span class="zz" data-tip-text="Asleep. It will miss its turn.">${ico('drowse')}</span>`; if (beast(f.id).rule === 'dark' && b.turn % 2 === 0) return `<span data-tip-text="Too dark to see what it is about to do.">?</span>`;
+  const b = P.run.battle; if (f.nap) return `<span class="zz" data-tip-text="${sleepSays(f)}" aria-label="${sleepSays(f)}">${ico('drowse')}<b>Asleep</b><small>misses its next turn</small></span>`; if (beast(f.id).rule === 'dark' && b.turn % 2 === 0) return `<span data-tip-text="Too dark to see what it is about to do.">?</span>`;
   const o = forecast(P, f), x = [], few = [o.wind && ico('wind'), ...['burn', 'poison', 'block', 'heal', 'might', 'thorns'].map(k => o[k] && ico(k) + `<i>${o[k]}</i>`), ...['snare', 'strip', 'numb', 'frail', 'shroud', 'drain', 'leech'].map(k => o[k] && ico(k))].filter(Boolean); if (o.wind) x.push('winds up a huge blow for next turn');
   for (const [k, t] of [['burn', 'burns you for #'], ['poison', 'poisons you for #'], ['block', 'shields itself for #'], ['heal', 'heals #'], ['might', 'grows # stronger'], ['thorns', 'grows # thorns']]) if (o[k]) x.push(t.replace('#', o[k]));
   for (const [k, t] of [['snare', 'you draw 1 rune less'], ['strip', 'breaks your shield'], ['numb', 'weakens your spells'], ['frail', 'makes you take more damage'], ['shroud', 'hides from your next hit'], ['drain', 'drains your beasts'], ['leech', 'heals from the damage']]) if (o[k]) x.push(t);
@@ -58,7 +61,7 @@ function sync() {
     const e = $('#foe' + f.i); e.classList.toggle('dead', f.dead); e.classList.toggle('won', !!f.won); e.classList.toggle('tgt', !f.dead && f.i === U.target && many); e.disabled = f.dead; $('.intent', e).innerHTML = f.dead ? '' : intentHTML(f); setHp(e, f.hp, f.max); $('.litBox', e).innerHTML = litStars(f.lit);
   }
   setHp($('#me'), run.hp, maxHp(P)); syncAils();
-  for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0, on = c >= s.need; if (on && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', on); $('#ally' + t.uid).classList.toggle('ready', on); e.style.setProperty('--p', c / s.need); }
+  for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0, on = c >= s.need; if (on && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', on); $('#ally' + t.uid).classList.toggle('ready', on); e.style.setProperty('--p', c / s.need); const w = $('.armB', e); if (w) w.classList.toggle('done', (b.armed || {})[t.uid] === b.turn); }
   syncName(); TEACH.hand(null); LIVE.sync(); b.goal && syncGoal(); syncHand();
 }
 // The four slots of an Elder's true name. A lock means nobody on your team carries that rune.
@@ -86,9 +89,14 @@ function whenLine(e, f, more) { // more: a new spell, whose bonus is still a sur
   const b = (e.b || 0) + (e.B || 0), p = (e.p || 0) + (e.P || 0); if (!f || !b && !p) return ''; const B = b && b + f.burn, Q = p && p + f.poison;
   return `<p class="means when">On its turn: ${[B && `${ico('burn')}<b>${B}</b>${more || Q || B < 2 ? '' : `, then ${B >> 1}`}`, Q && `${ico('poison')}<b>${Q}</b>${more || B || Q < 2 ? '' : `, then ${Q - 1}`}`].filter(Boolean).join(' and ')}${more ? ' or more' : ''}</p>`;
 }
+// Why the number is what it is: everything that makes this spell stronger or weaker, one by one
+function whyLine(pv, f, rs, hot) {
+  const n = rs.length, L = [n > 1 && ['up', `joined +${n > 2 ? 20 : 10}%`, 'Runes joined into one spell make each other stronger: two by 10%, three by 20%.'], n > 1 && pv.isNew && ['new', 'new +25%', 'A spell is a quarter stronger the first time you ever cast it.'], hot && ['hot', 'weak spot +50%', weakSay(f)], f && f.cracked && ['up', 'cracked +50%', TERMS.cracked], ...(f ? setsOff(f, rs) : []).map(s => { const S = SETOFF[s.id]; return ['set', `${S.on === 'drowse' ? 'sleep' : S.on} ${s.n} × ${S.x}`, S.t]; }), pv.fade < 1 && ['down', `repeat −${Math.round(100 - pv.fade * 100)}%`, TERMS.fade]].filter(Boolean);
+  return L.length ? `<p class="why${L.length > 3 ? ' many' : ''}">${L.map(([k, t, tip]) => `<span class="y-${k}" data-tip-text="${esc(tip)}">${t}</span>`).join('')}</p>` : '';
+}
 // the badges: what each side is under
 function syncAils() {
-  const run = P.run, me = run.battle.me; for (const f of run.battle.foes) { const e = $('#foe' + f.i); if (e) $('.ails', e).innerHTML = f.dead ? '' : ['block', 'shroud', 'might', 'thorns'].filter(k => f[k]).map(k => chip(k, f[k])).join('') + ailments(f).map(k => chip(k, k === 'drowse' ? `${f.drowse}/${f.napAt}` : f[k])).join(''); }
+  const run = P.run, me = run.battle.me; for (const f of run.battle.foes) { const e = $('#foe' + f.i); if (e) $('.ails', e).innerHTML = f.dead ? '' : ['block', 'shroud', 'might', 'thorns'].filter(k => f[k]).map(k => chip(k, f[k])).join('') + ailments(f).filter(k => k !== 'drowse').map(k => chip(k, f[k])).join('') + sleepBar(f); if (e) e.classList.toggle('asleep', !!f.nap && !f.dead); }
   if ($('#myAils')) $('#myAils').innerHTML = ['block', 'ward', 'shroud', 'thorns', 'regen', 'might', 'burn', 'poison', 'numb', 'frail', 'snare'].filter(k => me[k]).map(k => chip(k, me[k])).join('');
 }
 function setHp(e, hp, max) { if (!e) return; const i = $('.bar i', e); if (i) { i.style.width = Math.max(0, hp / max * 100) + '%'; $('.hpn', e).textContent = hp; $('.mxn', e).textContent = max; } }
@@ -114,7 +122,7 @@ function syncHand() {
   const pv = U.sel.length ? previewSpell(P, U.sel) : null, F = $('#forge'), over = U.sel.length > b.spells, can = b.spells > 0 && !over && !U.busy; let e0 = {}, rs = [];
   if (pv) {
     rs = pv.sp.runes; e0 = shownEff(pv); const ft = afterSet(f, rs); const w = P.words[pv.sp.key], e = landing(e0, f, rs, pv.k), hot = hotOn(f, rs) && [...'dGSHmabBpPcCzZkl'].some(k => e0[k]), /* a spell that only guards or heals gains nothing from it */ one = U.sel.length === 1, more = pv.isNew && !one, R = RUNES[rs[0]];
-    F.innerHTML = `<h3 class="${pv.isNew ? 'new' : ''} ${pv.sp.great && !pv.isNew ? 'great' : ''}">${one ? `${tyTag(R.f)}${R.n}` : pv.isNew ? (w ? 'The word from the stone' : 'A new spell') : pv.sp.name}</h3><div class="chips${setsOff(f, rs).length || habitSays(f, rs) ? ' busy' : ''}">${over ? '' : `${offChips(f, rs)}${effChips(e, estimate(e0, ft, rs))}${more ? surprise(pv.sp.bonus) : ''}${habitSays(f, rs)}${hot ? `<span class="chip s-hot" data-tip-text="${weakSay(f)}">${ico('might')}<b class="n">Weak spot</b><span class="w">Weak spot</span></span>` : ''}${pv.fade < 1 ? `<span class="chip s-fade" data-tip="fade">${Math.round(pv.fade * 100)}%</span>` : ''}`}</div>${over ? `<p class="means over">You can use ${b.spells} more ${b.spells === 1 ? 'rune' : 'runes'} this turn.</p>` : whenLine(e, ft, more) || (one ? `<p class="means">${R.t}</p>` : '')}`;
+    F.innerHTML = `<h3 class="${pv.isNew ? 'new' : ''} ${pv.sp.great && !pv.isNew ? 'great' : ''}">${one ? `${tyTag(R.f)}${R.n}` : pv.isNew ? (w ? 'The word from the stone' : 'A new spell') : pv.sp.name}</h3><div class="chips${setsOff(f, rs).length || habitSays(f, rs) ? ' busy' : ''}">${over ? '' : `${offChips(f, rs)}${effChips(e, estimate(e0, ft, rs))}${more ? surprise(pv.sp.bonus) : ''}${habitSays(f, rs)}`}</div>${over ? '' : whyLine(pv, f, rs, hot)}${over ? `<p class="means over">You can use ${b.spells} more ${b.spells === 1 ? 'rune' : 'runes'} this turn.</p>` : whenLine(e, ft, more) || (one && !hot && pv.fade === 1 ? `<p class="means">${R.t}</p>` : '')}`;
   } else F.innerHTML = `<p class="coach">${U.busy ? '' : coach()}</p>`;
   syncSoon(e0, rs); const core = $('#core'); core.className = 'core' + (pv && can ? ' go' : '') + (b.spells < 1 ? ' out' : over ? ' over' : ''); core.disabled = !pv || !can; core.setAttribute('aria-label', pv ? 'Cast' : `${b.spells} runes left this turn`); core.innerHTML = `<b>${pv && can ? 'Cast' : b.spells}</b><small>${pv && can ? '' : b.spells === 1 ? 'rune left' : 'runes left'}</small>`;
   $('#swapB').disabled = !U.sel.length || !b.redraws || U.busy; $('#swapB').classList.toggle('go', !$('#swapB').disabled); $('#endB').disabled = U.busy; $$('#arts button').forEach(x => { x.disabled = U.busy || b.arts[x.dataset.a.slice(4)]; }); RING.draw();
@@ -122,7 +130,8 @@ function syncHand() {
 function coach() {
   const b = P.run.battle; if (b.lesson) return ''; { const c = !spent(b) && clashCoach(); if (c) return c; } if (P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need)) return spent(b) ? 'Tap your glowing beast for its big move, or wait.' : 'A beast is glowing. Tap it for its big move.'; if (spent(b)) return '';
   if (ELDERS[b.foes[0].id] && b.turn === 1) { const c = nameReach(P).filter(Boolean).length; return c ? `Your beasts carry ${c === 4 ? 'all 4' : c + ' of the 4'} runes of its name. Each one you find hurts it.` : 'Its name is out of reach this time. Beat it the plain way.'; }
-  return P.stats.runs < 3 || count(P.spells) < 12 ? 'Draw a line through runes, then throw it at the beast.' : '';
+  const f = b.foes[U.target], off = f && P.stats.runs < 6 && b.hand.flatMap(h => setsOff(f, [h.r]).map(s => ({ ...s, r: h.r }))).sort((x, y) => y.hit - x.hit)[0]; if (off && off.hit > 9) return `Your ${tyTag(RUNES[off.r].f, RUNES[off.r].n)} rune can set off its ${SET_WORD[SETOFF[off.id].on]}: <b>${SETOFF[off.id].n}, ${off.hit}${SETOFF[off.id].all ? ' to all' : ''}</b>.`;
+  return P.stats.runs < 3 || count(P.spells) < 12 ? b.turn % 2 ? 'Join runes for a combo: two are 10% stronger, three are 20%.' : 'Draw a line through runes, then throw it at the beast.' : '';
 }
 
 // ---------- the finger ----------
@@ -177,20 +186,37 @@ document.addEventListener('pointerdown', e => RING.down(e)); document.addEventLi
 document.addEventListener('click', e => { if (e.isTrusted && performance.now() - RING.ate < 420 && e.target.closest && e.target.closest('#altar, .ally, .foe')) { RING.ate = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
 // ---------- guarding ----------
-// A ring closes as the blow comes in. Touch anywhere the moment it meets the shield: in time lets about half through, perfectly lets almost nothing through.
+// The beast that is about to be hit is marked, and a white ring closes in on it as the blow comes. Touch anywhere as the ring crosses the two bands around it:
+// on the blue one a bit more than half of the blow gets through, on the gold one only a quarter. Afterwards it says where your tap landed and what it was worth.
 const GUARD = {
-  at: 0, on: false, got: null,
+  at: 0, on: false, got: null, GOOD: [-215, 140], BEST: [-80, 95], k: 1, off: 0,
   // how long after it starts to move does each kind of attack land
   lead(f, mv) { if (!LIVE.on) return S.fast ? 130 : 330; const q = S.fast ? .4 : 1, M = MOVE[biteOf(f.id)], s = M[0] * M[1] * (beast(f.id).elder ? 1.18 : 1) * (S.fast ? .55 : 1); if (mv === 'THUNDER') return 330 * q; if (mv === 'bite' && !TEACH.shows()) return s; const h = mv === 'bite' ? 'breathe' : HOW[mv]; return h === 'breathe' ? (S.fast ? 256 : 400) + 300 * q : h === 'fade' ? 420 * q + s : s; },
   async meet(f, o, i, start) {
     if (!o.per) { await start(); return 0; } const mv = o.m === THUNDER ? 'THUNDER' : o.rune || 'bite', lead = i ? 0 : this.lead(f, mv), first = (P.tips.guard || 0) < 3 || !!P.run.battle.lesson, T = i ? (S.fast ? 330 : 460) : Math.max(lead, (first ? 1400 : beast(f.id).elder ? 760 : 860) * (S.fast ? .75 : 1));
     if (S.autoGuard) { i ? await wait(180) : await start(); return 1; }
-    const W = $('#ward'); this.got = null; this.on = true; this.at = performance.now() + T; W.innerHTML = `<div class="shield ${first ? 'first' : ''}">${ico('block')}<i></i><b>${first ? 'Tap!' : ''}</b></div>`; this.close(T, W.firstChild);
-    const going = i ? null : new Promise(ok => setTimeout(() => ok(start()), Math.max(0, T - lead))); await new Promise(r => setTimeout(r, T)); if (going) await going; if (this.got === null) await new Promise(r => { this.late = r; setTimeout(r, 135); });
-    this.on = false; const g = this.got || 0; P.tips.guard = (P.tips.guard || 0) + (g ? 1 : 0); const s = W.firstChild; if (s) { s.className = 'shield g' + g; $('b', s).textContent = g > 1 ? 'Perfect!' : g ? 'Guarded' : ''; setTimeout(() => s.remove(), 520); } return g;
+    this.k = first ? 1.25 : 1; /* the first few are easier */ this.got = null; this.off = null; this.on = true; this.at = performance.now() + T; if (LIVE.on) { if (!i || !LIVE.victim) LIVE.marked = any(LIVE.mates.slice(0, 3)); } const s = this.shield(T, o, first, i);
+    const going = i ? null : new Promise(ok => setTimeout(() => ok(start()), Math.max(0, T - lead))); await new Promise(r => setTimeout(r, T)); if (going) await going; if (this.got === null) await new Promise(r => { this.late = r; setTimeout(r, this.GOOD[1] * this.k - 5); });
+    this.on = false; const g = this.got || 0; P.tips.guard = (P.tips.guard || 0) + (g ? 1 : 0); s.className = 'shield g' + g; $('b', s).textContent = g > 1 ? 'Perfect!' : g ? 'Good!' : this.off === null ? 'No tap' : this.off < 0 ? 'Too early' : 'Too late'; return g;
   },
-  close(T, s) { const r = $('i', s), t0 = this.at - T, go = () => { if (!s.isConnected || !this.on) return; const k = Math.min(1.12, (performance.now() - t0) / T); r.style.transform = `scale(${(3.1 - 2.1 * k).toFixed(3)})`; r.style.opacity = Math.min(1, k * 3); s.classList.toggle('now', Math.abs(performance.now() - this.at) < 90); requestAnimationFrame(go); }; go(); },
-  tap() { if (!this.on || this.got !== null) return; const d = performance.now() - this.at; if (d < -300) { const s = $('#ward .shield'); s && kick(s, 'early', 250); return; } this.got = d > -80 && d < 95 ? 2 : d > -215 && d < 140 ? 1 : 0; if (this.got) { SND[this.got > 1 ? 'ready' : 'tap'](); navigator.vibrate && navigator.vibrate(this.got > 1 ? [10, 20, 14] : 10); } if (this.late) this.late(); }
+  // how far out the ring is, d milliseconds from the blow. The bands are drawn by the same sum, so what you see is what counts
+  R: 46, out(d, T) { return this.R * Math.max(.12, 1 - 2.1 * d / T); },
+  shield(T, o, first, again) {
+    const W = $('#ward'), v = LIVE.on ? again && LIVE.victim || LIVE.marked : null, a = v ? LIVE.spot(v) : (r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(($('.ally .body') || $('.table')).getBoundingClientRect()), w = d => this.out(d * this.k, T), band = (c, [d0, d1]) => { const x = w(d0), y = w(d1); return `<circle class="${c}" r="${((x + y) / 2).toFixed(1)}" stroke-width="${(x - y).toFixed(1)}"/>`; }, far = w(this.GOOD[0]);
+    const s = document.createElement('div'); s.className = 'shield'; s.style.left = Math.max(far + 6, first ? 92 : 0, Math.min(innerWidth - Math.max(far + 6, first ? 92 : 0), a.x)) + 'px'; s.style.top = a.y + 'px'; s.style.setProperty('--far', far + 'px');
+    s.innerHTML = `<svg viewBox="-170 -170 340 340"><circle class="bk" r="${(far + 3).toFixed(1)}"/>${band('gd', this.GOOD)}${band('pf', this.BEST)}<circle class="rg0" r="150"/><circle class="rg" r="150"/></svg><b>${first ? 'Tap on gold!' : ''}</b><em>${ico('dmg')}${o.per}</em>${first ? '<small><i class="pf"></i>Perfect <i class="gd"></i>Good</small>' : ''}`; for (const x of $$('.shield', W)) x.remove(); W.append(s); this.close(T, s); return s;
+  },
+  close(T, s) {
+    const r = $$('.rg0, .rg', s), t0 = this.at - T, go = () => { if (!s.isConnected) return; const d = this.off !== null ? this.off : performance.now() - this.at; for (const c of r) c.setAttribute('r', this.out(d, T).toFixed(1)); s.firstChild.style.opacity = Math.min(1, (performance.now() - t0) / T * 5); if (!this.on || this.off !== null) return; const b = d / this.k; s.classList.toggle('gold', b > this.BEST[0] && b < this.BEST[1]); s.classList.toggle('blue', b > this.GOOD[0] && b < this.GOOD[1]); requestAnimationFrame(go); }; go();
+  },
+  tap() {
+    if (!this.on || this.got !== null) return; const d = performance.now() - this.at, b = d / this.k, s = $('#ward .shield'); if (b < -330) { if (s) { kick(s, 'early', 250); $('b', s).textContent = 'Wait for it'; } return; } this.off = d; this.got = b > this.BEST[0] && b < this.BEST[1] ? 2 : b > this.GOOD[0] && b < this.GOOD[1] ? 1 : 0;
+    if (s) { s.className = 'shield hit g' + this.got; $('b', s).textContent = this.got > 1 ? 'Perfect!' : this.got ? 'Good!' : d < 0 ? 'Too early' : 'Too late'; } if (this.got) { this.got > 1 ? (SND.ready(), SND.steel('shield')) : SND.tap(); navigator.vibrate && navigator.vibrate(this.got > 1 ? [10, 20, 14] : 10); } if (this.late) this.late();
+  },
+  // what the tap was worth, once the blow has landed
+  tell(per, ev) {
+    const s = $('#ward .shield'); if (!s || !per) return; const n = ev.reduce((x, e) => x + (e.k === 'dmg' && e.to === 'me' && e.src === 'hit' ? e.n : 0), 0), g = s.classList.contains('g2') ? 2 : s.classList.contains('g1') ? 1 : 0; $('em', s).innerHTML = `${n < per ? `<s>${per}</s> ` : ''}${n ? '−' + n : 'Blocked'}`; const why = $('small', s); if (why) why.remove(); if (!g && (P.tips.guard || 0) < 4) s.insertAdjacentHTML('beforeend', '<small>Tap when the white ring is on the gold</small>'); s.classList.add('paid'); setTimeout(() => s.remove(), (g ? 1000 : 1300) * (S.fast ? .6 : 1));
+  }
 };
 document.addEventListener('pointerdown', () => GUARD.tap(), true); document.addEventListener('keydown', e => { if (GUARD.on && !e.repeat) { GUARD.tap(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); } }, true);
 
@@ -203,7 +229,7 @@ async function endIt() {
         if (f.dead) continue; if (b.over) break;
         if (await go(ev => foeWake(P, f, ev))) {
           const ev = [], o = foeAct(P, f, ev); all.push(...ev); const n = o.hits || 0; if (!n) await playback(ev);
-          for (let i = 0; i < n && !b.over && !f.dead; i++) { const g = await GUARD.meet(f, o, i, () => playback(ev)); await go(x => foeHit(P, f, o, g, x)); } await go(x => foeAfter(P, f, o, x));
+          for (let i = 0; i < n && !b.over && !f.dead; i++) { const g = await GUARD.meet(f, o, i, () => playback(ev)); await go(x => { foeHit(P, f, o, g, x); GUARD.tell(o.per, x); }); } await go(x => foeAfter(P, f, o, x));
         }
         if (b.over) break; foeRest(P, f);
       }

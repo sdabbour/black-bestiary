@@ -2,17 +2,17 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'things', 'clash', 'engine', 'brush', 'rigs', 'gallery', 'air', 'life', 'live', 'drama', 'pace', 'daylight', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'lesson', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
-// the pictures: beasts (b large, s small), places (p) and what glows. The phone keeps them as files beside the page, named after what is in them;
+const js = ['spells', 'beasts', 'things', 'clash', 'clothes', 'engine', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'pace', 'daylight', 'wear', 'falls', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+// the pictures: beasts (b large, s small), places (p), hats and what hangs on the Peddler's cart (a), coats cut for each beast (c) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.
 import crypto from 'crypto';
-const art = {}; for (const d of ['b', 's', 'p', 'f', '']) for (const f of fs.readdirSync(new URL('./art/res/' + d, import.meta.url)).sort()) if (f.endsWith('.webp')) { const data = fs.readFileSync(new URL('./art/res/' + (d ? d + '/' : '') + f, import.meta.url)), n = (d ? d + '/' : '') + f.slice(0, -5); art[n] = { data, file: n.replace('/', '-') + '.' + crypto.createHash('sha256').update(data).digest('hex').slice(0, 8) + '.webp' }; }
+const art = {}; for (const d of ['b', 's', 'p', 'f', 'a', 'c', '']) for (const f of fs.readdirSync(new URL('./art/res/' + d, import.meta.url)).sort()) if (f.endsWith('.webp')) { const data = fs.readFileSync(new URL('./art/res/' + (d ? d + '/' : '') + f, import.meta.url)), n = (d ? d + '/' : '') + f.slice(0, -5); art[n] = { data, file: n.replace('/', '-') + '.' + crypto.createHash('sha256').update(data).digest('hex').slice(0, 8) + '.webp' }; }
 // the sounds made ahead of time (sound/src/make.mjs): carried the same way as the pictures
 const snd = {}, adir = new URL('./sound/res/', import.meta.url); if (fs.existsSync(adir)) for (const f of fs.readdirSync(adir).sort()) if (f.endsWith('.m4a')) { const data = fs.readFileSync(new URL(f, adir)), n = f.slice(0, -4); snd[n] = { data, file: 'a-' + n + '.' + crypto.createHash('sha256').update(data).digest('hex').slice(0, 8) + '.m4a' }; }
 const named = fs.readFileSync(new URL('./src/rigs.js', import.meta.url), 'utf8').match(/^'[^']+'/gm).map(s => s.slice(1, -1)), lost = [...named.flatMap(n => ['b/' + n, 's/' + n]), ...['forge', 'deep', 'wild', 'grave', 'sky', 'veil'].flatMap(r => ['', '-elder', '-wide', '-elder-wide'].map(k => 'p/' + r + k)), 'glow'].filter(n => !art[n]);
 if (lost.length) { console.error('MISSING PICTURES', lost.length, lost.slice(0, 40).join(' ')); if (!process.argv.includes('--draft')) process.exit(1); }
 const pack = (m, inside) => JSON.stringify(Object.fromEntries(Object.entries(m).map(([n, a]) => [n, inside ? a.data.toString('base64') : a.file]))), pics = inside => `const PACKED = ${inside}, PICS = ${pack(art, inside)}, SOUNDS = ${pack(snd, inside)};\n`, HERE = '/*PICTURES*/';
-const css = fs.readFileSync(at('style.css'), 'utf8') + fs.readFileSync(at('altar.css'), 'utf8');
+const css = ['style', 'altar', 'yours', 'told', 'install'].map(f => fs.readFileSync(at(f + '.css'), 'utf8')).join('');
 const html = `<!DOCTYPE html>
 <html lang="en" data-style="eclipse">
 <head>
@@ -58,11 +58,13 @@ fs.writeFileSync(out('sw.js'), `// Keeps the whole game on the phone. A new vers
 const NAME = 'runewild-${mark.digest('hex').slice(0, 12)}', FILES = ${JSON.stringify(files)}, DRAWER = 'runewild-art', ART = ${JSON.stringify(shown)}.map(f => 'art/' + f);
 // the pictures for a phone held sideways are not worth waiting for: the page asks for them (phone.js) once the game has been open a while
 // nor are the sounds made ahead of time: until they come, the game builds its sounds as it plays (samples.js)
-const LATER = ${JSON.stringify([...Object.entries(art).filter(([k]) => k.endsWith('-wide')).map(([, a]) => a.file), ...Object.values(snd).map(a => a.file)])}.map(f => 'art/' + f);
+const LATER = ${JSON.stringify([...Object.entries(art).filter(([k]) => k.endsWith('-wide') || k.startsWith('a/')).map(([, a]) => a.file), ...Object.values(snd).map(a => a.file)])}.map(f => 'art/' + f);
+// and last of all the coats, one for every beast and piece. Somebody who asked their phone to save data gets them one by one, as they are worn
+const COATS = ${JSON.stringify(Object.entries(art).filter(([k]) => k.startsWith('c/')).map(([, a]) => a.file))}.map(f => 'art/' + f);
 const stock = async want => { const c = await caches.open(DRAWER), have = new Set((await c.keys()).map(r => r.url.split('/').pop())), need = want.filter(f => !have.has(f.slice(4))); await Promise.all(Array.from({ length: 6 }, async () => { let f; while ((f = need.shift())) { const r = await fetch(f); if (!r.ok) throw new Error(f); await c.put(f, r); } })); };
-self.addEventListener('install', e => e.waitUntil(stock(ART.filter(f => !LATER.includes(f))).then(() => caches.open(NAME)).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
-self.addEventListener('message', e => { if (e.data === 'rest') e.waitUntil(stock(LATER).catch(() => { })); if (e.data === 'now') self.skipWaiting(); /* only test/phone.html asks for that */ });
+self.addEventListener('install', e => e.waitUntil(stock(ART.filter(f => !LATER.includes(f) && !COATS.includes(f))).then(() => caches.open(NAME)).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+self.addEventListener('message', e => { if (e.data === 'rest' || e.data === 'some') e.waitUntil(stock(LATER).then(() => e.data === 'rest' && stock(COATS)).catch(() => { })); if (e.data === 'now') self.skipWaiting(); /* only test/phone.html asks for that */ });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith('runewild-') && n !== NAME && n !== DRAWER) await caches.delete(n); const c = await caches.open(DRAWER); for (const r of await c.keys()) if (!ART.includes('art/' + r.url.split('/').pop())) await c.delete(r); await self.clients.claim(); })()));
-self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; const pic = e.request.url.includes('/art/'); e.respondWith(caches.open(pic ? DRAWER : NAME).then(async c => await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' && await c.match('index.html')) || fetch(e.request))); });
+self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; const pic = e.request.url.includes('/art/'); e.respondWith(caches.open(pic ? DRAWER : NAME).then(async c => await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' && await c.match('index.html')) || fetch(e.request).then(r => { if (pic && r.ok) c.put(e.request, r.clone()).catch(() => { }); return r; }))); });
 `);
 console.log('phone version', ((page.length + [...Object.values(art), ...Object.values(snd)].reduce((s, a) => s + a.data.length, 0)) / 1048576).toFixed(1) + ' MB in', Object.keys(art).length + Object.keys(snd).length + files.length - 1, 'files');

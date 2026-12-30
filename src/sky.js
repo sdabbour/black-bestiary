@@ -18,6 +18,19 @@ const SKY = {
   },
   at(i) { const p = this.z.S[i]; return [this.ox + p.x * this.k, this.oy + p.y * this.k]; },
   tell(t) { const e = $('#skySay'); if (e && e.textContent !== t) { e.textContent = t; } },
+  begin() { this.rise = 1; this.state = 'play'; if (!P.tips.skT) { P.tips.skT = 1; this.teach(); } },
+  // what everything up here is, one thing at a time. The clock waits meanwhile
+  teach() {
+    if (this.state !== 'play') return; const z = this.z, timed = !S.unhurried, box = (x, y, r, h = r) => () => ({ getBoundingClientRect: () => { const c = this.cv.getBoundingClientRect(); return { left: c.left + x - r, right: c.left + x + r, top: c.top + y - h, bottom: c.top + y + h, width: r * 2, height: h * 2 }; } }), at = z.S.map((_, i) => this.at(i)), xs = at.map(p => p[0]), ys = at.map(p => p[1]), mid = a => (Math.min(...a) + Math.max(...a)) / 2, half = a => (Math.max(...a) - Math.min(...a)) / 2 + 20, me = this.path[this.path.length - 1], nx = z.order.find(s => !this.path.includes(s)), n = z.order.length, who = esc(beast(this.s.id).name);
+    return TOUR.run([
+      { at: box(mid(xs), mid(ys), half(xs), half(ys)), n: 'Its stars', t: `Touch every star with one thread, and ${known(this.s.id) ? who : 'this beast'} is yours.` },
+      { at: box(...at[me], 24), round: 1, n: this.lock > 1 ? 'Go on from here' : 'Start here', t: `${this.lock > 1 ? 'You hit its weak spot in the fight, so the first stars are done. ' : ''}Put a finger on this star and slide along the dotted lines. You can touch each star only once. Slide back to undo.` },
+      nx !== undefined && { at: box(...at[nx], 24), round: 1, n: 'Rune stars', t: n > 1 ? 'These have to be touched in order. This one is next.' : 'Its rune is one of the stars too.' },
+      n > 1 && { at: box(this.low ? 40 + (n - 1) * 19 : this.W / 2, this.low ? 78 : 131, (n - 1) * 19 + 18, 17), n: 'The order', t: 'The runes, from first to last. Each one fills in as your thread reaches it.' },
+      timed && { at: box(this.W / 2, this.low ? 34 : 85, 30), round: 1, n: 'The clock', t: 'When it reaches 0, the beast slips away. It waits while you read this.' },
+      { at: '#skyFoot .row', n: 'Stuck?', t: 'Step back takes the thread back one star. Let it go leaves the beast here and moves on.' }
+    ]);
+  },
   // ---- moving along the thread ----
   open(t) { return mayStep(this.z, this.path, t); },
   step(t) {
@@ -29,7 +42,7 @@ const SKY = {
   },
   back() { if (this.state === 'play' && this.path.length > this.lock) this.step(this.path[this.path.length - 2]); },
   hit(x, y) { let b = -1, l = this.reach * 1.25; this.z.S.forEach((_, i) => { const [a, c] = this.at(i), q = Math.hypot(a - x, c - y); if (q < l) { l = q; b = i; } }); return b; },
-  down(e) { if (this.state === 'rise') { this.state = 'play'; this.rise = 1; } if (this.state !== 'play') return; const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = this.hit(x, y); this.held = [x, y]; this.on = -1; if (i >= 0) { this.on = i; this.step(i); } },
+  down(e) { if (this.state === 'rise') this.begin(); if (this.state !== 'play' || TOUR.on) return; const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = this.hit(x, y); this.held = [x, y]; this.on = -1; if (i >= 0) { this.on = i; this.step(i); } },
   move(e) { if (!this.held || this.state !== 'play') return; const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, [a, b] = this.held, n = Math.ceil(Math.hypot(x - a, y - b) / 9); for (let i = 1; i <= n && this.state === 'play'; i++) { const q = this.hit(a + (x - a) * i / n, b + (y - b) * i / n); if (q === this.on) continue; this.on = q; if (q < 0) continue; const p = this.path; if (p.includes(q) ? q === p[p.length - 2] : true) this.step(q); } this.held = [x, y]; },
   key(e) { if (this.state !== 'play' || !this.cv.isConnected) return; const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (e.key === 'Backspace') { this.back(); e.preventDefault(); } if (!D) return; e.preventDefault(); const me = this.path[this.path.length - 1], [x, y] = this.at(me); let b = -1, top = .35; for (const t of this.z.L[me]) { if (!this.open(t)) continue; const [a, c] = this.at(t), l = Math.hypot(a - x, c - y), v = ((a - x) * D[0] + (c - y) * D[1]) / l; if (v > top) { top = v; b = t; } } if (b >= 0) this.step(b); },
   // ---- how it ends ----
@@ -43,8 +56,8 @@ const SKY = {
   spray(x, y, c, n, k = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (30 + Math.random() * 90) * k; this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: .5 + Math.random() * .5, c }); } },
   // ---- drawing ----
   frame(now, me) {
-    if (this.tok !== me || !this.cv.isConnected) return; if (!PACE.due(now, this.last || 0, PACE.hand(now))) { requestAnimationFrame(t => this.frame(t, me)); return; } const dt = Math.max(0, Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; this.t += dt; const paused = document.hidden || !$('#modal').hidden;
-    if (this.state === 'rise' && (this.rise += dt / .9) >= 1) { this.rise = 1; this.state = 'play'; }
+    if (this.tok !== me || !this.cv.isConnected) return; if (!PACE.due(now, this.last || 0, PACE.hand(now))) { requestAnimationFrame(t => this.frame(t, me)); return; } const dt = Math.max(0, Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; this.t += dt; const paused = document.hidden || TOUR.on || !$('#modal').hidden;
+    if (this.state === 'rise' && (this.rise += dt / .9) >= 1) this.begin();
     if (this.state === 'play' && this.going && !paused && !S.unhurried) { const was = Math.ceil(this.left * this.R.time); this.s.left = this.left = Math.max(0, this.left - dt / this.R.time); const n = Math.ceil(this.left * this.R.time); if (n < was && n <= 10 && n) SND.tock(n); if (!this.left) { this.s.late = 1; this.finish(false); } }
     for (const k in this.bad) if ((this.bad[k] -= dt) <= 0) delete this.bad[k]; for (const b of this.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 60 * dt; } this.bits = this.bits.filter(b => b.t > 0);
     if (this.cv.clientWidth !== this.W || this.cv.clientHeight !== this.H) this.size(); this.draw(); requestAnimationFrame(t => this.frame(t, me));
@@ -92,7 +105,7 @@ function skyFoot(over) {
 }
 function viewSky() {
   const run = P.run, s = run.sky[0]; LIVE.on = false; app().className = 'skyRun'; app().innerHTML = `<div class="skyBox" style="background-image:url(${scene(run.region)})"><canvas id="skyCv" tabindex="0" role="application" aria-label="${esc(beast(s.id).name)} in the stars. Arrow keys move the thread to a neighbouring star, Backspace steps back."></canvas>
-    <header class="hud"><div><b>${known(s.id) && s.from !== 'sky' || s.done ? beast(s.id).name : 'A shape in the stars'}</b></div><div class="hudR"><button class="mini" data-a="menu">Menu</button></div></header><p id="skySay" role="status"></p><div id="skyFoot"></div></div>`; skyFoot(); SKY.mount(s); save();
+    <header class="hud"><div><b>${known(s.id) && s.from !== 'sky' || s.done ? beast(s.id).name : 'A shape in the stars'}</b></div><div class="hudR"><button class="orbBtn" data-a="skyHelp" aria-label="What is everything?">${ico('help')}</button><button class="mini" data-a="menu">Menu</button></div></header><p id="skySay" role="status"></p><div id="skyFoot"></div></div>`; skyFoot(); SKY.mount(s); save();
 }
 document.addEventListener('pointerdown', e => { if (e.target.id === 'skyCv') { try { e.target.setPointerCapture(e.pointerId); } catch (x) { } SKY.down(e); } }); document.addEventListener('pointermove', e => { if (e.target.id === 'skyCv') SKY.move(e); }); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { SKY.held = false; });
 document.addEventListener('keydown', e => { if (P && P.run && P.run.phase === 'sky' && !U.page && $('#modal').hidden && SKY.z) SKY.key(e); });

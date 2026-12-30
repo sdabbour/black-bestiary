@@ -1,9 +1,9 @@
 // How setting things off, habits, huge blows, gifts and cleared lands look and read. The rules are in clash.js.
 const cutOn = (f, runes) => runes && runes.length ? habitCut(P, f, runes.length, f.slipAt !== P.run.battle.turn) : 1;
 // the beast as the spell itself will find it, once whatever it sets off has gone
-function afterSet(f, runes) { if (!f) return f; const g = { ...f }; for (const s of setsOff(f, runes || [])) { g[SETOFF[s.id].on] = gifted(P, 'lampmoth') ? s.n >> 1 : 0; g.cracked += SETOFF[s.id].crack || 0; } return g; }
+function afterSet(f, runes) { if (!f) return f; const g = { ...f }; for (const s of setsOff(f, runes || [])) { g[SETOFF[s.id].on] = gifted(P, 'lampmoth') ? s.n >> 1 : 0; if (SETOFF[s.id].on === 'drowse') g.nap = false; g.cracked += SETOFF[s.id].crack || 0; } return g; }
 const setHit = (f, runes) => setsOff(f, runes || []).reduce((n, s) => n + s.hit, 0);
-const offChips = (f, runes) => setsOff(f, runes).map(s => { const S = SETOFF[s.id], known = (P.sets || {})[s.id]; return `<span class="chip s-off s-${S.on}" data-tip-text="${known ? S.t : `The ${LABEL[S.on] ? LABEL[S.on].toLowerCase() : S.on} on it will go off. Cast it to see what happens.`}">${ico(S.on)}<b class="n">${known ? `${S.n} ${s.hit}` : 'Sets it off'}</b></span>`; }).join('');
+const offChips = (f, runes) => setsOff(f, runes).map(s => { const S = SETOFF[s.id]; return `<span class="chip s-off s-${S.on}" data-tip-text="${S.t}">${ico(S.on)}<b class="n">${S.n} ${s.hit}</b></span>`; }).join('');
 const habitChips = f => habitsIn(P, f.id).map(h => `<span class="ty hb" data-tip-text="${HABITS[h].n}. ${HABITS[h].t}">${ico(HABITS[h].i)}<b>${HABITS[h].n}</b></span>`).join('');
 // what a beast's habit does to the spell in your hand
 function habitSays(f, runes) {
@@ -16,7 +16,7 @@ function clashCoach() {
   if (b.turn > 1) return ''; const f = b.foes[U.target], h = f && habitsIn(P, f.id).find(h => (P.tips['h:' + h] || 0) < 3); return h ? `<b>${HABITS[h].n}.</b> ${HABITS[h].t}` : '';
 }
 function meetHabits() { const b = P.run.battle; for (const h of new Set(b.foes.flatMap(f => habitsIn(P, f.id)))) P.tips['h:' + h] = (P.tips['h:' + h] || 0) + 1; }
-const floatOver = (F, text, cls, at = .2) => { const B = $('.body', F).getBoundingClientRect(), d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; d.style.left = Math.max(90, Math.min(innerWidth - 90, B.left + B.width / 2)) + 'px'; d.style.top = B.top + B.height * at + 'px'; $('#fx').append(d); setTimeout(() => d.remove(), 1100); };
+const floatOver = (F, text, cls, at = .2) => { const B = $('.body', F).getBoundingClientRect(), d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; toFx(d); const half = d.offsetWidth / 2 + 8, under = $('.plate', F), low = under ? under.getBoundingClientRect().bottom + 34 : 0; d.style.left = Math.max(half, Math.min(innerWidth - half, B.left + B.width / 2)) + 'px'; d.style.top = Math.max(low, B.top + B.height * at) + 'px'; setTimeout(() => d.remove(), 1100); };
 // the parts of a fight that are new here, played when they happen
 const CLASH = {
   async setoff(e, F) {
@@ -42,5 +42,13 @@ function clearedView(r, run) {
     <p class="relicLine">${ico('trinket')}<span><b>${RELICS[r.elder].n}</b>${r.rank > 1 ? `, now rank ${r.rank}` : ''}. ${modText(RELICS[r.elder].m, r.rank)} Yours for good.</span></p>${pendingCards()}
     ${run.pending.length ? '' : last ? btn('home', 'Go home', 'big') : `<h2>Choose a gift</h2><p class="lead">It changes the rules for the rest of this journey.</p>${giftCards(r.gifts)}`}</div>`;
 }
-const setGuide = () => `<div class="wheelT offT">${Object.keys(SETOFF).map(id => { const S = SETOFF[id], k = (P && P.sets || {})[id]; return `<div>${chip(S.on, true)}<i>+</i>${tyTag(S.by)}<small>${k ? `<b>${S.n}.</b> ${S.t}` : 'Not tried yet'}</small></div>`; }).join('')}</div>`;
+const SET_WORD = { burn: 'burn', chill: 'chill', poison: 'poison', drowse: 'sleepiness' };
+const setSum = (S, n = 10) => `${n} ${SET_WORD[S.on]} becomes <b>${Math.round(n * S.x)}</b> damage${S.all ? ' to every foe' : ''}${S.guard ? ` and a shield of <b>${Math.round(n * S.guard)}</b>` : ''}.`;
+const setGuide = () => `<div class="wheelT offT">${Object.keys(SETOFF).map(id => { const S = SETOFF[id], k = (P && P.sets || {})[id]; return `<div class="${k ? 'did' : ''}">${chip(S.on, true)}<i>+</i>${tyTag(S.by)}<small><b>${S.n}.</b> ${S.t} ${setSum(S)}</small></div>`; }).join('')}</div>`;
+// Joining runes, shown with runes of your own: what each one does alone, and what they are together
+function joinGuide() {
+  const own = P ? [...new Set((P.run ? P.run.team : P.bonded).flatMap(t => beast(t.id).runes))] : [], rs = [...own, 'ember', 'gale', 'stone'].filter((r, i, a) => a.indexOf(r) === i).slice(0, 3), row = (k, t) => { const e = {}; const sp = spellOf(rs.slice(0, k)); addEff(e, sp.base); for (const x in e) e[x] = FLAT.has(x) ? Math.round(e[x]) : Math.max(1, Math.round(e[x] * [1, 1.1, 1.2][k - 1])); return `<div><span class="dots">${rs.slice(0, k).map(runeDot).join('<i>+</i>')}</span><b>${['One rune', 'Two runes: +10%', 'Three runes: +20%'][k - 1]}</b><span class="chips">${effChips(e)}${k > 1 ? surprise(sp.bonus) : ''}</span><small>${t}</small></div>`; };
+  return `<div class="joinT">${row(1, 'It does what the picture on it says.')}${row(2, 'Both effects in one spell, a little stronger, and something extra that only this pair does.')}${row(3, 'All three effects, stronger still, and an extra from every pair in it. It uses up all your runes for the turn.')}</div>`;
+}
+const comboGuide = () => `<h3>1. Join runes</h3><p>Draw a line through two or three runes and they become one spell.</p>${joinGuide()}<ul class="notes"><li><b>New spell: +25%</b> the first time you ever cast it.</li><li><b>Same spell again: weaker</b> each time in a fight, down to half. Mix them up.</li><li><b>Weak spot: +50%</b> if any rune in it has the ${ico('might')} arrow.</li></ul><h3>2. Set things off</h3><p>Burn, chill, poison and sleepiness stay on a beast. A later spell with the right type of rune uses up all of it at once, for a big hit. The rune that will do it shows a small sign.</p>${setGuide()}`;
 const habitGuide = () => `<div class="how">${Object.values(HABITS).map(h => `<div>${ico(h.i)}<span><b>${h.n}</b><p>${h.t}</p></span></div>`).join('')}</div>`;

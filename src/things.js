@@ -12,7 +12,7 @@ const MOD_TEXT = {
   forge: 'Fire runes are #% stronger', deep: 'Water runes are #% stronger', wild: 'Wild runes are #% stronger', grave: 'Spirit runes are #% stronger', sky: 'Sky runes are #% stronger', veil: 'Dream runes are #% stronger'
 };
 const parseMods = s => Object.fromEntries(s.split(' ').map(x => { const [k, v] = x.split(':'); return [k, +v]; }));
-const modText = (m, mul = 1) => Object.keys(m).map(k => MOD_TEXT[k].replace('#', m[k] * mul)).join('. ') + '.';
+const modText = (m, mul = 1) => Object.keys(m).map(k => MOD_TEXT[k].replace('#', m[k] * mul).replace(/(\d+) more (rune|swap)s?\b/, (_, n, w) => `${n} more ${w}${n === '1' ? '' : 's'}`)).join('. ') + '.';
 
 const TRINKETS = {};
 // name|what it does|a note|the name it is shown under, when that has changed since somebody saved a game
@@ -111,16 +111,20 @@ const TALENTS = {
   oath:   { n: "Lion's Oath", max: 1, cost: 3, art: true, d: 'Once per fight: lose 6 health and gain 3 strength.' }
 };
 
-// fx codes: hp±n, max±n, marrow±n, xp+n, trinket, word, name, beast, sharpen. "50?a:b" picks a or b by chance.
+// fx codes: hp±n, max±n, marrow±n, xp+n, trinket, wear (something from clothes.js), word, name, beast, sharpen. "50?a:b" picks a or b by chance.
 const EVENTS = [
   { id: 'well', n: 'A Talking Well', t: 'A voice from the well knows your name, and asks if you have a moment.', o: [
     ['Lean in and listen', 'word', 'It whispers part of a Great Spell. Your ears are wet for hours.'],
     ['Drop in some stardust', 'marrow-10 max+5', 'A splash, then a warm glow. You feel stronger.'],
     ['Keep walking', '', 'It calls after you, a little hurt.']] },
-  { id: 'peddler', n: 'The Wandering Peddler', t: 'Everything on the cart is wrapped in the same silver paper, and the kitsune will not say what is inside.', o: [
-    ['Pay 15 stardust', 'marrow-15 trinket', 'You unwrap it around the corner. It is just what you needed.'],
+  { id: 'peddler', n: 'The Wandering Peddler', t: 'The kitsune sells clothes for beasts. Everything else on the cart is wrapped in silver paper, and nobody will say what is inside.', o: [
+    ['Buy a silver parcel', 'marrow-15 trinket', 'You unwrap it around the corner. It is just what you needed.'],
     ['Help push the cart', 'hp-9 trinket', 'Uphill, both ways. The kitsune bows twice.'],
     ['Not today', '', '"Next time," says the kitsune, with a flick of nine tails.']] },
+  { id: 'washing', n: 'Somebody\'s Washing Line', t: 'Clothes hang between two trees, still dripping. They were made for beasts. There is nobody about.', o: [
+    ['Try something on', '65?wear:hp-9', 'You pull at a sleeve.'],
+    ['Leave stardust for it', 'marrow-20 wear', 'You leave the stardust in a peg bag. That seems fair.'],
+    ['Fold it all neatly', 'xp+14', 'Whoever it belongs to will be very pleased, or very surprised.']] },
   { id: 'cage', n: 'An Open Cage', t: 'The trapper has run away. The cage is open, and somebody shy is still inside.', o: [
     ['Sit with it a while', 'hp-5 beast', 'It nips your finger, thinks about it, and decides to come along.'],
     ['Search the camp', 'marrow+18', 'The trapper left in a hurry, and left this behind.']] },

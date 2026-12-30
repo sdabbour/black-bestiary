@@ -15,9 +15,9 @@ const SAMP = {
     for (let i = 0; i < 4; i++) next();
   },
   has(k) { return !!(this.takes[k] && this.takes[k].length); },
-  // play a take of k (never the same take twice running), a touch higher or lower each time. Gives back how long it lasts, or 0 if it has not arrived
-  play(B, to, k, t, v = 1, rate = 1) {
-    const T = this.takes[k]; if (!T || !T.length) return 0; let i = Math.random() * T.length | 0; if (T.length > 1 && i === this.last[k]) i = (i + 1) % T.length; this.last[k] = i;
+  // play a take of k (never the same take twice running, unless `pick` asks for the 'long' or the 'short' one), a touch higher or lower each time. Gives back how long it lasts, or 0 if it has not arrived
+  play(B, to, k, t, v = 1, rate = 1, pick) {
+    const T = this.takes[k]; if (!T || !T.length) return 0; let i = Math.random() * T.length | 0; if (T.length > 1 && i === this.last[k]) i = (i + 1) % T.length; if (pick) i = T.reduce((b, x, j) => (x.duration > T[b].duration) === (pick === 'long') ? j : b, 0); this.last[k] = i;
     const m = k.split('-').pop(), s = B.c.createBufferSource(), g = B.g(v * ((k[1] === '-' && k[0] === 'v' ? this.VLEVEL[m] : this.LEVEL[m]) || .5) * (this.TRIM[k] || this.VTRIM[k] || 1)); s.buffer = T[i]; s.playbackRate.value = rate * (1 + (Math.random() - .5) * .05); s.connect(g); g.connect(to); s.start(t); return T[i].duration / s.playbackRate.value;
   },
   // a spell landing: the hit of each different rune in it, the first loudest, and a heavy layer under a big number. false if none has arrived

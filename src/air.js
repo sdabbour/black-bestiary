@@ -38,6 +38,8 @@ const AIR = {
 };
 
 // ---------- spell effects ----------
+// a word or a spark over the page, unless you have left the fight in the meantime
+const toFx = e => { const h = $('#fx'); if (h) h.append(e); };
 // a status shows itself on its badge beside the health bar: brought up to date, and made to jump
 function badge(to, k) { if (!P.run || !P.run.battle || !$('#hand')) return; syncAils(); kick($((to === 'me' ? '#myAils' : `#foe${to} .ails`) + ` .s-${k}`), 'popped', 650); }
 const DEEP = {}, deep = c => DEEP[c] || (DEEP[c] = '#' + mix(c, '#140a24', .4).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); // laid under a burst, so that it shows on a bright place
