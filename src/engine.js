@@ -11,7 +11,7 @@ const pick = (o, a) => a[ri(o, a.length)];
 const shuffle = (o, a) => { for (let i = a.length - 1; i > 0; i--) { const j = ri(o, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function newProfile(seed = (Date.now() ^ (Math.random() * 1e9)) | 0, first = FIRST) {
-  const p = { v: SAVE_V, ids: 2, rng: seed, level: 1, xp: 0, marks: 0, marrow: 0, talents: {}, bonded: [], nextUid: 1, spells: {}, beasts: {}, hybrids: {}, words: {}, names: {}, relics: {}, worn: [], team: [], stats: { runs: 0, wins: 0, best: 0 }, depth: 0, maxDepth: 0, tips: {}, run: null, seen: {}, first, arms: {}, coats: {} };
+  const p = { v: SAVE_V, ids: 2, rng: seed, level: 1, xp: 0, marks: 0, marrow: 0, talents: {}, bonded: [], nextUid: 1, spells: {}, beasts: {}, hybrids: {}, words: {}, names: {}, relics: {}, worn: [], team: [], stats: { runs: 0, wins: 0, best: 0 }, depth: 0, maxDepth: 0, tips: {}, run: null, seen: {}, first, clothes: {} };
   for (const id in ELDERS) {
     const home = RUNE_IDS.filter(r => RUNES[r].f === ELDERS[id].region), away = RUNE_IDS.filter(r => RUNES[r].f !== ELDERS[id].region);
     p.names[id] = { runes: shuffle(p, [...shuffle(p, home).slice(0, 2), ...shuffle(p, away).slice(0, 2)]), known: [] };
@@ -37,6 +37,7 @@ function mods(p) {
   for (const t in p.talents) if (TALENTS[t].m) add(TALENTS[t].m, p.talents[t]);
   for (const r of p.worn) if (p.relics[r]) add(RELICS[r].m, p.relics[r]);
   if (p.run) for (const t of p.run.trinkets) add(TRINKETS[t].m, 1);
+  if (p.run) for (const t of p.run.team) for (const g in PLACES) if (CLOTHES[t[g]] && CLOTHES[t[g]].m) add(CLOTHES[t[g]].m, 1); // what those beside you have on
   return m;
 }
 const maxHp = p => 50 + (p.level - 1) * 2 + (mods(p).hp || 0) + (p.run ? p.run.maxBonus : 0);
@@ -47,7 +48,7 @@ function startRun(p, uids, depth = 0) {
   p.stats.runs++;
   p.run = { rng: seed, depth, hp: 0, maxBonus: 0, regionNo: 0, region: null, step: 0, trinkets: [], team: [], recruits: [], phase: 'region', battle: null, choices: [], lastQuiet: false, done: [], found: { spells: 0, beasts: 0 }, uid: 1, elder: null, marrow: 0, gifts: [], salt: ri(p, 1e6) };
   const run = p.run;
-  for (const u of uids) { const b = p.bonded.find(x => x.uid === u); const t = { uid: run.uid++, id: b.id, lv: b.lv, from: b.uid }; for (const k of ['nick', 'coat', 'crown', 'w']) if (b[k]) t[k] = b[k]; run.team.push(t); }
+  for (const u of uids) { const b = p.bonded.find(x => x.uid === u); const t = { uid: run.uid++, id: b.id, lv: b.lv, from: b.uid }; for (const k of ['nick', 'head', 'body']) if (b[k]) t[k] = b[k]; run.team.push(t); }
   run.hp = maxHp(p);
   offerRegions(p);
   if (p.stats.runs === 1) run.regions = (STARTERS[firstOf(p)] || STARTERS[FIRST]).go.slice();
@@ -75,10 +76,17 @@ function rollBeast(run, rar, not) {
   const c = poolOf(region, rar).filter(id => !not.includes(id));
   return pick(run, c.length ? c : poolOf(run.region, rar));
 }
+// Now and then a wild beast has found something to wear, and every Elder wears what its land is known for until it is yours. Beat one, and what it wore is yours
+const DRESSED = .15;
+const elderHas = (p, r) => { const id = PIECES.find(k => CLOTHES[k].land === r); return id && !owned(p, id) ? id : null; }; // the piece of a land that its Elders still have
+function wornBy(p, c) {
+  const run = p.run; if (c.t === 'elder') { const id = elderHas(p, run.region); return id && canWear(c.foes[0], id) ? id : null; } if (c.foes.length > 1) return null; const L = toFind(p).filter(id => canWear(c.foes[0], id)); if (!L.length) return null;
+  return !Object.keys(p.clothes || {}).length && run.step > 0 /* the first one never keeps you waiting */ || rnd(run) < DRESSED ? pick(run, L) : null;
+}
 const QUIET = .4; // how often a stop is a quiet one, where one is to be had
 function offerPaths(p) {
   const run = p.run; run.phase = 'path'; run.battle = null; run.node = null;
-  if (run.step >= STEPS) { run.choices = [{ t: 'elder', foes: [run.elder] }]; return; }
+  if (run.step >= STEPS) { const c = { t: 'elder', foes: [run.elder] }, w = wornBy(p, c); if (w) c.wears = w; run.choices = [c]; return; }
   const used = [], out = [];
   const hunt = () => { const id = pickBeast(run, rnd(run) < .68 ? ['common'] : ['uncommon'], used); used.push(id); return { t: 'hunt', foes: [id] }; };
   const pack = () => { const a = pickBeast(run, ['common'], used); used.push(a); const b = rnd(run) < .5 ? a : pickBeast(run, ['common'], used); used.push(b); return { t: 'pack', foes: run.regionNo > 0 && rnd(run) < .45 ? [a, b, a] : [a, b] }; };
@@ -89,22 +97,22 @@ function offerPaths(p) {
   if (!run.lastQuiet && run.step > 0) {
     const quiet = shuffle(run, ['spring', 'stone', 'event', 'event', 'cache']);
     const t = run.hp < maxHp(p) * .45 && rnd(run) < .6 ? 'spring' : quiet[0];
-    out.push(t === 'event' ? { t, ev: pick(run, EVENTS.filter(e => !run.lastEv || e.id !== run.lastEv)).id } : { t });
+    out.push(t === 'event' ? { t, ev: pick(run, EVENTS.filter(e => e.id !== run.lastEv && (e.id !== 'washing' || lineOf(p).length))).id } : { t });
   } else out.push(rnd(run) < .5 ? pack() : hunt());
   if (run.step === run.starsAt) { const not = run.team.map(t => t.id), id = pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
   // nobody is asked where to go: one stop is drawn. The stars and the shadows each have their step in every land, and somebody badly hurt who could rest does
   const quiet = out.find(c => !c.foes && c.t !== 'stars' && c.t !== 'shadow'), rest = quiet && quiet.t === 'spring' && run.hp < maxHp(p) * .45, c = run.step === run.starsAt ? out[2] : run.step === run.shadeAt ? out[1] : rest || quiet && rnd(run) < QUIET ? quiet : pick(run, out.filter(x => x.foes));
-  if (c.foes) c.goal = makeGoal(p, c); run.choices = [c];
+  if (c.foes) { c.goal = makeGoal(p, c); const w = wornBy(p, c); if (w) c.wears = w; } run.choices = [c];
 }
 function choosePath(p, i) {
   const run = p.run, c = run.choices[i]; run.node = c; run.gain = null; if (c.foes && c.t !== 'elder' && !c.goal && !c.lesson) c.goal = makeGoal(p, c); run.lastQuiet = !c.foes && c.t !== 'shadow'; const ev = [];
   if (c.foes) startBattle(p, c.foes, ev);
-  else if (c.t === 'event') { run.phase = 'event'; run.event = c.ev; run.lastEv = c.ev; run.outcome = null; }
+  else if (c.t === 'event') { run.phase = 'event'; run.event = c.ev; run.lastEv = c.ev; run.outcome = null; if (c.ev === 'washing') run.line = shuffle(run, lineOf(p)).slice(0, 3); }
   else if (c.t === 'stars') { beastNote(p, c.id).seen++; raiseSky(p, [{ id: c.id, from: 'sky' }]); }
   else if (c.t === 'shadow') { for (const id of c.who) beastNote(p, id).seen++; run.shadow = { foes: c.who, seed: ri(run, 2 ** 31) }; run.phase = 'shadow'; }
   else run.phase = c.t;
-  if (c.t === 'cache') run.offer = offerTrinkets(p, 3);
+  if (c.t === 'cache') run.offer = offerThings(p, .3);
   return ev;
 }
 // Trinkets worth showing: things this team can use, and never something from a region that is neither here nor in the team's runes.
@@ -154,8 +162,13 @@ function shadowDone(p, won) {
   const base = 15 * (1 + run.regionNo * .5), xp = Math.round(base * (1 + (m.xp || 0) / 100) * (1 + run.depth * .2)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100)), lv = p.level;
   gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow; run.shadow = null; run.pending = []; run.reward = { xp, marrow, healed: 0, up: p.level - lv, elder: null, missed: [], ...prizes(p) }; p.stats.shadows = (p.stats.shadows || 0) + 1; run.phase = 'reward';
 }
-// for the harder fights: two weapons to choose from, or a trinket
-const prizes = p => { const a = offerArms(p, 2); return { arms: a, trinkets: offerTrinkets(p, 3 - a.length) }; };
+// something to wear that somebody in the team could have on, or null
+const lineOf = p => toFind(p).filter(id => p.run.team.some(t => canWear(t.id, id)));
+const offerPiece = (p, chance = 1) => { const L = lineOf(p); return L.length && rnd(p.run) < chance ? pick(p.run, L) : null; };
+// three things to choose from: something to wear if there is any left to find, and trinkets
+const offerThings = (p, chance = 1) => { const id = offerPiece(p, chance); return id ? [id, ...offerTrinkets(p, 2)] : offerTrinkets(p, 3); };
+const takeThing = (p, id) => CLOTHES[id] ? gainPiece(p, id) : takeTrinket(p, id);
+const prizes = p => ({ trinkets: offerThings(p, .5) }); // for the harder fights
 function nextStep(p) { p.run.step++; p.run.told = null; offerPaths(p); }
 const heal = (p, n) => { const run = p.run, b = run.hp; run.hp = Math.min(maxHp(p), run.hp + Math.round(n)); return run.hp - b; };
 
@@ -185,6 +198,7 @@ function runEvent(p, oi) {
     else if (k === 'marrow') { p.marrow = Math.max(0, p.marrow + n); out.got.push(`${n > 0 ? 'Found' : 'Paid'} ${Math.abs(n)} marrow`); say(k, n, { at: p.marrow }); }
     else if (k === 'xp') { gainXp(p, n); out.got.push(`+${n} experience`); say(k, n); }
     else if (k === 'trinket') { const t = offerTrinkets(p, 3)[ri(run, 3)]; if (t) { takeTrinket(p, t); say(k, 1, { id: t }); out.got.push(`Found: ${TRINKETS[t].n}. ${modText(TRINKETS[t].m)}`); } }
+    else if (k === 'wear') { const id = run.line && run.line.length ? pick(run, run.line) : offerPiece(p); if (id) { gainPiece(p, id); say(k, 1, { id }); out.got.push(`Found: ${CLOTHES[id].n}`); } else { p.marrow += 25; out.got.push('Found 25 stardust'); say('marrow', 25, { at: p.marrow }); } }
     else if (k === 'word') { const w = learnWord(p); if (w) { out.word = w; say(k, 1); out.got.push(`Part of a Great Word: ${w.name}`); } else out.got.push('You already know every word it had'); }
     else if (k === 'name') { const w = learnName(p); if (w) { out.nm = w; say(k, 1); out.got.push(`${RUNES[w.rune].n} is in the true name of ${ELDERS[w.elder].name}`); } else out.got.push('You already know this name'); }
     else if (k === 'sharpen') { const i = ri(run, run.team.length); sharpen(p, i); say(k, 1, { uid: run.team[i].uid, id: run.team[i].id, lv: run.team[i].lv }); out.got.push(`${beast(run.team[i].id).name} grew stronger`); }
@@ -196,7 +210,7 @@ const eventCost = o => { const m = o[1].match(/marrow-(\d+)/); return m ? +m[1] 
 
 // ---------- battle ----------
 const HP_BASE = { common: 185, uncommon: 210, rare: 265, elder: 430 }, P_BASE = { common: 24, uncommon: 26, rare: 28, elder: 24 };
-const REGION_HP = [1.16, 2.02, 3.15], REGION_P = [1.04, 1.45, 1.95];
+const REGION_HP = [1.08, 1.78, 2.66], REGION_P = [1.04, 1.45, 1.95];
 // a team of one or two has fewer runes to throw, so what it meets is smaller too
 const FEW_HP = [.5, .75], FEW_P = [.7, .85], few = (run, k) => k[run.team.length - 1] || 1;
 const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
@@ -215,6 +229,7 @@ function startBattle(p, ids, ev) {
   const run = p.run, m = mods(p), b = run.battle = { turn: 1, foes: [], me: { block: m.block0 || 0, ward: m.ward0 || 0, thorns: m.thorns0 || 0, regen: m.regen0 || 0, shroud: m.shroud0 || 0, might: m.might0 || 0, burn: 0, poison: 0, frail: 0, numb: 0, snare: 0 }, pile: [], discard: [], hand: [], charge: {}, used: {}, arts: {}, spells: USES + (m.spells || 0) + gifted(p, 'undertow') /* runes you may still use this turn */, redraws: 1 + (m.redraw || 0), drawNext: 0, extra: 0, hurt: 0, named: [], u: 1, over: null, goal: run.node && run.node.goal || null, low: run.hp, news: 0, crown: 0, blow: 0, lit: 0, casts: 0 };
   run.phase = 'battle';
   ids.forEach((id, i) => { const f = makeFoe(p, id, i, ids.length); f.burn += m.foeBurn || 0; f.poison += (m.foePoison || 0) + (gifted(p, 'thousandcap') ? 3 : 0); f.chill += m.foeChill || 0; f.cracked += m.foeCrack || 0; f.drowse += m.foeDrowse || 0; b.foes.push(f); beastNote(p, id).seen++; });
+  if (run.node && run.node.wears) { const f = b.foes[0]; f[CLOTHES[run.node.wears].g] = run.node.wears; }
   for (const t of run.team) { b.charge[t.uid] = Math.min((run.charge && run.charge[t.uid] || 0) + (m.charge0 || 0), sigOf(beast(t.id)).need); for (const r of beast(t.id).runes) b.pile.push({ u: b.u++, r, o: t.uid }); }
   shuffle(run, b.pile);
   b.foes.forEach(f => planMove(p, f));
@@ -387,7 +402,7 @@ function castSpell(p, idxs, ti) {
   b.used[sp.key] = (b.used[sp.key] || 0) + 1;
   p.spells[sp.key] = (p.spells[sp.key] || 0) + 1;
   if (isNew) { gainXp(p, Math.round((sp.great ? 20 : sp.size) * (1 + (m.xp || 0) / 100)), ev); if (m.newDraw && b.extra < 4) { b.extra++; draw(p, m.newDraw, ev); } }
-  strikeArms(p, hs.map(h => h.o), ti, ev); speakName(p, sp.runes, ev);
+  speakName(p, sp.runes, ev);
   settle(p, ev); return ev;
 }
 // Everything on a beast that these runes can set off goes off, before the spell itself lands.
@@ -422,7 +437,7 @@ function useSig(p, uid, ti) {
   const e = {}; for (const x in s.e) e[x] = FLAT.has(x) ? s.e[x] : Math.round(s.e[x] * k);
   ev.push({ k: 'sig', uid, name: s.name, by: B.name, rune: B.runes[0] });
   b.casts = (b.casts || 0) + 1; { const f = b.foes[ti] && !b.foes[ti].dead ? b.foes[ti] : alive(b)[0]; if (f) setOff(p, f, [B.runes[0]], ev); }
-  applyEffects(p, e, ti, { k: 'sig' }, { k, runes: [B.runes[0]], no: b.casts }, ev); if (gifted(p, 'nobody') && !b.over && alive(b).length) { ev.push({ k: 'echo' }); const e2 = {}; for (const x in e) e2[x] = FLAT.has(x) ? e[x] : Math.max(1, Math.round(e[x] * .7)); applyEffects(p, e2, ti, { k: 'sig' }, { k, runes: [B.runes[0]], no: b.casts }, ev); } strikeArms(p, [uid], ti, ev); bigBlow(b, ev); if (m.sigBlock) gain(p, 'block', m.sigBlock, ev);
+  applyEffects(p, e, ti, { k: 'sig' }, { k, runes: [B.runes[0]], no: b.casts }, ev); if (gifted(p, 'nobody') && !b.over && alive(b).length) { ev.push({ k: 'echo' }); const e2 = {}; for (const x in e) e2[x] = FLAT.has(x) ? e[x] : Math.max(1, Math.round(e[x] * .7)); applyEffects(p, e2, ti, { k: 'sig' }, { k, runes: [B.runes[0]], no: b.casts }, ev); } bigBlow(b, ev); if (m.sigBlock) gain(p, 'block', m.sigBlock, ev);
   settle(p, ev); return ev;
 }
 function useArt(p, id, ti) {
@@ -522,6 +537,7 @@ function claimVictory(p) {
   run.pending = [];
   const r = run.reward = { xp, marrow, healed, up: p.level - lv, elder: null, missed: [] };
   if (t === 'elder') { const id = run.elder, was = landOf(p, run.region); p.relics[id] = Math.min(5, (p.relics[id] || 0) + 1); if (p.worn.length < 3 && !p.worn.includes(id)) p.worn.push(id); r.elder = id; r.rank = p.relics[id]; r.first = was < 0; r.harder = run.depth > was; (p.lands = p.lands || {})[run.region] = Math.max(was, run.depth); heal(p, maxHp(p) * .4); }
+  for (const f of b.foes) for (const g in PLACES) if (f[g] && !owned(p, f[g])) gainPiece(p, f[g]); if (t === 'elder' && elderHas(p, run.region)) gainPiece(p, elderHas(p, run.region));
   r.goal = b.goal || null; if (!met) r.none = 1; else if (t === 'elder') r.gifts = run.regionNo < 2 ? offerGifts(p) : []; else if (t === 'lair') Object.assign(r, prizes(p)); else r.spoils = offerSpoils(p);
   run.charge = { ...b.charge }; // what your beasts have built up stays with them until they use it
   run.phase = 'reward'; run.battle = null; raiseSky(p, [...new Set(b.foes.map(f => f.id))].map(id => ({ id, lit: b.kneel ? LIT_MAX + 2 : Math.max(...b.foes.filter(f => f.id === id).map(f => f.lit || 0)) })));

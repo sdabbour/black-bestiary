@@ -307,10 +307,46 @@ mole: [-40, -96, 40, 12, k => { const p = bend([[-30, 12], [-32, -30], [-24, -66
       const pos = T.map((_, i) => { const [x, y] = this.at(i, s.t), a = s.is(0), k = a && i === pick ? s.k(.7, 1.5) : a ? s.k(1.5, 2.1) : 0, l = s.lead ? s.from() : [-200, -80]; return a && i === pick ? [lerp(x, l[0], k), lerp(y, l[1], k) - Math.sin(k * Math.PI) * 90, 1 - s.k(1.4, 1.6)] : [lerp(x, 0, k), lerp(lerp(-90, y, o), -86, k), (1 - s.k(1.9, 2.2)) * o]; });
       // the others really are holding hands
       for (let i = 0; i < pos.length - 1; i++) { const a = pos[i], b = pos[i + 1], let1 = s.is(0) && (i === pick || i + 1 === pick) ? s.k(.35, .7) : 0, al = Math.min(a[2], b[2]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 20 + Math.sin(s.t * 2) * 3]; for (const [p, d] of [[a, 1], [b, -1]]) { const h = [lerp(m[0], p[0] + d * 28, let1), lerp(m[1], p[1] + 34 + Math.sin(s.t * 12) * 4, let1)]; s.curve([[p[0] + d * 22, p[1] + 8], [(p[0] + h[0]) / 2 + d * 8, (p[1] + h[1]) / 2 + 10], h], 3.4, '#ffe0a0', al); s.ell(h[0], h[1], 4.6, 4.6, '#ffefc8', al); } }
-      pos.forEach(([x, y, a], i) => { const z = 23 + (s.hov[i] || 0) * 8 + (s.is(0) && i === pick ? 4 : 0); s.orb(trinkIcon(T[i]), x, y, z, a); });
+      pos.forEach(([x, y, a], i) => { const z = 23 + (s.hov[i] || 0) * 8 + (s.is(0) && i === pick ? 4 : 0); s.orb(CLOTHES[T[i]] ? 'hat' : trinkIcon(T[i]), x, y, z, a); });
     },
     front(s) { s.put('front', 0, 4); },
-    acts: [{ s: 3, do: [[0, s => s.say('shine')], [.4, s => s.say('sigh', 0, .5)], [.75, s => s.say('whoosh')], [1.45, s => { const p = s.from(); s.give('trinket', p[0], p[1] - 40); }], [2.05, s => s.say('thud')]] }]
+    acts: [{ s: 3, do: [[0, s => s.say('shine')], [.4, s => s.say('sigh', 0, .5)], [.75, s => s.say('whoosh')], [1.45, s => { const p = s.from(); s.give(CLOTHES[(P.run.offer || [])[s.res.pick]] ? 'wear' : 'trinket', p[0], p[1] - 40); }], [2.05, s => s.say('thud')]] }]
+  },
+  // ---------- Somebody's Washing Line ----------
+  washing: {
+    // what hangs there is what can be had: run.line. Between the pieces, a sheet and two towels that nobody wants
+    y: (x, t) => -276 + 30 * (1 - ((x - 6) / 176) ** 2) + Math.sin(t * .9 + x * .01) * 1.6, at: (i, n) => (i - (n - 1) / 2) * 100 - 6,
+    parts: {
+      post: [-34, -318, 34, 18, k => { k.taper([[2, 14], [-3, -120], [0, -300]], 21, 12, k.side(-9, 9, 'wood', .28, -.55)); for (const d of [-1, 1]) k.taper([[0, -270], [d * 14, -290], [d * 19, -312]], 9, 4, k.side(-9, 14, 'wood', .25, -.5)); for (let i = 0; i < 9; i++) k.curve([[-6 + i * 1.5, 8], [-7 + i * 1.4, -100], [-4 + i, -260]], .9, k.c('wood', i % 3 ? -.65 : .25, .6)); for (let i = 0; i < 4; i++) k.hoop(0, -276 + i * 2.6, 8.4, 3, 2, k.c('straw', i % 2 ? .1 : -.25)); k.grass(-24, 24, 14, 18, 24); }],
+      sheet: [-46, -8, 46, 132, k => { const p = bend([[-40, 0], [-14, 4], [14, 4], [40, 0], [38, 60], [41, 120], [16, 125], [-10, 119], [-40, 124], [-37, 60]], 1, 5); k.folds(p, 'white', 5, .55); k.line([[-39, 112], [0, 112], [39, 110]], 2, k.c('blue', .2, .6)); }],
+      towel: [-30, -8, 30, 92, k => { const p = [[-25, 0], [25, 0], [24, 84], [-24, 84]]; k.folds(p, 'blue', 4, .6); for (const y of [58, 64, 70]) k.line([[-24, y], [24, y]], 2.4, k.c('page', .1, .85)); for (let i = 0; i < 17; i++) k.line([[-24 + i * 3, 83], [-24 + i * 3 + k.rr(-1, 1), 90]], 1.4, k.c('blue', k.rr(-.2, .3))); }],
+      peg: [-5, -10, 5, 12, k => { for (const d of [-1, 1]) k.taper([[d * 1.4, -8], [d * 1.7, 0], [d * 2.6, 10]], 3, 2.4, k.c('straw', d < 0 ? .35 : -.1)); k.line([[-3, -1], [3, -1]], 1.5, k.c('iron', .3)); }],
+      bag: [-20, -8, 20, 50, k => { k.folds(bend([[-12, 2], [12, 2], [17, 28], [10, 44], [-11, 44], [-17, 28]], 1, 5), 'red', 4, .6); k.curve([[-12, 2], [0, 8], [12, 2]], 2.4, k.c('straw', .2)); for (let i = 0; i < 4; i++) k.taper([[-7 + i * 5, 6], [-9 + i * 6, -7]], 3, 2.2, k.c('straw', .1 + i * .08)); }],
+      basket: [-62, -52, 62, 14, k => { const p = bend([[-54, -36], [54, -36], [44, 6], [0, 11], [-44, 6]], 1, 4); k.poly(p, k.c('straw', -.45)); k.clip(p, () => { for (let y = 0; y < 8; y++) for (let x = -11; x < 11; x++) k.ell(x * 6 + (y % 2) * 3, -34 + y * 6, 3.6, 2.7, k.c('straw', (x + y) % 2 ? k.rr(0, .25) : k.rr(-.3, -.1))); }); k.poly([[-58, -40], [58, -40], [56, -32], [-56, -32]], k.lin(0, -40, 0, -32, k.c('straw', .4), k.c('straw', -.2))); for (const d of [-1, 1]) k.hoop(d * 52, -36, 7, 12, 3.4, k.c('straw', .1), Math.PI, TAU); }],
+      grass: [-226, -34, 226, 16, k => { k.grass(-220, 220, 12, 130, 20); }]
+    },
+    pic: id => { ART.load('a/' + id).catch(() => { }); return ART.ims['a/' + id]; },
+    draw(s) {
+      const L = P.run.line || [], n = L.length, got = (s.res.d || []).find(e => e.k === 'wear'), mine = got ? L.indexOf(got.id) : -1, wind = .05 + .03 * Math.sin(s.t * .35), flop = s.is(0) && !s.res.won ? s.k(1.05, 1.5) : 0, lead = s.lead ? s.from() : [-190, -80];
+      s.shade(-172, 6, 46, .7); s.shade(184, 6, 46, .7); s.shade(6, 8, 170, .4); s.put('post', -172, 0); s.put('post', 184, 0, 0, -1, 1);
+      const pull = s.is(0) ? s.k(.75, 1) * (1 - s.k(1.1, 1.3)) * 16 : 0, Y = x => this.y(x, s.t) + pull * (1 - ((x - 6) / 176) ** 2); s.curve(Array.from({ length: 13 }, (_, i) => { const x = -166 + i * 28.7; return [x, Y(x)]; }), 2.6, '#c9b48c');
+      const fold = i => s.is(2) ? s.k(.5 + i * .42, 1.15 + i * .42) : 0, hang = (name, x, i, z = 1) => { const f = fold(i), y = Y(x) + 2, X = lerp(x, 96, f), Q = lerp(y, -40, f) - Math.sin(f * Math.PI) * 46; if (f < .98) { s.put(name, X, Q, Math.sin(s.t * 1.1 + i * 1.7) * wind * (1 - f), z * lerp(1, .5, f), z * lerp(1, .14, f)); if (f < .05) for (const d of [-1, 1]) s.put('peg', x + d * 24 * z, y - 2, d * .06); } };
+      hang('towel', -150, 0, .8); if (n > 2) hang('towel', 44, 2, .62); if (flop < .01) hang('sheet', n > 1 ? this.at(.5, n) : 60, 1, .62);
+      L.forEach((id, i) => {
+        const im = this.pic(id), x = this.at(i, n), y = Y(x), f = fold(i + 1), t = i === mine ? s.is(0) ? s.k(1.05, 1.75) : s.is(1) ? s.k(1.35, 2.35) : 0 : 0, up = s.h(0) * Math.sin(s.t * 5 + i) * .05 + s.h(1) * .02, z = (CLOTHES[id].g === 'body' ? 136 : 104) * (1 + (i === mine && s.a >= 0 ? .1 * s.k(.5, 1) : 0)); if (!im || t >= 1 || f >= .98) return;
+        const X = lerp(lerp(x, lead[0], t), 96, f), Q = lerp(lerp(y + 6, lead[1] - 70, t), -46, f) - Math.sin(t * Math.PI) * (s.is(1) ? 20 : 60) - Math.sin(f * Math.PI) * 46, g = s.g;
+        if (t < .02 && f < .02) s.glow(x, y + 66, 70, '#ffc4dc', .14 + .1 * Math.sin(s.t * 1.6 + i * 2) + s.h(0) * .2 + s.h(1) * .2); g.save(); g.translate(X, Q); g.rotate(Math.sin(s.t * 1.2 + i * 2.1) * wind * (1 - t) + up + t * .3); const k = z * (1 - t * .3) * lerp(1, .5, f); g.scale(1, lerp(1, .2, f)); g.globalAlpha = 1 - smooth(.85, 1, t); g.drawImage(im, -k / 2, -k * .06, k, k); g.restore();
+        if (t < .02 && f < .02) { for (const d of [-1, 1]) s.put('peg', x + d * 22, y - 1, d * .07); const p = (s.t * .55 + i * .37) % 1; s.ell(x + (i - 1) * 9, y + 112 + p * p * (-y - 116), 1.7, 2.6, '#cfe4ff', .7 * (1 - p * .6)); }
+      });
+      const lit = s.h(1) * .5 + s.ki(1, .4, .9) * (1 - s.k(1.6, 2.4)); s.glow(152, Y(152) + 28, 60, '#ffe0a0', lit); s.put('bag', 152, Y(152) + 2, Math.sin(s.t * 1.3) * .04); s.glow(96, -34, 90, '#ffe9a8', s.h(2) * .3 + s.ki(2, .6, 2.4) * .3); s.put('basket', 96, 2);
+      s.every('drip', 3, 6, () => { if (s.a < 0) s.say('drip', 0, .35); });
+    },
+    front(s) { s.put('grass', 0, 8); if (s.is(0) && !s.res.won) { const f = s.k(1.05, 1.5), a = 1 - s.k(3.1, 3.4), [x, y] = s.lead ? s.from() : [-60, -60]; if (f > 0 && a > 0) s.put('sheet', lerp(30, x, f), lerp(-250, y - 66, f * f), Math.sin(s.q * 9) * .05 * (1 - s.k(1.6, 2.4)), 1.3, 1.05, a); } },
+    acts: [
+      { s: 3.7, do: [[0, s => s.walk(s.lead, s.res.won ? -30 : 0, -6, .8, { hops: 3 })], [.8, s => s.say('creak')], [1.05, s => { s.say(s.res.won ? 'whoosh' : 'rustle'); if (!s.res.won) s.act(s.lead, 'cower', { slow: .7 }); }], [1.5, s => { if (!s.res.won) { s.say('splash'); s.shake(); s.give('hp'); } }], [1.72, s => { if (s.res.won) { const p = s.from(); s.give(null, p[0], p[1] - 60); s.act(s.lead, 'cheer'); } }], [2.9, s => { s.say('rustle', 0, .5); s.home(s.lead, .7, { arc: 20 }); }]] },
+      { s: 3.6, do: [[0, s => { s.toss('star', s.from(), [152, -236], 9, { up: 110, gap: .04, e: 10 }); s.give('marrow'); s.say('coin', 140); }], [1.3, s => { s.say('clink'); s.say('rustle'); }], [2.3, s => { const p = s.from(); s.give(null, p[0], p[1] - 60); s.act(s.lead, 'cheer'); }]] },
+      { s: 3.6, do: [[0, s => s.walk(s.lead, 28, -4, .8, { hops: 3 })], ...[.6, 1, 1.42, 1.84].map(t => [t, s => s.say('rustle', 60, .7)]), [2.5, s => { s.say('shine', 90, .6); s.give('xp', 96, -60); }], [2.8, s => s.home(s.lead, .7)]] }
+    ]
   },
   // ---------- A whispering stone ----------
   stone: {

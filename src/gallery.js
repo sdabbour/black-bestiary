@@ -5,11 +5,11 @@ const L64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', 
 const levels = (s, n) => { const q = new Uint8Array(n); let i = 0; for (const c of s) { const v = L64.indexOf(c); if (v > 47) i += RUNZ[v - 48]; else for (let k = 0; k <= v % 3; k++) q[i++] = v / 3 | 0; } return q; };
 const bitsOf = (s, n) => { const q = new Uint8Array(n); for (let i = 0; i < n; i++) q[i] = L64.indexOf(s[i / 6 | 0]) >> 5 - i % 6 & 1; return q; };
 const ART = {
-  urls: {}, ims: {}, waits: {}, mixes: {}, rigs: {}, cuts: {},
+  urls: {}, ims: {}, waits: {}, mixes: {}, rigs: {}, cuts: {}, covers: {},
   // where a picture is. Pictures packed into the page are unwrapped the first time they are wanted
   url(n) { if (this.urls[n]) return this.urls[n]; if (!PICS[n]) return BLANK; if (!PACKED) return this.urls[n] = 'art/' + PICS[n]; const b = atob(PICS[n]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return this.urls[n] = URL.createObjectURL(new Blob([u], { type: 'image/webp' })); },
   // a picture ready to be drawn; the promise settles when it is
-  load(n) { return this.waits[n] || (this.waits[n] = n.includes('~') ? this.recoat(n.slice(2)) : n.startsWith('b/fuse:') ? this.blend(n.slice(2)) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { this.ims[n] = im; ok(im); }; im.onerror = () => { delete this.waits[n]; no(new Error('no picture ' + n)); }; im.src = this.url(n); })); },
+  load(n) { return this.waits[n] || (this.waits[n] = n.includes('~') ? this.dressed(n.slice(2)) : n.startsWith('b/fuse:') ? this.blend(n.slice(2)) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { this.ims[n] = im; ok(im); }; im.onerror = () => { delete this.waits[n]; no(new Error('no picture ' + n)); }; im.src = this.url(n); })); },
   // a beast's picture if it is here already, or null while it is on its way
   get(id) { const n = 'b/' + id; if (this.ims[n]) return this.ims[n]; this.load(n).catch(() => { }); return null; },
   want(ids) { for (const id of ids) this.get(id); this.glows(); },
@@ -24,20 +24,19 @@ const ART = {
   },
   // a picture made here and not in the atelier: it takes the place of every blank that was waiting for it
   async hang(id, cv, to) { this.mixes[id] = to; const n = 'b/' + id, bl = await new Promise(r => cv.toBlob(r)); this.urls[n] = URL.createObjectURL(bl); this.ims[n] = cv; $$('img[data-art]').forEach(im => { if (im.dataset.art === id) { im.src = this.urls[n]; im.classList.remove('wet'); delete im.dataset.art; } }); return cv; },
-  // ---- a coat (see COATS in arms.js): the same painted animal, its light and dark places leaning toward two other colors. Its own markings still show through ----
-  async recoat(look) {
-    const [id, name] = look.split('~'), A = await this.load('b/' + id), W = A.naturalWidth || A.width, cv = mkCanvas(W, W), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(A, 0, 0); const I = g.getImageData(0, 0, W, W), d = I.data, [hi, lo] = COATS[name].c.map(c => tint3(...hex(c))), n = new Uint32Array(256); let all = 0, u0 = 0, w0 = 0;
-    for (let i = 0; i < d.length; i += 64) if (d[i + 3] > 200) { const c = tint3(d[i], d[i + 1], d[i + 2]); n[c[0] | 0]++; all++; u0 += c[1]; w0 += c[2]; } u0 /= all || 1; w0 /= all || 1; const at = f => { let s = 0, i = 0; while (i < 255 && (s += n[i]) < all * f) i++; return i; }, y0 = at(.06), y1 = Math.max(y0 + 40, at(.94));
-    // light and dark keep their places, most of the hue is the coat's, and what set one marking apart from another is kept
-    const old = this.mixes[id], to = (r, gr, b) => { const c = tint3(r, gr, b), t = (c[0] - y0) / (y1 - y0), k = Math.max(0, Math.min(1, t)), y = lerp(c[0], lerp(lo[0] * .55, hi[0], k) + (t > 1 ? (t - 1) * 40 : t < 0 ? t * 20 : 0), .62), f = Math.min(1, y / 70), u = lerp(lo[1], hi[1], k) * f * .92 + (c[1] - u0) * .38, w = lerp(lo[2], hi[2], k) * f * .92 + (c[2] - w0) * .38; return [y + 1.402 * w, y - .344 * u - .714 * w, y + 1.772 * u]; };
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = to(d[i], d[i + 1], d[i + 2]); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } g.putImageData(I, 0, 0); return this.hang(look, cv, old ? (r, gr, b, k) => to(...old(r, gr, b, k)) : to);
+  // ---- a beast with a coat on (clothes.js): the cloth was cut for this very beast, and its picture lies over the beast's own, together with the shade it throws ----
+  async dressed(look) {
+    const [id, piece] = look.split('~'), [A, C] = await Promise.all([this.load('b/' + id), this.load('c/' + plainOf(id) + '.' + piece)]), W = A.naturalWidth || A.width, cv = mkCanvas(W, W), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(A, 0, 0, W, W); g.drawImage(C, 0, 0, W, W);
+    // the squares of the moving mesh that nothing but the cloth reaches
+    const h = mkCanvas(MESH * 4, MESH * 4), q = h.getContext('2d', { willReadFrequently: true }); q.drawImage(C, 0, 0, MESH * 4, MESH * 4); const d = q.getImageData(0, 0, MESH * 4, MESH * 4).data, L = new Set(); for (let i = 0; i < d.length / 4; i++) if (d[i * 4 + 3] > 10) L.add((i / (MESH * 16) | 0) * MESH + (i % (MESH * 4) >> 2)); this.covers[look] = L;
+    return this.hang(look, cv, this.mixes[id]);
   },
 
   // ---- how it moves: the shape the living stage expects (see live.js) ----
   rig(id) {
     if (this.rigs[id]) return this.rigs[id]; const own = plainOf(id), r = RIGS[own], N = MESH + 1, NN = N * N, body = beast(own).body, q = levels(r.a, NN * 8), A = new Float32Array(NN * 8); for (let k = 0; k < 8; k++) { let P = Float32Array.from(q.subarray(k * NN, k * NN + NN), v => v / 15); if (k > 0 && k < 4) for (const d of [1, N, 1, N]) P = P.map((v, i) => { const c = d === 1 ? i % N : i / N | 0; return v * .5 + (P[c ? i - d : i] + P[c < MESH ? i + d : i]) * .25; }); for (let i = 0; i < NN; i++) A[i * 8 + k] = P[i]; }
     const at = (u, v) => { const x = clamp1(u) * MESH, y = clamp1(v) * MESH, i = Math.min(MESH - 1, x | 0), j = Math.min(MESH - 1, y | 0), f = x - i, g = y - j, o = []; for (let m = 0; m < 8; m++) o.push(lerp(lerp(A[(j * N + i) * 8 + m], A[(j * N + i + 1) * 8 + m], f), lerp(A[((j + 1) * N + i) * 8 + m], A[((j + 1) * N + i + 1) * 8 + m], f), g)); return o; };
-    const on = bitsOf(r.c, MESH * MESH), cells = []; on.forEach((v, i) => { if (v) { const a = (i / MESH | 0) * N + i % MESH; cells.push(a, a + 1, a + N, a + 1, a + N + 1, a + N); } }); const p = r.p, P = i => [p[i * 2], p[i * 2 + 1]];
+    const on = bitsOf(r.c, MESH * MESH), cells = []; for (const i of this.covers[id] || []) on[i] = 1; on.forEach((v, i) => { if (v) { const a = (i / MESH | 0) * N + i % MESH; cells.push(a, a + 1, a + N, a + 1, a + N + 1, a + N); } }); const p = r.p, P = i => [p[i * 2], p[i * 2 + 1]];
     let jaw = null, mask = null; const mw = 320; if (r.j) { const [x, y, w, h] = r.j.b, b = bitsOf(r.j.m, w * h), lip = []; mask = new Uint8Array(mw * mw); b.forEach((v, i) => { if (v) mask[(y + (i / w | 0)) * mw + x + i % w] = 255; }); for (let i = 0; i < r.j.l.length; i += 2) lip.push([r.j.l[i], r.j.l[i + 1]]); const thick = ([u, v]) => { const X = Math.round(u * mw), Y = Math.round(v * mw); let t = 0; while (t < 9 && mask[(Y + t + 1) * mw + X]) t++; return t; }; while (lip.length > 4 && thick(lip[0]) < 4) lip.shift(); /* a tongue hanging out is not where the mouth begins */ jaw = { dumb: body === 'treant' || body === 'golem', o: lip[lip.length - 1].slice(), lip, teeth: false, s: r.s, big: { crow: .55, heron: .55, swan: .55, cockatrice: .55, phoenix: .55, griffin: .7, toad: .5, fish: .6, angler: .6, whale: .5 }[body] || .85 }; }
     // where the head is, for beasts without a face to go by
     let hx = 0, hy = 0, hn = 0; const side = [[0, 0], [0, 0]]; for (let i = 0; i < NN; i++) { const x = i % N / MESH, y = (i / N | 0) / MESH; if (A[i * 8] > .7) { hx += x; hy += y; hn++; } for (let w = 0; w < 2; w++) { const k = A[i * 8 + 2 + w]; side[w][0] += k * (x - p[4 + w * 2]); side[w][1] += k; } } const H = hn ? [hx / hn, hy / hn] : [.3, .4], E = r.e.slice().sort((a, b) => a[0] - b[0]), e0 = E[0];
@@ -54,8 +53,6 @@ const ART = {
   // the bare shape of a beast, in one color
   cut(id, color, px = 300) { const k = id + color + px; if (this.cuts[k]) return this.cuts[k]; const im = this.get(id); if (!im) return null; const cv = mkCanvas(px, px), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, px, px); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, px, px); return this.cuts[k] = cv; }
 };
-// whose body it is, under any coat and any second set of colors
-const plainOf = id => { id = bare(id); return id.startsWith('fuse:') ? id.split(':')[1] : id; };
 const LIDLESS =new Set(['crab', 'snail', 'jelly', 'kraken', 'beetle', 'moth', 'golem', 'treant', 'fish', 'angler', 'whale']);
 const tint3 = (r, g, b) => { const y = .299 * r + .587 * g + .114 * b; return [y, (b - y) * .564, (r - y) * .713]; };
 const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 1 1'/%3E";

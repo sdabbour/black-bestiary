@@ -253,7 +253,7 @@ function hybridOf(id) {
     lore: `${A.name} and ${B.name} would both like it known that this was not their idea.`
   };
 }
-const beast = id => id.includes('~') ? beast(id.split('~')[0]) /* the same beast in another coat (arms.js) */ : id.startsWith('fuse:') ? hybridOf(id) : BEASTS[id] || ELDERS[id];
+const beast = id => id.includes('~') ? beast(id.split('~')[0]) /* the same beast with a coat on (clothes.js) */ : id.startsWith('fuse:') ? hybridOf(id) : BEASTS[id] || ELDERS[id];
 
 const OLD_IDS = {
   'slagtoad': 'forge-salamander',

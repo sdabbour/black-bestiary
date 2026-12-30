@@ -20,7 +20,10 @@ const gemOf = id => { const f = Object.keys(TRINKETS[id].m).find(k => REGIONS[k]
 function trinketCard(id, a, i, h) { // the colour is the region it belongs to, and the beasts on the card are the ones that can use it
   const T = TRINKETS[id], home = homeOf(id), us = usersOf(P.run, id), foot = us && us.length ? us.slice(0, 3).map(t => fig(t, 160)).join('') : ''; return offerCard(a, { i, h, c: home ? REGIONS[home].c : '#ffe0a0', art: `<i class="gem">${gemOf(id)}</i>`, n: T.n, t: modRunes(T.m), foot });
 }
-const trinketCards = (ids, a) => `<div class="offers">${ids.map((t, i) => trinketCard(t, a + ':' + i, i)).join('')}</div>`;
+// something to wear: what it looks like, and what it does
+const pieceCard = (id, a, i, h, foot = '') => offerCard(a, { i, h, cls: 'tWear', c: '#ff9fc4', art: wearPic(id), n: CLOTHES[id].n, t: perkOf(id) + (P.run ? ' To put on at home.' : ''), foot });
+const thingCard = (id, a, i, h) => (CLOTHES[id] ? pieceCard : trinketCard)(id, a, i, h);
+const trinketCards = (ids, a) => `<div class="offers">${ids.map((t, i) => thingCard(t, a + ':' + i, i)).join('')}</div>`;
 const spoilCards = r => `<div class="offers">${r.spoils.map((s, i) => { const run = P.run, a = 'spoil:' + i; if (s.k === 'trinket') return trinketCard(s.id, a, i);
   if (s.k === 'sharpen') { const t = run.team[s.i]; return offerCard(a, { i, cls: 'tTrain', c: RUNES[beast(t.id).runes[0]].c, art: fig(t, 260), n: 'Train ' + esc(callOf(t)), t: 'Its runes and its big move hit harder.', foot: `<span class="lvUp">${t.lv}${ico('might')}${t.lv + 1}</span>` }); }
   const mx = maxHp(P), to = Math.min(mx, run.hp + s.n); return offerCard(a, { i, cls: 'tHeal', c: '#8ff0a8', art: `<i class="gem">${ico('heal')}</i>`, n: 'Catch your breath', t: `Heal ${to - run.hp} health.`, foot: `<span class="hpTo"><i style="width:${to / mx * 100}%"></i><u style="width:${run.hp / mx * 100}%"></u></span>` }); }).join('')}</div>`;

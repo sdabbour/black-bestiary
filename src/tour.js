@@ -34,7 +34,7 @@ const SPOTS = {
   left: () => ({ at: '#core', round: 1, n: 'Runes left', t: `You can use <b>${USES + (mods(P).spells || 0) + gifted(P, 'undertow')} runes</b> each turn, together or one by one. The rest stay in your hand.` }),
   combo: () => ({ at: '#hand', round: 1, pad: 2, n: 'Combos', t: 'Draw through two or three runes to join them into one spell. Two make each other <b>10%</b> stronger, three <b>20%</b>, and a spell you have never cast before is <b>25%</b> stronger still.' }),
   kin: () => ({ at: '.kin.l .mate', round: 1, pad: 4, n: 'Your beast and its big move', t: 'Every rune belongs to one of your beasts. Using it fills the ring around that beast, and so does every beast you beat. When the ring is full, tap the beast.' }),
-  arm: () => ({ at: '.armB', round: 1, n: 'A weapon', t: 'The first time each turn that you use a rune of this beast, its weapon strikes too. It goes grey until your next turn.' }),
+  onIt: () => { const f = P.run.battle.foes.find(x => !x.dead && wornOf(x).length); return f && { at: `#foe${f.i} .onIt`, n: 'It is wearing something', t: `Beat it, and the ${CLOTHES[wornOf(f)[0]].n} is yours.` }; },
   me: () => ({ at: '#me .bar', n: 'Your health', t: 'One bar for all of your beasts, and it lasts the whole journey. At nothing, the journey ends.' }),
   swap: () => ({ at: '#swapB', n: 'Swap', t: 'Pick runes you do not want, then tap this to trade them in. Once each turn.' }),
   end: () => ({ at: '#endB', n: 'End turn', t: 'Your turn ends by itself when your runes are used up. Tap this to end it sooner.' }),
@@ -42,4 +42,4 @@ const SPOTS = {
   name: () => ({ at: '.trueName', n: 'Its true name', t: 'Four runes, hidden. Every one of them you cast hurts the Elder, and all four bring it to its knees.' }),
   book: () => ({ at: '[data-a=spells]', n: 'Your spellbook', t: 'Every spell you have found, what sets off what, and what each rune does.' })
 };
-const fightTour = () => { if (U.busy || TOUR.on || RING.p) return; clearTimeout(overT); U.sel = []; syncHand(); TOUR.run(['foe', 'next', 'weak', 'habit', 'stars', 'ails', 'name', 'goal', 'runes', 'left', 'combo', 'kin', 'arm', 'me', 'swap', 'end', 'book'].map(k => SPOTS[k]())).then(() => turnOver()); };
+const fightTour = () => { if (U.busy || TOUR.on || RING.p) return; clearTimeout(overT); U.sel = []; syncHand(); TOUR.run(['foe', 'next', 'weak', 'habit', 'onIt', 'stars', 'ails', 'name', 'goal', 'runes', 'left', 'combo', 'kin', 'me', 'swap', 'end', 'book'].map(k => SPOTS[k]())).then(() => turnOver()); };
