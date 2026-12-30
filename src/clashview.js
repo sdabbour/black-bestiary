@@ -16,7 +16,7 @@ function clashCoach() {
   if (b.turn > 1) return ''; const f = b.foes[U.target], h = f && habitsIn(P, f.id).find(h => (P.tips['h:' + h] || 0) < 3); return h ? `<b>${HABITS[h].n}.</b> ${HABITS[h].t}` : '';
 }
 function meetHabits() { const b = P.run.battle; for (const h of new Set(b.foes.flatMap(f => habitsIn(P, f.id)))) P.tips['h:' + h] = (P.tips['h:' + h] || 0) + 1; }
-const floatOver = (F, text, cls, at = .2) => { const B = $('.body', F).getBoundingClientRect(), d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; $('#fx').append(d); const half = d.offsetWidth / 2 + 8, under = $('.plate', F), low = under ? under.getBoundingClientRect().bottom + 34 : 0; d.style.left = Math.max(half, Math.min(innerWidth - half, B.left + B.width / 2)) + 'px'; d.style.top = Math.max(low, B.top + B.height * at) + 'px'; setTimeout(() => d.remove(), 1100); };
+const floatOver = (F, text, cls, at = .2) => { const B = $('.body', F).getBoundingClientRect(), d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; toFx(d); const half = d.offsetWidth / 2 + 8, under = $('.plate', F), low = under ? under.getBoundingClientRect().bottom + 34 : 0; d.style.left = Math.max(half, Math.min(innerWidth - half, B.left + B.width / 2)) + 'px'; d.style.top = Math.max(low, B.top + B.height * at) + 'px'; setTimeout(() => d.remove(), 1100); };
 // the parts of a fight that are new here, played when they happen
 const CLASH = {
   async setoff(e, F) {

@@ -71,5 +71,5 @@ Object.assign(LIVE, {
     } finally { document.removeEventListener('pointerdown', hurry); if (end || big) { this.easy(26); this.duskTo = 0; } if (!this.list.includes(a)) return; const left = a; setTimeout(() => { left.gone = true; }, 900); }
   },
   look2(a, was) { const s = a.home && this.spot(a); return s ? { x: s.x, y: s.base - s.w * .3, r: s.r } : was; }, // where it lay, now that the view has moved
-  word(t, s, c, big) { const d = document.createElement('div'); d.className = 'fell' + (big ? ' big' : ''); d.textContent = t; d.style.cssText = `--c:${c};left:${Math.max(90, Math.min(innerWidth - 90, s.x))}px;top:${s.base - s.w * .5}px`; $('#fx') && $('#fx').append(d); setTimeout(() => d.remove(), 1500); }
+  word(t, s, c, big) { const d = document.createElement('div'); d.className = 'fell' + (big ? ' big' : ''); d.textContent = t; d.style.cssText = `--c:${c};left:${Math.max(90, Math.min(innerWidth - 90, s.x))}px;top:${s.base - s.w * .5}px`; toFx(d); setTimeout(() => d.remove(), 1500); }
 });

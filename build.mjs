@@ -2,7 +2,7 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'things', 'clash', 'arms', 'engine', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'pace', 'daylight', 'wear', 'falls', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+const js = ['spells', 'beasts', 'things', 'clash', 'arms', 'engine', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'pace', 'daylight', 'wear', 'falls', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
 // the pictures: beasts (b large, s small), places (p), weapons and crowns (a) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.
 import crypto from 'crypto';
@@ -12,7 +12,7 @@ const snd = {}, adir = new URL('./sound/res/', import.meta.url); if (fs.existsSy
 const named = fs.readFileSync(new URL('./src/rigs.js', import.meta.url), 'utf8').match(/^'[^']+'/gm).map(s => s.slice(1, -1)), lost = [...named.flatMap(n => ['b/' + n, 's/' + n]), ...['forge', 'deep', 'wild', 'grave', 'sky', 'veil'].flatMap(r => ['', '-elder', '-wide', '-elder-wide'].map(k => 'p/' + r + k)), 'glow'].filter(n => !art[n]);
 if (lost.length) { console.error('MISSING PICTURES', lost.length, lost.slice(0, 40).join(' ')); if (!process.argv.includes('--draft')) process.exit(1); }
 const pack = (m, inside) => JSON.stringify(Object.fromEntries(Object.entries(m).map(([n, a]) => [n, inside ? a.data.toString('base64') : a.file]))), pics = inside => `const PACKED = ${inside}, PICS = ${pack(art, inside)}, SOUNDS = ${pack(snd, inside)};\n`, HERE = '/*PICTURES*/';
-const css = ['style', 'altar', 'yours', 'told'].map(f => fs.readFileSync(at(f + '.css'), 'utf8')).join('');
+const css = ['style', 'altar', 'yours', 'told', 'install'].map(f => fs.readFileSync(at(f + '.css'), 'utf8')).join('');
 const html = `<!DOCTYPE html>
 <html lang="en" data-style="eclipse">
 <head>

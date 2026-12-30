@@ -15,6 +15,7 @@ What is being built on the `your-beasts` branch. Nothing here is live until the 
 - [x] **Guarding shows its zones.** Where "good" and "perfect" are, which beast is being hit, for how much, and afterwards what your tap was worth or whether it was early or late.
 - [x] **Sleep makes sense.** How far a beast is from falling asleep, that it is asleep, that it will miss exactly one turn, and when it wakes.
 - [x] **Combos are explained.** What joining runes gives, what sets off what, and the sum behind a big number.
+- [x] **A tutorial for the star tracing** after a fight, with the clock stopped while you read.
 - [x] **A tutorial that names things.** Points at each part of the fight in turn and says what it is for. Can be played again.
 
 ## 3. Shadows
@@ -30,12 +31,13 @@ What is being built on the `your-beasts` branch. Nothing here is live until the 
 
 ## 5. Easy to install
 
-- [ ] **One Install button** that is always easy to find. One tap on Android and on computers.
-- [ ] **On iPhone,** where Apple does not let a site install itself: a picture guide that points at the real buttons, and your progress comes along.
+- [x] **One Install button** that is always easy to find. One tap on Android and on computers.
+- [x] **On iPhone,** where Apple does not let a site install itself: a picture guide that points at the real buttons, and your progress comes along.
 
 ## Before merging
 
-- [ ] Old saves still open, with everything in them
-- [ ] A careful player still wins far more often than a careless one (`test/sim.mjs`)
-- [ ] Random tapping breaks nothing (`test/clicker.js`)
-- [ ] The README and the help pages match the game
+- [x] Old saves still open, with everything in them
+- [x] A careful player still wins far more often than a careless one (`test/sim.mjs`)
+- [x] Random tapping breaks nothing (`test/clicker.js`)
+- [x] The README and the help pages match the game
+- [ ] Try the iPhone Install steps on a real iPhone: does the save come along?

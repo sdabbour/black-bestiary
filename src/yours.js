@@ -69,7 +69,7 @@ function endView(run) {
   L.sort((x, y) => !!y.isNew - !!x.isNew); return `<div class="center story homeV">${journeyRow(run)}<h1>${run.won ? 'You made it home' : 'You need a rest'}</h1><p class="lead">${run.won ? `All three lands cleared. Challenge ${run.depth + 1} is open. ${TWISTS[run.depth + 1] || 'The beasts there are tougher still.'}` : 'Your beasts carry you home.'}</p>
     <h2>${fresh ? `${fresh === 1 ? 'A new beast is' : `${fresh} new beasts are`} yours for good` : 'Home together'}</h2><div class="homeL n${L.length}">${L.map((x, i) => `<button class="homeB ${x.isNew ? 'isNew' : ''}" data-a="cameHome:${x.b.uid}" style="--c:${REGIONS[typeOf(x.b.id)].c};--i:${i}">${spot(beast(x.b.id).region)}${fig(x.b, 260, true)}${x.isNew ? '<em>New</em>' : ''}<b>${esc(callOf(x.b))}</b><small>${x.up ? `Level ${x.b.lv - 1} ${ico('might')} ${x.b.lv}` : `Level ${x.b.lv}`}</small></button>`).join('')}</div>${fresh ? '' : '<p class="dim">Every beast still with you when a journey ends is yours to keep. Win them over by tracing their stars.</p>'}
     <div class="tally"><span><b>${run.found.spells}</b> new spells</span><span><b>${run.marrow}</b> stardust</span></div>${looks.length ? `<p class="earned">${looks.slice(0, 5).map(c => CROWNS[c] ? `<span class="crownT">${armPic('c-' + c + '-back')}${armPic('c-' + c)}</span>` : `<i class="hue" style="--a:${COATS[c].c[0]};--b:${COATS[c].c[1]}"></i>`).join('')}<span>New looks for your beasts</span></p>` : ''}
-    <div class="row">${btn('goHome', 'Go home', 'big')}</div></div>`;
+    <div class="row">${btn('goHome', 'Go home', 'big')}${INSTALL.button()}</div></div>`;
 }
 
 const YOURS = {

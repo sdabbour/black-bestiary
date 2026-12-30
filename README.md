@@ -2,7 +2,7 @@
 
 A phone game about mythical beasts. Draw runes into spells, befriend beasts by tracing their stars, and wake the Elders.
 
-**Play it:** https://sdabbour.github.io/runewild/ (made for a phone held upright; it can be added to the home screen and works with no signal)
+**Play it:** https://sdabbour.github.io/runewild/ (made for a phone held upright; the Install button puts it on the home screen, and it works with no signal)
 
 It is plain JavaScript with nothing to install. You only need [Node](https://nodejs.org) 22 or newer to build it.
 
@@ -65,6 +65,7 @@ The pages published before 27 December 2026, including the first storybook art, 
 ## Rules that protect players
 
 - Never change `SAVE_KEY` in `src/ui.js`. It still has the game's old name, `black-bestiary`, and changing it would lose everybody's progress.
+- An iPhone keeps an app on the home screen apart from Safari. When the Install pictures are shown, `src/install.js` puts the save in the page's address so that it goes along. Do not drop that, or people start again from nothing.
 - Never rename this repository. The page's address would change, and home-screen copies would stop updating.
 - This repository is public, history included. Keep private things out of it.
 
@@ -72,11 +73,16 @@ The pages published before 27 December 2026, including the first storybook art, 
 
 The rules are in `src/engine.js`, and what makes one turn different from the next is in `src/clash.js`:
 
+- **Your beasts.** You choose the first one, and up to three to set out with. Every beast still with you when a journey ends is yours for good. Names, coats and crowns are looks only (`src/arms.js`, `src/wear.js`).
 - **Three runes a turn.** Use them together or one at a time. The rest stay in your hand.
 - **Setting things off.** Burn, chill, poison and sleepiness stay on a beast until a later spell with the right type of rune sets them off (`SETOFF`).
+- **Weapons.** A beast carries one, and it strikes along with that beast the first time each turn you use one of its runes (`src/arms.js`).
+- **Big moves.** A beast's own runes fill the ring around it, and so does every beast you beat.
 - **Habits.** Each shape of beast behaves in its own way (`HABITS`). Some gather for a huge blow, which a hit on the weak spot, or setting something off, will stop.
 - **Gifts.** Beating an Elder clears its land and offers a gift that changes a rule for the rest of the journey (`GIFTS`). Each Elder keeps its own.
 - **Challenges.** The first two add a new rule each (`TWISTS`), and all of them make beasts tougher.
+
+The shadow game has its own rules, in `src/shadow.js`: you slide beasts about to shape their shadows, and nothing strikes until you press the button.
 
 After changing any numbers, check that good choices still matter. A careful player should win far more often than one throwing random runes:
 
@@ -91,8 +97,8 @@ DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is op
 | Folder | What it holds |
 |---|---|
 | `src/` | The game |
-| `art/res/` | Finished pictures of beasts and places, which the game uses |
-| `art/src/` | The C++ tools that draw them (`art/src/pack.sh`) |
+| `art/res/` | Finished pictures of beasts, places, weapons and crowns, which the game uses |
+| `art/src/` | The tools that draw them: beasts and places (`art/src/pack.sh`), weapons and crowns (`art/src/arms.sh`) |
 | `sound/res/` | Finished sounds, which the game uses |
 | `sound/src/` | The scripts that make them (`node sound/src/make.mjs`) |
 | `test/` | Checks and preview pages |
