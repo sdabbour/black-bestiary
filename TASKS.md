@@ -19,8 +19,8 @@ What is being built on the `your-beasts` branch. Nothing here is live until the 
 
 ## 3. Shadows
 
-- [ ] **A tutorial for the shadow game,** with an easy first layout.
-- [ ] **Less janky.** You strike when you say so and not when a finger lifts, beasts slide around things in place of getting stuck, and shadows join and part smoothly.
+- [x] **A tutorial for the shadow game,** with an easy first layout.
+- [x] **Less janky.** You strike when you say so and not when a finger lifts, beasts slide around things in place of getting stuck, and shadows join and part smoothly.
 
 ## 4. Rewarding deaths
 
