@@ -26,12 +26,18 @@ const INSTALL = (() => {
   return {
     on: !PACKED && !alone, kind, alone, apple, ask: null, shown: false, timer: 0,
     button(cls = '') { return this.on ? btn('install', DOWN + 'Install', 'getB ' + cls) : ''; },
+    // the same offer, made by itself: a card that comes down over the first page and the home page. On Android and on a computer it waits until the browser is ready, so its button installs at once
+    card() {
+      const up = $('#get'), want = this.on && !(S.noGet > Date.now()) && (this.ask || this.apple) && !!$('.cover, .den'); document.body.classList.toggle('offered', want); if (!want || up) { if (up && !want) up.remove(); return; }
+      const e = document.createElement('div'); e.id = 'get'; e.innerHTML = `<img src="icon-180.png" alt=""><span><b>${GAME}</b><small>Full screen and offline</small></span>${btn('install', 'Install', 'getGo')}<button class="getNo" data-a="noGet" aria-label="Not now">&#10005;</button>`; document.body.append(e);
+    },
+    later() { S.noGet = Date.now() + 3 * 864e5; save(); this.card(); }, // not for three days. Until then the button under Play is there
     // the one tap. A browser that can install says so a moment after the page opens; if it has not yet, it is given that moment
     async go() {
       if (!this.ask && /droid|bar/.test(kind) && 'onbeforeinstallprompt' in window && !this.waited) { this.waited = true; modal(`<div class="getit wait"><h2>One moment</h2></div>`); for (let i = 0; i < 24 && !this.ask; i++) await new Promise(r => setTimeout(r, 100)); if (!$('.getit.wait')) return; closeModal(); }
-      const a = this.ask; if (!a) return this.guide(); this.ask = null; try { a.prompt(); const r = await a.userChoice; if (r.outcome === 'accepted') this.thanks(); } catch (e) { this.guide(); }
+      const a = this.ask; if (!a) return this.guide(); this.ask = null; try { a.prompt(); const r = await a.userChoice; if (r.outcome === 'accepted') this.thanks(); else this.card(); } catch (e) { this.guide(); }
     },
-    thanks() { if (!this.on) return; this.on = false; $$('.getB').forEach(b => b.remove()); modal(`<div class="getit"><h2>${GAME} is on its way</h2><p>It will be on your home screen in a moment. Open it from there. It plays with no signal.</p></div>`); },
+    thanks() { if (!this.on) return; this.on = false; this.card(); $$('.getB').forEach(b => b.remove()); modal(`<div class="getit"><h2>${GAME} is on its way</h2><p>It will be on your home screen in a moment. Open it from there. It plays with no signal.</p></div>`); },
     async guide() {
       const W = WAY[kind] || WAY.none, played = P && P.stats; let h;
       if (kind === 'inside') { h = `<h2>Open it in ${apple ? 'Safari' : 'your browser'} first</h2><p>You are looking at this inside another app, and that cannot put anything on your home screen.</p><a class="btn big" id="getOut" href="${apple ? page().replace(/^http/, 'x-safari-http') : `intent://${page().replace(/^https?:\/\//, '')}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(page())};end`}">Open in ${apple ? 'Safari' : 'my browser'}</a><p class="dim">Nothing happens? ${btn('copyLink', 'Copy the link')} and paste it in ${apple ? 'Safari' : 'your browser'}.</p>`; }
@@ -52,4 +58,4 @@ const INSTALL = (() => {
     forget() { if (!PACKED && typeof caches !== 'undefined') caches.delete(HOLD).catch(() => { }); }
   };
 })();
-if (!PACKED) { addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL.ask = e; }); addEventListener('appinstalled', () => INSTALL.thanks()); }
+if (!PACKED) { addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL.ask = e; INSTALL.card(); }); addEventListener('appinstalled', () => INSTALL.thanks()); }

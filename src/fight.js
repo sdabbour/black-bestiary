@@ -206,7 +206,7 @@ const GUARD = {
   R: 46, out(d, T) { return this.R * Math.max(.12, 1 - 2.1 * d / T); },
   shield(T, o, first, again) {
     const W = $('#ward'), v = LIVE.on ? again && LIVE.victim || LIVE.marked : null, a = v ? LIVE.spot(v) : (r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(($('.ally .body') || $('.table')).getBoundingClientRect()), w = d => this.out(d * this.k, T), band = (c, [d0, d1]) => { const x = w(d0), y = w(d1); return `<circle class="${c}" r="${((x + y) / 2).toFixed(1)}" stroke-width="${(x - y).toFixed(1)}"/>`; }, far = w(this.GOOD[0]);
-    const s = document.createElement('div'); s.className = 'shield'; s.style.left = Math.max(far + 6, Math.min(innerWidth - far - 6, a.x)) + 'px'; s.style.top = a.y + 'px'; s.style.setProperty('--far', far + 'px');
+    const s = document.createElement('div'); s.className = 'shield'; s.style.left = Math.max(far + 6, first ? 92 : 0, Math.min(innerWidth - Math.max(far + 6, first ? 92 : 0), a.x)) + 'px'; s.style.top = a.y + 'px'; s.style.setProperty('--far', far + 'px');
     s.innerHTML = `<svg viewBox="-170 -170 340 340"><circle class="bk" r="${(far + 3).toFixed(1)}"/>${band('gd', this.GOOD)}${band('pf', this.BEST)}<circle class="rg0" r="150"/><circle class="rg" r="150"/></svg><b>${first ? 'Tap on gold!' : ''}</b><em>${ico('dmg')}${o.per}</em>${first ? '<small><i class="pf"></i>Perfect <i class="gd"></i>Good</small>' : ''}`; for (const x of $$('.shield', W)) x.remove(); W.append(s); this.close(T, s); return s;
   },
   close(T, s) {

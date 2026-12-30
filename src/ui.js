@@ -89,13 +89,13 @@ function show() {
   if (!P) [h, cls] = U.starting ? [viewStart(), 'starting'] : [viewWelcome(), 'welcome'];
   else if (U.page) [h, cls] = [PAGES[U.page](), 'page p-' + U.page];
   else if (!run) [h, cls] = [viewDen(), 'den'];
-  else if (run.phase === 'battle') { viewBattle(); return; }
+  else if (run.phase === 'battle') { viewBattle(); INSTALL.card(); return; }
   else if (run.phase === 'sky') { viewSky(); return; }
   else if (run.phase === 'shadow') { viewShadow(); return; }
   else if (TALE_ID[run.phase]) { viewTale(); return; }
   else [h, cls] = [frame(RUNVIEW[run.phase]()), 'run r-' + run.phase];
   app().className = cls; app().innerHTML = h; app().scrollTop = 0; save(); tallyUp(); if (run && !U.page && run.phase === 'end' && run.won && !run.cheered) { run.cheered = 1; SND.win(true); CHEER.play({ col: '#ffcf5a', big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'reward' && run.reward.elder && !run.reward.cheered) { run.reward.cheered = 1; save(); SND.win(true); CHEER.play({ col: REGIONS[run.region].c, big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'path') walkOn();
-  floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
+  INSTALL.card(); floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
 }
 // where the ground lies in the picture behind each page on a phone, so the horizon sits behind the beasts and not off the screen
 // a small window onto a place, for a beast to stand in on a card or a page; .spot in altar.css
@@ -346,7 +346,7 @@ function setOut(practice) {
 // ---------- input ----------
 const ACT = {
   haveSave: () => modal(`<div class="getit"><h2>Bring your game</h2><p>Where you played before, open Settings and tap <b>Copy my save</b>. Then paste it here.</p><textarea id="saveText" aria-label="Save text" placeholder="Paste it here"></textarea><p id="saveMsg" class="dim" role="status"></p>${btn('import', 'Load it', 'big')}</div>`),
-  install: () => INSTALL.go(), copyLink: async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); $('[data-a=copyLink]').textContent = 'Copied'; } catch (e) { $('[data-a=copyLink]').textContent = location.href.split('#')[0]; } },
+  install: () => INSTALL.go(), noGet: () => INSTALL.later(), copyLink: async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); $('[data-a=copyLink]').textContent = 'Copied'; } catch (e) { $('[data-a=copyLink]').textContent = location.href.split('#')[0]; } },
   begin: () => { U.starting = true; show(); }, ...YOURS, page: p => { U.page = p || null; U.fused = null; U.wipe = 0; show(); }, tab: t => { U.tab = t; U.open = null; const y = scrollY; show(); }, close: closeModal,
   depth: d => { P.depth = +d; keepScroll(show); }, descend: () => setOut(), what: () => fightTour(),
   talent: t => { if (buyTalent(P, t)) SND.bind(); keepScroll(show); }, wear: r => { SND.clasp(); P.worn = P.worn.includes(r) ? P.worn.filter(x => x !== r) : [...P.worn, r].slice(-3); keepScroll(show); },
