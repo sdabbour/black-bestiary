@@ -1,14 +1,6 @@
-#include "zoo.h"
+#include "studio.h"
 #include "export.h"
 #include <chrono>
-static const float LOOK_UP = getenv("UP") ? atof(getenv("UP")) : -7, NEARER = getenv("NEAR") ? atof(getenv("NEAR")) : .76f; // the eye is low and close, so they stand over you
-static void make(Beast &b, const string &nm) { b.name = nm; b.seed = hash(nm.size() * 131 + nm[0] * 7 + nm[1]) % 9999; zoo()[nm](b); }
-static bool PLAIN = getenv("PLAIN");
-// plain, even light, so that a picture holds only the beast and its own colors. The sun, its glow and the shadows belong to the place, and the game
-// lays them over the beast as it is drawn (src/daylight.js). Never paint them in here: RI, the light from behind, stays at nothing
-static float knob(const char *n, float d) { const char *s = getenv(n); return s ? atof(s) : d; }
-static void outdoors(Beast &b) { static const float k = knob("KI", .72f), r = knob("RI", 0), s = knob("SK", 1.6f), g = knob("GN", 1.85f), c = knob("CR", .5f), p = knob("BR", 1); b.keyD = norm(mix(norm(b.keyD), V(-.6f, .52f, .6f), .6f)); b.keyI *= k; b.rimD = norm(V(.1f, .5f, -.86f)); b.rimI *= r; b.sky = b.sky * s; b.gnd = b.gnd * g; b.crisp *= c; b.paint = p; }
-static void build(Beast &b) { if (PLAIN) { b.brawn = 0; b.crisp = 0; b.fine = 1; b.paint = 0; } else { outdoors(b); b.camPitch += LOOK_UP; b.dist *= NEARER; b.fill = max(b.fill, .925f); } b.cast(); b.sculpt(); b.skin(); b.grow(); for (size_t i = 0; i < b.after.size(); i++) { auto f = b.after[i]; f(b); } }
 int main(int ac, char **av) { // zoo out.png name size [zoom x y z] [yaw]   |   zoo sheet out.png size cols name...
   if (string(av[1]) == "list") { for (auto &z : zoo()) printf("%s\n", z.first.c_str()); return 0; }
   if (string(av[1]) == "sheet") { int W = atoi(av[3]), C = atoi(av[4]), n = ac - 5, R = (n + C - 1) / C; vector<u8> S((size_t)W * C * W * R * 4); for (int y = 0; y < W * R; y++) for (int x = 0; x < W * C; x++) { float t = (y % W) / (float)W; u8 *q = &S[((size_t)y * W * C + x) * 4]; q[0] = 122 - 52 * t; q[1] = 138 - 54 * t; q[2] = 162 - 60 * t; q[3] = 255; } for (int i = 0; i < n; i++) { string nm = av[5 + i]; if (!zoo().count(nm)) { printf("no %s\n", nm.c_str()); continue; } Beast b; b.fast = true; make(b, nm); build(b); Render r(b, W, 2); r.run(); int X = i % C * W, Y = i / C * W; for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { u8 *p = &r.out[((size_t)y * W + x) * 4], *q = &S[((size_t)(Y + y) * W * C + X + x) * 4]; float a = p[3] / 255.f; for (int k = 0; k < 3; k++) q[k] = q[k] * (1 - a) + p[k] * a; } } savePNG(av[2], W * C, W * R, S); return 0; }

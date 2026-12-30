@@ -131,7 +131,7 @@ const HATS = {
 'the-nine-tailed-kitsune': [0.189,0.382,0.037,-9],
 'the-rainbow-simurgh': [0.339,0.321,0.025,-9],
 'the-reef-kraken': [0.598,0.37,0.067,-9],
-'the-scarlet-chimera': [0.48,0.191,0.061,0],
+'the-scarlet-chimera': [0.253,0.203,0.075,-9],
 'the-starlit-alicorn': [0.253,0.304,0.039,-9],
 'the-thunderbird': [0.342,0.454,0.034,-9],
 'the-walking-oak': [0.412,0.217,0.045,-9],
