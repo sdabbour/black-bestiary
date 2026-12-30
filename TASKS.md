@@ -24,8 +24,9 @@ What is being built on the `your-beasts` branch. Nothing here is live until the 
 
 ## 4. Rewarding deaths
 
-- [ ] **Longer, different deaths.** How a beast falls follows its body and what finished it. The last one of a fight gets the whole stage. A tap hurries it.
-- [ ] **A death cry of its own** for every kind of beast.
+- [x] **Longer, different deaths.** How a beast falls follows its body and what finished it. The last one of a fight gets the whole stage. A tap hurries it.
+- [x] **They give you something.** Its light flies to your beasts, and each of them is one step closer to its big move.
+- [x] **A death cry of its own** for every kind of beast.
 
 ## 5. Easy to install
 

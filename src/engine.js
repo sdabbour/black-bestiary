@@ -196,7 +196,7 @@ const eventCost = o => { const m = o[1].match(/marrow-(\d+)/); return m ? +m[1] 
 
 // ---------- battle ----------
 const HP_BASE = { common: 185, uncommon: 210, rare: 265, elder: 430 }, P_BASE = { common: 24, uncommon: 26, rare: 28, elder: 24 };
-const REGION_HP = [1.05, 1.85, 2.9], REGION_P = [1.04, 1.45, 1.95];
+const REGION_HP = [1.16, 2.02, 3.15], REGION_P = [1.04, 1.45, 1.95];
 // a team of one or two has fewer runes to throw, so what it meets is smaller too
 const FEW_HP = [.5, .75], FEW_P = [.7, .85], few = (run, k) => k[run.team.length - 1] || 1;
 const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
@@ -314,6 +314,7 @@ function killFoe(p, f, over, src, ev, info = {}) {
   if (B.rule === 'nine' && !f.revived) { f.revived = true; f.hp = Math.round(f.max / 3); ev.push({ k: 'revive', to: f.i, hp: f.hp }); return; }
   f.dead = true; beastNote(p, f.id).beat++; b.crown = src.k === 'sig' && !alive(b).length ? 1 : 0;
   f.won = !!b.kneel || f.lit > 1;
+  for (const t of run.team) addCharge(p, t.uid, 1); // its light goes to your beasts
   ev.push({ k: 'die', to: f.i, won: f.won });
   if (m.killHeal) { const h = heal(p, m.killHeal); h && ev.push({ k: 'heal', n: h }); }
 }

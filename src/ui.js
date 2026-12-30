@@ -160,7 +160,7 @@ const helpCards = () => `<div class="how">${[
   ['might', 'Hit the weak spot', 'Every beast has a type and a weakness, shown above it. Runes with the arrow hit its weak spot. They are 50% stronger, and each hit lights a star, which makes it easier to befriend after the fight.'],
   ['wind', 'Huge blows', 'Some beasts gather themselves for a huge blow. Hit the weak spot or set something off before it lands, and it never comes.'],
   ['block', 'Guard', 'When a beast attacks, a white ring closes in on the one it is after. Tap as the ring crosses the gold band and only a quarter of the blow gets through. On the blue band, a bit more than half.'],
-  ['charge', 'Big moves', 'Using a beast\'s runes fills its ring. When it glows, tap it.'],
+  ['charge', 'Big moves', 'Using a beast\'s runes fills the ring around it, and so does every beast you beat. When it glows, tap it.'],
   ['fresh', 'Befriend', 'After a fight, trace the beast\'s stars in one unbroken line before the clock runs out, and it joins you. Stars you lit in the fight are already done.'],
   ['lock', 'Elders', 'Each Elder has a true name of four runes. Every one you cast hurts it. A lock means none of your beasts carries that rune, so you cannot find it this time. You can always win without the name.'],
   ['crownOf', 'Lands', 'Beat the Elder and the land is cleared. Its Elder offers a gift that changes the rules for the rest of that journey. Each Elder keeps a different one.'],
@@ -284,6 +284,11 @@ async function banner(h, cls, ms) { const b = $('#banner'); if (!b) return; b.in
 const aim = (ev, i) => { for (let j = i + 1; j < ev.length && !['cast', 'sig', 'act', 'turn'].includes(ev[j].k); j++) if (typeof ev[j].to === 'number' && ['dmg', 'st', 'nap'].includes(ev[j].k)) return { to: ev[j].to, hits: ev[j].k === 'dmg' }; return { to: 'me', hits: false }; };
 const speakers = runes => { const by = (U.by || []).slice(); return runes.map(r => { const i = by.findIndex(h => h.r === r); return i < 0 ? 0 : by.splice(i, 1)[0].o; }); };
 const NOTED = { 'Shield broken': () => LIVE.strip(), 'Charge drained': () => LIVE.drain(), Shrouded: () => LIVE.play(LIVE.who('me'), 'fade'), Cleansed: () => { syncAils(); FX.mend(); } };
+// how a beast was finished, for the way it falls; and what happens when its light reaches one of yours
+function fallen(ev, i, said) {
+  const to = ev[i].to, hit = ev.slice(0, i).reverse().find(x => x.k === 'dmg' && x.to === to), more = ev.slice(i + 1).some(x => x.k === 'die'), b = P.run.battle;
+  return { rune: hit && { burn: 'ember', poison: 'venom', thorns: 'thorn' }[hit.src] || said[0], more, end: !more && b.foes.every(f => f.dead), lit: a => { const t = P.run && P.run.team.find(x => 'm' + x.uid === a.key), e = t && $('#mate' + t.uid); if (!e) return; const s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0; e.style.setProperty('--p', c / s.need); e.classList.toggle('ready', c >= s.need); kick(e, 'lit', 700); const n = document.createElement('em'); n.className = 'plus1'; n.textContent = '+1'; e.append(n); setTimeout(() => n.remove(), 1300); } };
+}
 async function playback(ev) {
   let col = '#fff', said = ['bone'], quiet = false; const E = alive3(), L = LIVE.on && $('.battle.live');
   for (let ei = 0; ei < ev.length; ei++) { const e = ev[ei];
@@ -305,7 +310,7 @@ async function playback(ev) {
     else if (e.k === 'sleep') { floatOver(F, 'Sleeps through its turn', 'sleepy', .1); if (L) { const a = LIVE.foe(e.to); a && LIVE.dreams(a, 4); } await wait(980); if (L) LIVE.wakeUp(e.to); F.classList.remove('asleep'); $('.intent', F).innerHTML = ''; floatOver(F, 'Wakes up', 'sleepy', .22); await wait(L ? 420 : 300); }
     else if (e.k === 'wake') { if (L) LIVE.wakeUp(e.to); F.classList.remove('asleep'); { const f = P.run.battle && P.run.battle.foes[e.to]; if (f) $('.intent', F).innerHTML = intentHTML(f); } floatOver(F, 'Wakes up', 'sleepy', .22); await wait(160); }
     else if (e.k === 'act') { if (L) await LIVE.foeAct(e); else { kick(F, e.atk ? 'lunge' : 'pulse', 420); float(e.to, e.n, 'move'); await wait(330); } }
-    else if (e.k === 'die') { if (!L) E && FX.dissolve(F, e.won); F && F.classList.add('dead'); if (e.won && F) F.classList.add('won'); e.won ? SND.bind() : SND.die(P.run.battle && beast(P.run.battle.foes[e.to].id).elder); if (L) await LIVE.die(e.to, e.won); else { float(e.to, 'Beaten', 'move big'); burst(e.to, e.won ? '#ffe9a8' : col, 26); await wait(560); } }
+    else if (e.k === 'die') { if (!L) E && FX.dissolve(F, e.won); F && F.classList.add('dead'); if (e.won && F) F.classList.add('won'); if (!L) e.won ? SND.bind() : SND.die(P.run.battle && beast(P.run.battle.foes[e.to].id).elder); if (L) await LIVE.die(e.to, e.won, fallen(ev, ei, said)); else { float(e.to, 'Beaten', 'move big'); burst(e.to, e.won ? '#ffe9a8' : col, 26); await wait(560); } }
     else if (e.k === 'revive') { if (L) { const f = P.run.battle.foes[e.to]; await LIVE.again(e.to); setHp(F, e.hp, f.max); } else { float(e.to, 'Back again', 'move big'); await wait(700); } }
     else if (e.k === 'name') { syncName(); SND.fresh(); kick($('.trueName .lit:last-child'), 'spark2', 900); await banner(`<b>${RUNES[e.r].n}</b><small>${e.first ? 'That rune is in its name' : 'It hears its name'}. ${e.n} of 4</small>`, 'fresh', 800); }
     else if (e.k === 'kneel') { SND.great(); L && LIVE.kneel(e.to); await banner(`<b>${e.name}</b><small>You spoke its whole name. It bows its head.</small>`, 'great hold', 1900); }

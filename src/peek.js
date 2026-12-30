@@ -12,7 +12,7 @@ function foeCard(i) {
 }
 function mateCard(uid) {
   const t = P.run.team.find(x => x.uid === uid), s = sigOf(beast(t.id)), c = P.run.battle.charge[uid] || 0;
-  return `<div class="peekTop">${fig(t, 160)}<span><b>${esc(callOf(t))}</b><span>Big move: ${s.name}</span></span></div><div class="chips">${effChips(s.e)}</div><p class="term">${ico('charge')}<span>${c >= s.need ? 'Ready. Tap it to use its big move.' : `<b>${c} of ${s.need}</b> charge. Its own runes fill it: ${beast(t.id).runes.map(runeDot).join('')}`}</span></p>${t.w && ARMS[t.w] ? `<div class="term">${armPic(t.w)}<span><b>${armName(t.w, rankOf(P, t.w))}</b> Strikes along with it, the first time each turn you use one of its runes.<span class="chips">${effChips(armHits(P, t))}</span></span></div>` : ''}`;
+  return `<div class="peekTop">${fig(t, 160)}<span><b>${esc(callOf(t))}</b><span>Big move: ${s.name}</span></span></div><div class="chips">${effChips(s.e)}</div><p class="term">${ico('charge')}<span>${c >= s.need ? 'Ready. Tap it to use its big move.' : `<b>${c} of ${s.need}</b> charge. Every beast you beat gives it 1, and so does each of its own runes: ${beast(t.id).runes.map(runeDot).join('')}`}</span></p>${t.w && ARMS[t.w] ? `<div class="term">${armPic(t.w)}<span><b>${armName(t.w, rankOf(P, t.w))}</b> Strikes along with it, the first time each turn you use one of its runes.<span class="chips">${effChips(armHits(P, t))}</span></span></div>` : ''}`;
 }
 function cardFor(t) { // what to say about the thing under a finger
   if (!t || !t.closest) return null; const q = t.closest('[data-tip],[data-tip-text]'), said = q && (q.dataset.tipText ? esc(q.dataset.tipText) : TERMS[q.dataset.tip]);
