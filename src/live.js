@@ -43,6 +43,7 @@ else if(mode<6.5)c=vec4(0.,0.,0.,gain);
 else if(mode<7.5)c=vec4(tint.rgb*texture2D(tex,v).a*gain,0.);
 else if(mode>8.5&&mode<9.5){float h=max(0.,foot-v.y),w=.006+h*.045,t=n(gl_FragCoord.xy)*6.28,A=texture2D(tex,v).a*.6;for(int i=0;i<6;i++){float z=t+float(i)*2.4;A+=texture2D(tex,v+vec2(cos(z),sin(z))*w*(.4+.12*float(i))).a*.4;}A*=gain/3.*smoothstep(.98,.05,h);c=vec4(dark*.22*A,A);}
 else if(mode>9.5&&mode<10.5){vec4 k=texture2D(tex,v+vec2(sin(v.y*90.+time*1.6)*.0035,0.));float h=max(0.,foot-v.y);if(k.a<.01)discard;c=vec4(mix(tone(k.rgb/k.a,h),sunc,.08)*k.a,k.a)*gain*smoothstep(.62,.0,h);}
+else if(mode>11.5){c=texture2D(tex,q);if(c.a<.004)discard;if(lit>.5)c.rgb=clamp(tone(c.rgb/c.a,.8),0.,1.)*c.a;c.rgb*=1.-shade;c.rgb=mix(c.rgb,vec3(1.,.95,.9)*c.a,flash);c*=1.-ghost;}
 else if(mode>10.5)c=vec4(sunc*pow(max(0.,1.-length(q)),2.4)*gain,0.);
 else{vec4 k=texture2D(tex,v);float l=dot(k.rgb,vec3(.3,.59,.11)),r=k.a*(1.-texture2D(tex,v+vec2(-.011,-.015)).a),z=k.a*(1.-texture2D(tex,v+vec2(.009,-.008)).a);c=vec4((mix(tint.rgb,vec3(1.),.35)*(r*1.5+z*.8)+tint.rgb*l*l*.9+k.rgb*l*.3)*gain,0.);}
 gl_FragColor=c;}`;
@@ -95,7 +96,7 @@ const LIVE = {
   on: false, cv: null, gl: null, list: [], models: new Map(), t: 0, dusk: 0, duskTo: 0, victim: null,
   start() {
     if (this.gl) return !this.lost; if (this.bad) return false; const cv = this.cv = document.createElement('canvas'); cv.className = 'cast'; const gl = this.gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) { this.bad = true; return false; }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.models.clear(); }); cv.addEventListener('webglcontextrestored', () => { this.lost = false; this.day = null; this.setup(); if ($('.battle, .tale') && !U.busy) show(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.models.clear(); this.sprites = {}; }); cv.addEventListener('webglcontextrestored', () => { this.lost = false; this.day = null; this.setup(); if ($('.battle, .tale') && !U.busy) show(); });
     try { this.setup(); } catch (e) { console.error(e); this.bad = true; this.gl = null; return false; } return true;
   },
   setup() {
@@ -105,7 +106,7 @@ const LIVE = {
   // what a fight needs on stage; called every time the battle page is drawn
   mount() {
     this.list = []; this.victim = null; this.dusk = this.duskTo = 0; const st = $('.stage'); if (!this.on || !st) return; st.append(this.cv); const b = P.run.battle || { foes: TALE.guests() }, put = this.put = (key, id, el, ally, i) => { const r = { key, id, el, ally, i, born: 0, seed: Math.random() * 90, blink: rnd2(1, 4), shut: 0, fid: rnd2(2, 8), run: null, hold: null, armor: 0, armorTo: 0, tint: [0, 0, 0, 0], tintTo: [0, 0, 0, 0], shade: 0, shadeTo: 0, nap: 0, napTo: 0, last: { ...POSE }, gone: false }; this.list.push(r); return r; };
-    ART.want([...b.foes, ...P.run.team].map(x => x.id)); b.foes.forEach(f => { const a = put('f' + f.i, f.id, $('#foe' + f.i + ' .body'), false, f.i); if (f.dead) a.gone = true; }); P.run.team.forEach((t, i) => put('m' + t.uid, t.id, $('#ally' + t.uid + ' .body'), true, i)); this.look = 0; this.sync(); wake();
+    ART.want([...b.foes, ...P.run.team].map(lookOf)); b.foes.forEach(f => { const a = put('f' + f.i, f.id, $('#foe' + f.i + ' .body'), false, f.i); if (f.dead) a.gone = true; }); P.run.team.forEach((t, i) => this.wear(put('m' + t.uid, t.id, $('#ally' + t.uid + ' .body'), true, i), t)); this.look = 0; this.sync(); wake();
   },
   foe(i) { return this.list.find(a => !a.ally && a.i === i); }, mate(uid) { return this.list.find(a => a.key === 'm' + uid); }, get mates() { return this.list.filter(a => a.ally); }, who(to) { return to === 'me' ? this.victim || this.mates[0] : this.foe(to); },
   sync() {
@@ -131,9 +132,9 @@ const LIVE = {
   },
   draw(dt) {
     if (!this.on || this.lost || !this.cv.isConnected || !this.list.length) return; const gl = this.gl, u = this.u, st = this.cv.parentNode, k = PACE.sharp(), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; if (this.cv.width !== Math.round(w * k) || this.cv.height !== Math.round(h * k)) { this.cv.width = Math.round(w * k); this.cv.height = Math.round(h * k); this.look = 0; } if (this.look-- <= 0) { this.place(); this.look = 20; } if (this.stop > 0) { this.stop -= dt; dt *= .05; } this.shoot(dt); this.t += dt; const T = this.t;
-    const need = this.list.find(a => !a.m && !a.gone && a.home.s > 8 && ART.get(a.id) && ART.glows()); if (need) need.m = this.model(need.id, Math.min(960, Math.max(128, Math.ceil(need.home.s * k * 1.06 / 32) * 32)));
+    const need = this.list.find(a => (!a.m || a.next) && !a.gone && a.home.s > 8 && ART.get(a.look || a.id) && ART.glows()); if (need) { need.next = null; need.m = this.model(need.look || need.id, Math.min(960, Math.max(128, Math.ceil(need.home.s * k * 1.06 / 32) * 32))); }
     gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(u.view, w, h); gl.uniform1f(u.time, T); this.dusk += (this.duskTo - this.dusk) * Math.min(1, dt * 5); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); if (this.dusk > .01) this.flat(6, this.dusk, w, h);
-    const live = this.list.filter(a => a.m && !a.gone && a.home); for (const a of live) { a.p = this.pose(a, dt); this.idle(a, a.p, dt); if (a.off) { a.p.up += a.off[2]; a.p.rot += a.off[3]; } a.last = { ...a.p }; a.pos = this.at(a, a.p); this.loose(a, dt); } live.sort((a, b) => ((a.run && a.p.go > .1) - (b.run && b.p.go > .1)) || (a.home.y + (a.off ? a.off[1] : 0)) - (b.home.y + (b.off ? b.off[1] : 0)) || a.i - b.i); this.daylit(w, h); this.spill(w, h); for (const a of live) { this.thrown(a, w, h); this.shadow(a, w, h); } for (const a of live) { this.stands(a, h); this.trail(a); this.aura(a); this.beast(a); }
+    const live = this.list.filter(a => a.m && !a.gone && a.home); for (const a of live) { a.p = this.pose(a, dt); this.idle(a, a.p, dt); if (a.off) { a.p.up += a.off[2]; a.p.rot += a.off[3]; } a.last = { ...a.p }; a.pos = this.at(a, a.p); this.loose(a, dt); } live.sort((a, b) => ((a.run && a.p.go > .1) - (b.run && b.p.go > .1)) || (a.home.y + (a.off ? a.off[1] : 0)) - (b.home.y + (b.off ? b.off[1] : 0)) || a.i - b.i); this.daylit(w, h); this.spill(w, h); for (const a of live) { this.thrown(a, w, h); this.shadow(a, w, h); } for (const a of live) { this.stands(a, h); this.trail(a); this.aura(a); this.beast(a); } for (const a of live) this.weapon(a, true);
   },
   flat(mode, gain, w, h) { const gl = this.gl, u = this.u; gl.uniform1f(u.mode, mode); gl.uniform1f(u.gain, gain); gl.bindBuffer(gl.ARRAY_BUFFER, this.dyn); this.plain(); gl.uniform4f(u.m, w, 0, 0, h); gl.uniform2f(u.at, w / 2, h / 2); this.quad([[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [1, 1, 0, 0]].map(q => [q[0], q[1] - .5, ...Array(8).fill(0), 0, 0])); },
   plain() { const gl = this.gl, u = this.u; for (const n of ['head', 'tail', 'w0', 'w1', 'arm', 'jaw', 'wave', 'und']) gl.uniform4f(u[n], 0, 0, 0, 0); gl.uniform4f(u.body, 0, 0, 1, 0); gl.uniform2f(u.chest, 0, 0); },
@@ -162,13 +163,14 @@ const LIVE = {
       const s1 = Math.sin(-open), c1 = Math.cos(-open), turn = ([x, y]) => [jx[0] + (x - jx[0]) * c1 - (y - jx[1]) * s1, jx[1] + (x - jx[0]) * s1 + (y - jx[1]) * c1], L = J.lip, A = L.map(q => R.at(...q)), v = [], t = []; L.forEach((q, i) => { const d = 1 - i / (L.length - 1), up = [q[0], q[1] - J.s * .16], lo = turn([q[0], q[1] + J.s * .2]); v.push([...up, ...A[i], .12 + d * .5, 0], [...lo, ...A[i], .1 + d * .75, 0]); });
       gl.uniform4f(u.jaw, 0, 0, 0, 0); gl.uniform1f(u.mode, 5); this.quad(v); if (J.teeth) { const step = Math.max(1, Math.round(L.length / 11)); for (let i = 1; i < L.length - 2; i += step) { const q = L[i], e = L[Math.min(L.length - 1, i + step)], z = J.s * (i < step * 2 + 1 ? .42 : .24) * (1 - i / L.length * .4), md = [(q[0] + e[0]) / 2, (q[1] + e[1]) / 2]; t.push([q[0], q[1] - J.s * .06, ...A[i], .8, 1], [md[0], md[1] + z, ...A[i], 1, 1], [e[0], e[1] - J.s * .06, ...A[i], .75, 1]); const o = [q, [md[0], md[1] - z * .9], e].map((w, j) => turn([w[0], w[1] + (j === 1 ? 0 : J.s * .08)])); t.push([...o[0], ...A[i], .7, 1], [...o[1], ...A[i], 1, 1], [...o[2], ...A[i], .65, 1]); } if (t.length) this.quad(t, 1); }
     }
-    this.lay(m);
-    const mesh = () => gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0), split = open > .004; gl.uniform4f(u.jaw, ...jx, 0, 0); gl.uniform1f(u.cut, split ? 1 : 0); gl.uniform1f(u.mode, 0); if (ghost < .99) { mesh(); if (split) { gl.uniform4f(u.jaw, ...jx, -open, 1); gl.uniform1f(u.mode, 1); mesh(); gl.uniform4f(u.jaw, ...jx, 0, 0); } }
+    if (ghost < .99) this.crownOn(a, true); this.lay(m);
+    const mesh =() => gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0), split = open > .004; gl.uniform4f(u.jaw, ...jx, 0, 0); gl.uniform1f(u.cut, split ? 1 : 0); gl.uniform1f(u.mode, 0); if (ghost < .99) { mesh(); if (split) { gl.uniform4f(u.jaw, ...jx, -open, 1); gl.uniform1f(u.mode, 1); mesh(); gl.uniform4f(u.jaw, ...jx, 0, 0); } }
     let beat = (.16 + .14 * Math.sin(T * 1.9) + .07 * Math.sin(T * 7.3) + p.glow) * a.born * (1 - n * .8) * (p.ghost > .98 && p.glow < .1 ? 0 : 1), seen = (1 - p.ghost) * (1 - p.shade), cap = lerp(.5, R.eyes.length > 4 ? .3 : .62, clamp1(seen * 1.6)); beat = Math.min(beat, cap);
     // still in the dark: only its edges catch the light
     { const dark = (1 - clamp1(seen * 1.4)) * Math.min(1.15, p.glow * .5) * a.born; if (dark > .03) { const c = a.hue || (a.hue = hex(REGIONS[typeOf(a.id)].c).map(v => v / 255)); gl.uniform1f(u.mode, 8); gl.uniform4f(u.tint, ...c, 1); gl.uniform1f(u.gain, dark); gl.uniform1f(u.cut, 0); mesh(); gl.uniform4f(u.tint, ...a.tint); } }
     if (beat > .02) { gl.uniform1f(u.mode, 3); gl.uniform1f(u.gain, beat); gl.uniform1f(u.cut, 0); gl.bindTexture(gl.TEXTURE_2D, m.glow); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); /* a glow on something pale must not burn it white */ mesh(); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
     if (p.close > .03 && ghost < .9) { gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1f(u.mode, 2); gl.uniform1f(u.close, p.close); for (const e of R.eyes) { if (!e.lid) continue; { const l = e.col[0] * .3 + e.col[1] * .59 + e.col[2] * .11, w = a.tint[3] * .55; gl.uniform3f(u.lid, ...e.col.map((v, j) => lerp(v, l * 1.25 * a.tint[j], w))); } gl.uniform2f(u.er, e.rx, e.r); this.quad([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => [e.u + x * e.rx * 2.4, e.v + y * e.r * 2.4, ...e.A, x, y])); } }
+    if (ghost < .99) this.crownOn(a);
   },
 
   // ---------- acting things out ----------
@@ -178,7 +180,7 @@ const LIVE = {
   breath(a, to, rune, ms = 330, flown) { if (!(flown && SAMP.has(rune + '-fly'))) SND.stream(rune, this.ear(a)); /* a rune already flying carries its own sound */ const q = this.point(a, a.m ? a.m.rig.mouth : [0, 0]), t = to === a ? null : this.spot(to); FX.stream(q[0], q[1], t, rune, ms, a.home ? a.home.s : 200, a.ally ? 1 : -1); },
   // a foe takes its turn
   async foeAct(e) {
-    const a = this.foe(e.to); if (!a) return; const ms = this.mates; this.victim = any(ms.slice(0, 3)) || null; const v = this.victim, mv = e.mv, how = HOW[mv]; this.jabs = 0; this.cur = a;
+    const a = this.foe(e.to); if (!a) return; const ms = this.mates; this.victim = this.marked || any(ms.slice(0, 3)) || null; /* whoever was marked as it wound up (GUARD) */ this.marked = null; const v = this.victim, mv = e.mv, how = HOW[mv]; this.jabs = 0; this.cur = a;
     if (mv === 'THUNDER') { VOX.say(a.id, 'roar', this.ear(a)); this.play(a, 'roar'); await wait(330); const t = this.spot(v); HITS.storm(FX, t, 1.5, RUNES.storm.c); return; } if (mv === 'bite' && TEACH.shows()) { const r = TEACH.shows(); this.shine && this.shine(a, r); VOX.say(a.id, 'strike', this.ear(a)); this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, r, 420); await wait(300); HITS[r](FX, this.spot(v), 1.3, RUNES[r].c); SND.burst(r, this.ear(v)); setTimeout(() => this.shine && this.shine(a, null, 0), 500); return; } if (mv === 'bite') return this.strikeOut(a, v);
     if (mv === 'REEL') { this.play(a, 'hurt', { amp: .6 }); await wait(520); return; }
     const c = RUNES[mv].c; if (how) VOX.say(a.id, how === 'breathe' ? 'strike' : 'call', this.ear(a), .8); if (how === 'breathe') { this.play(a, 'breathe', { to: v }); await wait(S.fast ? 640 : 400); this.breath(a, v, mv); await wait(300); if (e.atk) { HITS[mv](FX, this.spot(v), .8, c); SND.burst(mv, this.ear(v)); } return; }

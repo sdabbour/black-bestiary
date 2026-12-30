@@ -8,12 +8,14 @@ const SETOFF = {
   steam: { on: 'burn', by: 'deep', n: 'Steam', x: 1, guard: 1.5, r: 'tide', t: 'Water turns the burn to steam: a hit, a shield, and the next blow does half.' },
   shatter: { on: 'chill', by: 'sky', n: 'Shatter', x: 2.5, crack: 1, r: 'frost', t: 'Sky shatters the ice: a big hit that cracks its hide.' },
   blast: { on: 'poison', by: 'forge', n: 'Blast', x: 3, r: 'spore', t: 'Fire lights the poison: it does all its harm at once, and more.' },
-  ambush: { on: 'drowse', by: 'grave', n: 'Ambush', x: 2.5, r: 'bone', t: 'Spirit pounces on a sleepy beast: a big hit that wakes it up.' }
+  ambush: { on: 'drowse', by: 'grave', n: 'Ambush', x: 2.5, r: 'bone', t: 'Spirit pounces on a sleepy or sleeping beast: a big hit that wakes it up.' }
 };
+// How much there is of it to set off. A beast that is already asleep can still be pounced on: all the sleepiness it took to get there goes off, and it wakes.
+const readyOn = (f, k) => f[k] + (k === 'drowse' && f.nap && f.deep || 0);
 // what these runes would set off on this beast right now: [{ id, n: how much there was, hit, guard }]
 function setsOff(f, runes) {
   const out = [], used = new Set(); if (!f || f.dead) return out;
-  for (const id in SETOFF) { const s = SETOFF[id], n = f[s.on]; if (n > 0 && !used.has(s.on) && runes.some(r => RUNES[r].f === s.by)) { used.add(s.on); out.push({ id, n, hit: Math.round(n * s.x), guard: Math.round(n * (s.guard || 0)) }); } }
+  for (const id in SETOFF) { const s = SETOFF[id], n = readyOn(f, s.on); if (n > 0 && !used.has(s.on) && runes.some(r => RUNES[r].f === s.by)) { used.add(s.on); out.push({ id, n, hit: Math.round(n * s.x), guard: Math.round(n * (s.guard || 0)) }); } }
   return out;
 }
 
