@@ -56,12 +56,12 @@ enum Bump { B_NONE, B_LEATHER, B_ROCK, B_BARK, B_HORN, B_PORE, B_WET, B_CRACK, B
 struct Surf { V P, N; float w[REGS]; float fur, lift, dens; V flow; V col, tip, skin; float tipAmt = .35f; float rough = .55f, spec = 1, ba = .5f, bs = 1, trans = 0; int bump = B_LEATHER; V emi, hemi; float curl = 0, thick = 1; Rig rig; float at(int r) const { return w[r]; } };
 typedef std::function<void(Surf &)> Coat;
 struct Hair { V p[14]; V c[14]; V e; Rig rig; float wd; int n; float a0 = 1, a1 = 1; bool soft = false; }; // a0, a1: how solid it is at the root and at the tip
-struct EyeInfo { V P; float r; V col; V look; }; 
+struct EyeInfo { V P; float r; V col; V look; }; struct Skull { V o, x, y, z; float s; V eye; }; // where a head is, which way it looks (-x) and which way is up on it, for the hats (skulls.cpp)
 struct Mark { V P; };
 
 struct Bulb { V P, col; float r; };
 struct Beast { vector<Bulb> bulbs; float crisp = 1; float paint = 1; float bloom = 1; float anger = 1;
-  string name; vector<Prim> prims; Coat coat; vector<Vert> v; vector<Tri> t; vector<Hair> h; vector<EyeInfo> eyes; std::map<string, V> pin; float voxel = .0062f, fine = .76f; float hairs = 1; float yaw = 27; bool floats = false; float fill = .87f; V lipA, lipB; bool hasLip = false; u32 seed = 1; float clump = 1; float hairW = 1; float exposure = 1; V zoomAt; float zoom = 0; bool fast = false; float dist = 3.6f, camPitch = -1; V keyD = V(-.72f, .62f, .46f), rimD = V(.5f, .55f, -.72f); float keyI = 3.4f, rimI = 6.f; V sky = rgb(0x7d92c4) * .34f, gnd = rgb(0x8a5a3c) * .16f; float contrast = 1.1f; bool front = false; V keyC = V(1, .95f, .88f), rimC = V(1, .97f, .92f); float furClumpSize = .034f; bool wool = false; vector<std::function<void(Beast &)>> after;
+  string name; vector<Prim> prims; Coat coat; vector<Vert> v; vector<Tri> t; vector<Hair> h; vector<EyeInfo> eyes; vector<Skull> skulls; std::map<string, V> pin; float voxel = .0062f, fine = .76f; float hairs = 1; float yaw = 27; bool floats = false; float fill = .87f; V lipA, lipB; bool hasLip = false; u32 seed = 1; float clump = 1; float hairW = 1; float exposure = 1; V zoomAt; float zoom = 0; bool fast = false; float dist = 3.6f, camPitch = -1; V keyD = V(-.72f, .62f, .46f), rimD = V(.5f, .55f, -.72f); float keyI = 3.4f, rimI = 6.f; V sky = rgb(0x7d92c4) * .34f, gnd = rgb(0x8a5a3c) * .16f; float contrast = 1.1f; bool front = false; V keyC = V(1, .95f, .88f), rimC = V(1, .97f, .92f); float furClumpSize = .034f; bool wool = false; vector<std::function<void(Beast &)>> after;
   Look L; float K = .05f; // the look and softness given to whatever is added next
   // -- shapes --
   Prim &cone(V a, V b, float ra, float rb) { Prim q; q.t = 0; q.a = a; q.b = b; q.ra = ra; q.rb = rb; q.k = K; q.l = L; if (len(L.flow) < .01f) q.l.flow = norm(b - a); prims.push_back(q); return prims.back(); }

@@ -20,7 +20,7 @@ const RIM = {
   bobble: { at: [.5, .84, .338] },
   fairy: { at: [.494, .854, .24], f: [.502, .854, .242] }
 };
-const facing = id => (HATS[plainOf(id)] || [0, 0, 0, 1])[3] === 0;
+const facing = id => !!(HATS[plainOf(id)] || [])[4];
 const hatPic = (id, hat, back) => 'a/' + hat + (RIM[hat].f && facing(id) ? '-f' : '') + (back ? '-back' : '');
 const hatBox = (id, hat) => { const h = HATS[plainOf(id)] || [.3, .2, .05, 0], R = RIM[hat], [x, y, k] = R.f && facing(id) ? R.f : R.at; return { h, x, y, w: h[2] / k }; };
 
