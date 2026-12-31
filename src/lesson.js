@@ -19,7 +19,7 @@ const TEACH = {
   // each first beast always meets the same foe, in the same place. (Someone practicing with another beast meets one that theirs is strong against.)
   begin() {
     const run = P.run, me = run.team[0], S = STARTERS[me.id], at = S ? BEASTS[S.foe].region : Object.keys(REGIONS).find(r => WEAK[r] === typeOf(me.id)); enterRegion(P, at);
-    const id = S ? S.foe : pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && i !== me.id)); run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 78; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; b.toured = 0; this.go(1);
+    const id = S ? S.foe : pick(run, BEAST_IDS.filter(i => BEASTS[i].region === at && BEASTS[i].rarity === 'common' && i !== me.id)); run.at = 'home'; /* it comes over the wall of your own yard */ run.choices = [{ t: 'hunt', foes: [id], goal: null, lesson: 1 }]; choosePath(P, 0); const b = run.battle, f = b.foes[0]; b.goal = run.node.goal = null; f.max = f.hp = 78; f.P = 11; f.pattern = ['bite']; f.step = 0; f.intent = { mv: 'bite' }; b.toured = 0; this.go(1);
   },
   tutor() { const b = P.run.battle, w = weakOf(b.foes[0].id); return P.run.team.find(t => typeOf(t.id) === w) || P.run.team[0]; },
   // what this beast can set off to finish with, and with which rune
@@ -57,10 +57,12 @@ const TEACH = {
       6: () => { const L = LAST[this.finish().id]; return [{ at: '#foe0 .ails', n: L.n, t: L.t }]; }
     }[n] || (() => []))();
   },
+  // what has just come over the wall is said first, and only then what to do about it
+  tells() { const b = this.on(); return !!b && b.lesson === 1 && b.toured !== 1 && !!P.run.at && !P.run.practice; },
   up() { this.show(); },
   show() {
-    const e = $('#teach'), b = this.on(); app().classList.toggle('lesson', !!b); if (!e) return; if (!b) { e.innerHTML = ''; this.hand(null); return; } const h = `<p>${this.words()}</p><button data-a="skipLesson">Skip</button>`; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; kick(e, 'fresh2', 600); }
-    if (!U.busy && !TOUR.on && b.toured !== b.lesson) { this.hand(null); const n = b.lesson, go = () => { if (this.on() !== b || b.lesson !== n || b.toured === n || TOUR.on || !$('#teach')) return; if (U.busy) return void setTimeout(go, 120); b.toured = n; TOUR.run(this.stops(n), n === 3 ? 'I am ready' : 'Try it').then(() => { save(); turnOver(); this.show(); }); }; setTimeout(go, n === 1 ? 900 : n === 4 && !this.again ? 1300 : 260) /* time to see what the guard was worth */; return; } // the runes fly to their places first
+    const e = $('#teach'), b = this.on(); app().classList.toggle('lesson', !!b); if (!e) return; if (!b) { e.innerHTML = ''; this.hand(null); return; } const h = `<p>${this.tells() ? FIRST_NIGHT.other : this.words()}</p><button data-a="skipLesson">Skip</button>`; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; kick(e, 'fresh2', 600); }
+    if (!U.busy && !TOUR.on && b.toured !== b.lesson) { this.hand(null); const n = b.lesson, go = () => { if (this.on() !== b || b.lesson !== n || b.toured === n || TOUR.on || !$('#teach')) return; if (U.busy) return void setTimeout(go, 120); b.toured = n; this.show(); TOUR.run(this.stops(n), n === 3 ? 'I am ready' : 'Try it').then(() => { save(); turnOver(); this.show(); }); }; setTimeout(go, n === 1 ? this.tells() ? 3300 : 900 : n === 4 && !this.again ? 1300 : 260) /* time to see what the guard was worth */; return; } // the runes fly to their places first
     this.hand(U.busy || TOUR.on ? null : b.lesson);
   },
   // a step whose things have not been named yet waits for that before anything else goes on

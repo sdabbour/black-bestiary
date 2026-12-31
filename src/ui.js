@@ -80,40 +80,42 @@ const scene = (r, elder) => wide() ? scenePic(r, 1400, 720, elder) : scenePic(r,
 
 // ---------- router ----------
 // The region's own music, with its fight and Elder layers on top when there is something to fight.
-function score() { const r = P && P.run, b = r && r.phase === 'battle' && r.battle, at = [r && r.region && r.phase !== 'end' ? r.region : 'den', b && !b.over ? b.foes.some(f => beast(f.id).elder) ? 2 : 1 : 0]; MUS.set(...at); AMB.set(...at, r && !U.page ? r.phase : ''); }
+function score() { const r = P && P.run, b = r && r.phase === 'battle' && r.battle, on = b && !b.over ? b.foes.some(f => beast(f.id).elder) ? 2 : 1 : 0, out = r && r.region && r.phase !== 'end', at = [out && (!r.at || on) ? r.region : 'den', on]; /* a fight in your own yard has the music of whatever came over the wall */ MUS.set(...at); AMB.set(out && !r.at ? r.region : 'den', on, r && !U.page ? r.phase : ''); }
 // What comes next is shown for a moment, and then you are there. A touch goes at once; an open menu holds everything.
 let walkT = 0; const WALK = () => P.run.step >= STEPS ? 3200 : S.fast ? 1500 : 2800;
 function walkOn() { const run = P.run, go = () => { if (!P || P.run !== run || run.phase !== 'path' || U.page) return; if (!$('#modal').hidden || document.hidden || TOUR.on) { walkT = setTimeout(go, 600); return; } ACT.path(0); }; walkT = setTimeout(go, WALK()); }
 function show() {
   clearTimeout(walkT);
   skin(); score(); hideTip(); SCENE_ELDER = false; const run = P && P.run; let h, cls;
-  if (!P) [h, cls] = U.starting ? [viewStart(), 'starting'] : [viewWelcome(), 'welcome'];
+  if (!P) [h, cls] = U.starting ? [viewStart(), 'inYard'] : [viewWelcome(), 'welcome'];
   else if (U.page) [h, cls] = [PAGES[U.page](), 'page p-' + U.page];
+  else if (!run && P.story && P.story.home === 1) [h, cls] = [viewLast(), 'inYard'];
   else if (!run) [h, cls] = [viewDen(), 'den'];
   else if (run.phase === 'battle') { viewBattle(); INSTALL.card(); return; }
   else if (run.phase === 'sky') { viewSky(); return; }
   else if (run.phase === 'shadow') { viewShadow(); return; }
   else if (TALE_ID[run.phase]) { viewTale(); return; }
+  else if (run.at && run.phase === 'path') [h, cls] = [viewGate(), 'inYard']; // still in your own yard: the way out is through the gate
   else [h, cls] = [frame(RUNVIEW[run.phase]()), 'run r-' + run.phase];
-  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save(); tallyUp(); if (run && !U.page && run.phase === 'end' && run.won && !run.cheered) { run.cheered = 1; SND.win(true); CHEER.play({ col: '#ffcf5a', big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'reward' && run.reward.elder && !run.reward.cheered) { run.reward.cheered = 1; save(); SND.win(true); CHEER.play({ col: REGIONS[run.region].c, big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'path') walkOn();
-  INSTALL.card(); floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'veil', 'center', .8); if (run) AIR.mount($('.runMain'), run.region || 'veil', 'center', .4);
+  app().className = cls; app().innerHTML = h; app().scrollTop = 0; save(); tallyUp(); if (run && !U.page && run.phase === 'end' && run.won && !run.cheered) { run.cheered = 1; SND.win(true); CHEER.play({ col: '#ffcf5a', big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'reward' && run.reward.elder && !run.reward.cheered) { run.reward.cheered = 1; save(); SND.win(true); CHEER.play({ col: REGIONS[run.region].c, big: true, ms: 2600 }); } if (run && !U.page && run.phase === 'path' && !run.at) walkOn();
+  INSTALL.card(); floors(); AIR.mount($('.coverArt'), FACE_AT); LIVE.cover(); AIR.mount($('.hero'), 'home', 'top', 1); if (run) AIR.mount($('.runMain'), hereAt(run) || 'home', 'center', .4); YARD.up();
 }
 // where the ground lies in the picture behind each page on a phone, so the horizon sits behind the beasts and not off the screen
 // a small window onto a place, for a beast to stand in on a card or a page; .spot in altar.css
-const spot = (region, elder) => `<i class="spot" style="background-image:url(${scenePic(REGIONS[region] ? region : 'veil', 1, 1, elder)})"></i>`;
+const spot = (region, elder) => `<i class="spot" style="background-image:url(${scenePic(REGIONS[region] || region === 'home' ? region : 'veil', 1, 1, elder)})"></i>`;
 const spots = () => $$('.spot').forEach(e => sceneFit(e, e.clientHeight * .9));
-function floors() { spots(); if (wide()) return; const H = innerHeight; for (const [q, k] of [['.coverArt', .64], ['.hero', .62], ['.runMain', .6]]) { const e = $(q); if (e) { e.dataset.floor = Math.round(H * k); sceneFit(e); } } $$('.door').forEach(e => sceneFit(e, e.clientHeight * 1.15)); }
+function floors() { spots(); if (wide()) return; const H = innerHeight; for (const [q, k] of [['.coverArt', .64], ['.hero', .62], ['.runMain', .6], ['.yard', .6]]) { const e = $(q); if (e) { e.dataset.floor = Math.round(H * k); sceneFit(e); } } $$('.door').forEach(e => sceneFit(e, e.clientHeight * 1.15)); }
 // Turning a phone, or stretching the window, changes which picture of a place fits: the tall one or the wide one. Swap it where it hangs, without drawing the page again.
 let WIDE = wide();
 function rehang() {
-  const w = wide(); if (w === WIDE) return; WIDE = w; const all = Object.keys(REGIONS).flatMap(r => ['', '-elder'].map(k => 'p/' + r + k)), from = w ? '' : '-wide', to = w ? '-wide' : '';
+  const w = wide(); if (w === WIDE) return; WIDE = w; const all = [...Object.keys(REGIONS).flatMap(r => ['', '-elder', '-night'].map(k => 'p/' + r + k)), 'p/home', 'p/home-morning'], from = w ? '' : '-wide', to = w ? '-wide' : '';
   for (const e of $$('[style*="background-image"]')) for (const n of all) { const u = PICS[n + from] && ART.url(n + from); if (u && e.style.backgroundImage.includes(u)) { e.style.backgroundImage = e.style.backgroundImage.replace(u, ART.url(n + to)); if (!e.matches('.spot')) sceneFit(e); break; } }
   floors(); if ($('.duel')) pitch(); for (const m of AIR.list) m.k = 0; LIVE.look = 0; wake();
 }
 addEventListener('resize', rehang);
 function viewWelcome() {
   return `<div class="cover"><div class="coverArt" style="background-image:url(${scene(FACE_AT)})">${pic(FACE, 'coverBeast', 420)}</div>
-  <div class="coverText"><h1>${GAME}</h1><p class="lead">Draw runes into spells. Befriend mythical beasts. Wake the Elders.</p>${btn('begin', 'Play', 'big')}${INSTALL.alone && INSTALL.apple ? btn('haveSave', 'I have a save', 'getB') : INSTALL.button()}</div></div>`;
+  <div class="coverText"><h1>${GAME}</h1><p class="lead">Draw runes into spells. Befriend mythical beasts. Bring back the stars.</p>${btn('begin', 'Play', 'big')}${INSTALL.alone && INSTALL.apple ? btn('haveSave', 'I have a save', 'getB') : INSTALL.button()}</div></div>`;
 }
 const count = o => Object.keys(o).length, boundCount = () => BEAST_IDS.filter(i => P.beasts[i] && P.beasts[i].bound).length;
 function nav(on) { // rooms appear once there is something in them
@@ -122,11 +124,11 @@ function nav(on) { // rooms appear once there is something in them
 }
 const levelLine = () => `<div class="level"><b>Level ${P.level}</b><div class="xp"><i style="width:${P.xp / xpFor(P.level) * 100}%"></i></div><span>${P.xp}/${xpFor(P.level)}</span></div>`;
 function viewDen() {
-  const L = leader(), solo = P.bonded.length < 2; return nav('') + `<section class="hero${solo ? '' : ' withTeam'}" style="background-image:url(${scene('veil')})">${wide() || !L ? '' : `<button class="denBeast" style="--rw:${ART.rig(L.id).wide.toFixed(3)};--rt:${ART.rig(L.id).tall.toFixed(3)};--mid:${(ART.rig(L.id).left + ART.rig(L.id).wide / 2).toFixed(3)}" data-a="mine:${L.uid}" aria-label="${esc(callOf(L))}">${fig(L, 640)}</button>`}<div class="heroIn"><h1>${GAME}</h1>${comesRow()}
+  const L = leader(), solo = P.bonded.length < 2; return nav('') + `<section class="hero${solo ? '' : ' withTeam'}${helpedN(P) ? ' starry' : ''}" style="background-image:url(${scene('home')})">${wide() || !L ? '' : `<button class="denBeast" style="--rw:${ART.rig(L.id).wide.toFixed(3)};--rt:${ART.rig(L.id).tall.toFixed(3)};--mid:${(ART.rig(L.id).left + ART.rig(L.id).wide / 2).toFixed(3)}" data-a="mine:${L.uid}" aria-label="${esc(callOf(L))}">${fig(L, 640)}</button>`}<div class="heroIn"><h1>${GAME}</h1>${comesRow()}
     ${P.maxDepth > 0 ? `<div class="depth"><span>Challenge</span>${Array.from({ length: P.maxDepth + 1 }, (_, i) => `<button data-a="depth:${i}" class="${P.depth === i ? 'on' : ''}">${i}</button>`).join('')}</div>${P.depth ? `<p class="twist">${twistLine(P.depth)}</p>` : ''}` : ''}
     ${btn('descend', 'Play', 'big')}<div>${levelLine()}</div><div class="row under">${btn('page:help', `${ico('help')} How to play`)}${INSTALL.button()}</div></div></section>
   <section class="wrap"><div class="ways">${beastsRow()}${cartOpen() ? cartRow() : ''}</div>${landTiles()}
-  <div class="tally"><span><b>${boundCount()}</b> of ${BEAST_IDS.length} beasts befriended</span><span><b>${count(P.spells)}</b> of ${SPELL_TOTAL.toLocaleString()} spells found</span><span><b>${P.stats.wins}</b> of ${P.stats.runs} journeys finished</span></div></section>`;
+  <div class="tally"><span><b>${helpedN(P)}</b> of ${ELDER_IDS.length} Elders helped</span><span><b>${boundCount()}</b> of ${BEAST_IDS.length} beasts befriended</span><span><b>${count(P.spells)}</b> of ${SPELL_TOTAL.toLocaleString()} spells found</span><span><b>${P.stats.wins}</b> of ${P.stats.runs} journeys finished</span></div></section>`;
 }
 function beastCard(id, o = {}) {
   const B = beast(id); return `<button class="card beast ${o.on ? 'on' : ''} ${B.rarity}" ${o.a ? `data-a="${o.a}"` : ''} aria-pressed="${!!o.on}">${o.t ? fig(o.t, 220) : pic(id, '', 220)}${tyTag(B.region)}<b>${o.t ? esc(callOf(o.t)) : B.name}</b>${o.lv ? `<span class="lv">Level ${o.lv}</span>` : ''}<span class="dots">${B.runes.map(runeDot).join('')}</span></button>`;
@@ -136,7 +138,7 @@ function beastCard(id, o = {}) {
 const PAGES = {
   beasts: () => viewBeasts(),
   talents: () => nav('talents') + `<section class="wrap"><h1>Talents</h1><p class="dim">You earn one talent point each level. You have <b>${P.marks}</b>.</p><div class="grid talents">${Object.keys(TALENTS).map(t => { const T = TALENTS[t], h = P.talents[t] || 0; return `<button class="card talent ${h >= T.max ? 'done' : ''}" data-a="talent:${t}" ${h >= T.max || P.marks < T.cost ? 'disabled' : ''}><b>${T.n}</b><p>${T.d || modText(T.m)}</p><span class="pips">${Array.from({ length: T.max }, (_, i) => `<i class="${i < h ? 'on' : ''}"></i>`).join('')}</span><small>${h >= T.max ? 'Learned' : T.cost + (T.cost > 1 ? ' points' : ' point')}</small></button>`; }).join('')}</div></section>`,
-  relics: () => nav('relics') + `<section class="wrap"><h1>Relics</h1><p class="dim">Every Elder you beat gives you one. Beat it again to make the relic stronger, up to rank 5. Wear up to three.</p><div class="grid talents">${Object.keys(RELICS).map(r => { const k = P.relics[r]; return k ? `<button class="card talent ${P.worn.includes(r) ? 'on' : ''}" data-a="wear:${r}" aria-pressed="${P.worn.includes(r)}"><b>${RELICS[r].n}</b><p>${modText(RELICS[r].m, k)}</p><small>Rank ${k}, from ${ELDERS[r].name}${P.worn.includes(r) ? '. Worn' : ''}</small></button>` : `<div class="card talent locked"><b>Not found</b><p>An Elder of ${REGIONS[ELDERS[r].region].n} keeps it.</p></div>`; }).join('')}</div></section>`,
+  relics: () => nav('relics') + `<section class="wrap"><h1>Relics</h1><p class="dim">Every Elder you beat gives you one. Beat it again, even in a friendly match, to make the relic stronger, up to rank 5. Wear up to three.</p><div class="grid talents">${Object.keys(RELICS).map(r => { const k = P.relics[r]; return k ? `<button class="card talent ${P.worn.includes(r) ? 'on' : ''}" data-a="wear:${r}" aria-pressed="${P.worn.includes(r)}"><b>${RELICS[r].n}</b><p>${modText(RELICS[r].m, k)}</p><small>Rank ${k}, from ${ELDERS[r].name}${P.worn.includes(r) ? '. Worn' : ''}</small></button>` : `<div class="card talent locked"><b>Not found</b><p>An Elder of ${REGIONS[ELDERS[r].region].n} keeps it.</p></div>`; }).join('')}</div></section>`,
   fuse: () => {
     const c = P.bonded.filter(b => !b.id.startsWith('fuse:') && !ELDERS[b.id]), [a, b] = U.fuse.map(u => c.find(x => x.uid === u)), id = a && b ? `fuse:${a.id}:${b.id}` : null, kn = id && P.hybrids[id], own = id && P.bonded.some(x => x.id === id);
     const s = x => x ? `<div class="slot full">${pic(x.id, '', 260)}<b>${beast(x.id).name}</b></div>` : `<div class="slot"><span>Choose a beast</span></div>`;
@@ -164,8 +166,9 @@ const helpCards = () => `<div class="how">${[
   ['block', 'Guard', 'When a beast attacks, a white ring closes in on the one it is after. Tap as the ring crosses the gold band and only a quarter of the blow gets through. On the blue band, a bit more than half.'],
   ['charge', 'Big moves', 'Using a beast\'s runes fills the ring around it, and so does every beast you beat. When it glows, tap it.'],
   ['fresh', 'Befriend', 'After a fight, trace the beast\'s stars in one unbroken line before the clock runs out, and it joins you. Stars you lit in the fight are already done.'],
-  ['lock', 'Elders', 'Each Elder has a true name of four runes. Every one you cast hurts it. A lock means none of your beasts carries that rune, so you cannot find it this time. You can always win without the name.'],
-  ['crownOf', 'Lands', 'Beat the Elder and the land is cleared. Its Elder offers a gift that changes the rules for the rest of that journey. Each Elder keeps a different one.'],
+  ['star', 'The Elders', 'Each of the twelve Elders is trying to put the dark sky right alone, and doing harm. Beat one, then trace its stars, and it can stop: its land is well again, and its stars hang over your house. If they get away, it goes on as before. Go back, and more of its stars stay lit each time. Once you have helped one, it still likes a match.'],
+  ['lock', 'True names', 'Each Elder has a true name of four runes. Every one you cast hurts it. A lock means none of your beasts carries that rune, so you cannot find it this time. You can always win without the name.'],
+  ['crownOf', 'Lands', 'Beat the Elder at the end of a land to clear it. Its Elder offers a gift that changes the rules for the rest of that journey. Each Elder keeps a different one.'],
   ['chest', 'Goals', 'Most fights have a goal. Meet it and you choose a reward afterwards.'],
   ['hat', 'Clothes', 'Some wild beasts wear something. Beat one, and what it wore is yours. There is more in lairs, chests and the shadow game, with the Elders, and on the Peddler\'s cart. You dress them at home, under Your beasts. Many pieces help you while the beast that wears them travels with you.'],
   ['heal', 'If you lose', 'You keep your level, talents, relics, clothes and spells, and every beast that was still with you.']
@@ -177,7 +180,7 @@ const BOOK = {
   beasts: () => Object.keys(REGIONS).map(r => { const ids = BEAST_IDS.filter(i => BEASTS[i].region === r); return `<h2 class="tyHead">${tyTag(r)}${REGIONS[r].n} <small>${ids.filter(i => P.beasts[i] && P.beasts[i].bound).length} of ${ids.length}</small></h2><div class="grid entries">${ids.map(i => known(i) ? `<button class="entry ${P.beasts[i].bound ? 'bound' : ''}" data-a="entry:${i}">${pic(i, '', 160)}<span>${BEASTS[i].name}</span></button>` : `<div class="entry unk" aria-label="Not met yet">${pic(i, '', 160, true)}</div>`).join('')}</div>`; }).join(''),
   spells: () => spellList(), combo: () => `<div class="help">${comboGuide()}</div>`, guide: () => typeWheel() + runeGuide(),
   great: () => `<p class="dim">Hidden three-rune spells, far stronger than the rest. Whispering stones and strange meetings give clues. <b>${Object.keys(GREAT_WORDS).filter(k => P.spells[k]).length}</b> of ${count(GREAT_WORDS)} found.</p><div class="grid talents">${Object.keys(GREAT_WORDS).filter(k => P.spells[k] || P.words[k]).sort((a, b) => !!P.spells[b] - !!P.spells[a]).map(k => { const f = P.spells[k], w = P.words[k], rs = k.split('+'); return `<div class="card talent ${f ? 'on' : ''}"><b>${GREAT_WORDS[k].name}</b><span class="dots">${rs.map((r, i) => f || i !== w - 1 ? runeDot(r) : '<span class="dot q">?</span>').join('')}</span><small>${f ? `Cast ${f} time${f > 1 ? 's' : ''}` : 'One rune is missing'}</small></div>`; }).join('')}</div>`,
-  elders: () => `<div class="grid elders">${Object.keys(ELDERS).map(i => { const E = ELDERS[i], n = P.names[i], k = known(i); return `<div class="card elder ${k ? '' : 'locked'}">${pic(i, '', 260, !k)}<b>${k ? E.name : 'Unknown'}</b>${k ? `<p>${E.lore}</p>` : ''}${P.beasts[i] && P.beasts[i].beat ? `<p class="keeps"><b>${GIFTS[i].n}.</b> ${GIFTS[i].t}</p>` : ''}<span class="dots">${n.runes.map(r => n.known.includes(r) ? runeDot(r) : '<span class="dot q">?</span>').join('')}</span><small>True name: ${n.known.length} of 4 runes found</small>${k ? `<span class="kinds">${tyTag(E.region)}${weakTag(i)}</span>` : ''}</div>`; }).join('')}</div>`,
+  elders: () => `${piecesRow()}<div class="grid elders">${Object.keys(ELDERS).map(i => { const E = ELDERS[i], n = P.names[i], k = known(i); return `<div class="card elder ${k ? '' : 'locked'}">${pic(i, '', 260, !k)}<b>${k ? E.name : 'Unknown'}</b>${isHelped(P, i) ? `<span class="helped">${ico('fresh')} Its stars are back</span>` : ''}${k ? `<p>${E.lore}</p>` : ''}${P.beasts[i] && P.beasts[i].beat ? `<p class="keeps"><b>${GIFTS[i].n}.</b> ${GIFTS[i].t}</p>` : ''}<span class="dots">${n.runes.map(r => n.known.includes(r) ? runeDot(r) : '<span class="dot q">?</span>').join('')}</span><small>True name: ${n.known.length} of 4 runes found</small>${k ? `<span class="kinds">${tyTag(E.region)}${weakTag(i)}</span>` : ''}</div>`; }).join('')}</div>`,
   fused: () => count(P.hybrids) ? `<p class="dim"><b>${count(P.hybrids)}</b> fusions so far. The first beast gives the body, so each pair can make two.</p><div class="grid beasts">${Object.keys(P.hybrids).map(i => beastCard(i)).join('')}</div>` : `<p class="dim">None yet. Any two of your own beasts can be fused.</p>`,
   found: () => `<div class="grid talents">${Object.keys(TRINKETS).map(t => P.seen['t:' + t] ? `<div class="card talent"><b>${TRINKETS[t].n}</b><p>${modText(TRINKETS[t].m)}</p><small>${TRINKETS[t].t}</small></div>` : `<div class="card talent locked"><b>Not found</b></div>`).join('')}</div>`
 };
@@ -191,8 +194,8 @@ const closeModal = () => { $('#modal').hidden = true; $('#modal').innerHTML = ''
 // ---------- between fights ----------
 function frame(body) {
   const run = P.run, mx = maxHp(P);
-  return `<header class="hud"><div><b>${run.region ? REGIONS[run.region].n : 'Your journey'}</b><span class="steps">${run.region ? Array.from({ length: STEPS + 1 }, (_, i) => `<i class="${i < run.step ? 'done' : i === run.step ? 'now' : ''} ${i === STEPS ? 'boss' : ''}"></i>`).join('') : ''}</span></div><div class="hudR"><span class="mar" aria-label="Stardust">${ico('marrow')}<b>${P.marrow}</b></span><button class="mini" data-a="menu">Menu</button></div></header>
-  <main class="runMain" style="--scene:url(${scene(run.region || 'veil')})">${body}</main>
+  return `<header class="hud"><div><b>${run.at ? 'Your yard' : run.region ? REGIONS[run.region].n : 'Your journey'}</b><span class="steps">${run.region && !run.at ? Array.from({ length: STEPS + 1 }, (_, i) => `<i class="${i < run.step ? 'done' : i === run.step ? 'now' : ''} ${i === STEPS ? 'boss' : ''}"></i>`).join('') : ''}</span></div><div class="hudR"><span class="mar" aria-label="Stardust">${ico('marrow')}<b>${P.marrow}</b></span><button class="mini" data-a="menu">Menu</button></div></header>
+  <main class="runMain" style="--scene:url(${scene(hereAt(run) || 'home')})">${body}</main>
   <footer class="pack"><div class="hp">${bar(run.hp, mx, 'mine')}</div><div class="mates">${run.team.map(t => mateB(t, 'mine:' + t.uid, `<span>${t.lv}</span>${kept(t)}`)).join('')}</div><div class="trinks">${giftTags(run)}${run.trinkets.map(t => `<span class="trk" data-tip-text="${esc(TRINKETS[t].n + ': ' + modText(TRINKETS[t].m))}">${ico(trinkIcon(t))} ${TRINKETS[t].n}</span>`).join('')}</div></footer>`;
 }
 // type and weakness on every path, and a tick when somebody with you can hit it where it hurts
@@ -201,15 +204,15 @@ const PATH = {
   hunt: c => { const B = beast(c.foes[0]), n = P.beasts[c.foes[0]] || {}; return [B.name, n.bound ? 'Already your friend.' : '', B.rarity === 'uncommon' ? 'Fight, uncommon' : 'Fight', 1]; },
   pack: c => [c.foes.length > 2 ? 'Three together' : 'Two together', [...new Set(c.foes)].map(x => beast(x).name).join(' and '), 'Fight', 1],
   lair: c => [beast(c.foes[0]).name, 'Rare and strong.', 'Hard fight', 1],
-  elder: c => [ELDERS[c.foes[0]].name, ELDER_RULES[ELDERS[c.foes[0]].rule], 'Elder', 1],
-  stars: () => ['A beast in the stars', 'No fight. Trace its stars and it joins you.', 'Star puzzle'],
+  elder: c => [ELDERS[c.foes[0]].name, ELDER_RULES[ELDERS[c.foes[0]].rule], c.friend ? 'A friendly match' : 'Elder', 1],
+  stars: () => ['A beast on its own', 'It wants no fight. Trace its stars and it joins you.', 'Star puzzle'],
   shadow: () => ['The low sun', 'Drag the sun, and let your shadows bite the foes they touch. Win something to wear or a trinket, or lose some health.', 'Shadow game'],
   spring: () => ['A warm spring', 'Heal, or train a beast.', 'Rest'], cache: () => ['A hidden chest', 'Choose one of three things.', 'Treasure'], stone: () => ['A whispering stone', 'Learn part of a Great Spell, or of the Elder\'s name.', 'Secret'], event: () => ['A strange meeting', 'Who knows?', 'Surprise']
 };
 const ART_OF = { stars: 'star', spring: 'tide', cache: 'iron', stone: 'echo', event: 'moon' };
 const RUNVIEW = {
-  region: () => `<div class="center"><h1>Where to next?</h1><p class="dim">${['Three lands, three Elders.', 'One Elder down. Two to go.', 'One more and you are home.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${REGIONS[r].t}</small><small class="best">${landSays(r)}</small>${pathTypes(BEAST_IDS.filter(i => BEASTS[i].region === r).slice(0, 1))}</span></button>`).join('')}</div></div>`,
-  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? 'The Elder is here' : 'Onward'}</h1>${P.run.step < STEPS ? `<p class="dim">${ELDERS[P.run.elder].name} is waiting, ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n1">${P.run.choices.slice(0, 1).map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${spot(P.run.region, c.t === 'elder')}<span class="kind">${k}</span><span class="art">${c.wears ? fig({ id: c.foes[0], [CLOTHES[c.wears].g]: c.wears }, c.t === 'elder' ? 460 : 260) : c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${c.wears ? `<p class="wearsL">${wearPic(c.wears)}<span>Beat it, and the <b>${CLOTHES[c.wears].n}</b> is yours.</span></p>` : d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}<i class="walk" style="--ms:${WALK()}ms"></i></button>`; }).join('')}</div></div>`,
+  region: () => `<div class="center"><h1>Where to next?</h1><p class="dim">${['Three lands, then home.', 'Two more lands, then home.', 'One more land, then home.'][P.run.regionNo]}</p><div class="doors">${P.run.regions.map(r => `<button class="door" data-a="region:${r}" style="--region:${REGIONS[r].c};background-image:url(${scenePic(r, 700, 520)})"><span><b>${REGIONS[r].n}</b><small>${wrongIn(r) || REGIONS[r].t}</small><small class="best">${landSays(r)}</small>${pathTypes(BEAST_IDS.filter(i => BEASTS[i].region === r).slice(0, 1))}</span></button>`).join('')}</div></div>`,
+  path: () => `<div class="center">${gainLine(P.run.gain)}<h1>${P.run.step >= STEPS ? isHelped(P, P.run.elder) ? 'It has been waiting for you' : 'The Elder is here' : 'Onward'}</h1>${P.run.step < STEPS ? `<p class="dim">${isHelped(P, P.run.elder) ? '' : `<span class="wrong">${TROUBLE[P.run.elder].wrong}</span> `}${ELDERS[P.run.elder].name} is ${STEPS - P.run.step} ${STEPS - P.run.step === 1 ? 'stop' : 'stops'} from here.</p>` : ''}<div class="paths n1">${P.run.choices.slice(0, 1).map((c, i) => { const [t, d, k, ty] = PATH[c.t](c); return `<button class="path t-${c.t}" data-a="path:${i}">${spot(P.run.region, c.t === 'elder' && !c.friend ? true : c.t === 'shadow' ? 'day' : false)}<span class="kind">${k}</span><span class="art">${c.wears ? fig({ id: c.foes[0], [CLOTHES[c.wears].g]: c.wears }, c.t === 'elder' ? 460 : 260) : c.foes ? c.foes.map(f => pic(f, '', c.t === 'elder' ? 460 : 260)).join('') : c.who ? c.who.map(f => pic(f, '', 260, true)).join('') : glyph(ART_OF[c.t], 'huge')}</span><b>${t}</b>${ty ? pathTypes(c.foes) : ''}${c.wears ? `<p class="wearsL">${wearPic(c.wears)}<span>Beat it, and the <b>${CLOTHES[c.wears].n}</b> is yours.</span></p>` : d ? `<p>${d}</p>` : ''}${c.goal ? goalLine(c.goal) : ''}<i class="walk" style="--ms:${WALK()}ms"></i></button>`; }).join('')}</div></div>`,
   reward: () => {
     const r = P.run.reward, run = P.run; if (r.gifts) return clearedView(r, run); return `<div class="center story">${goalDone(r.goal)}<h1 class="wonT">${run.node.t === 'elder' ? `${ELDERS[run.elder].name} is beaten` : 'You won'}</h1><p class="gains haulUp"><span>${ico('fresh')}<b data-up="${r.xp}">+${r.xp}</b> experience</span><span>${ico('marrow')}<b data-up="${r.marrow}">+${r.marrow}</b> stardust</span>${r.healed ? `<span class="good">${ico('heal')}<b data-up="${r.healed}">+${r.healed}</b> health</span>` : ''}</p>${r.up ? `<p class="lvlUp">Level ${P.level}! <small>A talent point is waiting at home.</small></p>` : ''}
     ${r.elder ? `<div class="card talent on relicGot"><b>${RELICS[r.elder].n}</b><p>${modText(RELICS[r.elder].m, r.rank)}</p><small>Relic, rank ${r.rank}. Yours for good.</small></div>` : ''}${pendingCards()}
@@ -244,7 +247,7 @@ const GOT = {
 };
 function guestRow() {
   const run = P.run, id = run.pending && run.pending[0]; if (!id) return ''; const B = beast(id), full = run.team.length >= TEAM_MAX;
-  return `<div class="kneels"><div class="who"><b>${B.name}</b><span class="dots">${B.runes.map(runeDot).join('')}</span><span class="chips">${effChips(sigOf(B).e)}</span></div>${full ? `<div class="trainees"><small>who makes room?</small><div>${run.team.map((t, i) => mateB(t, 'swap:' + i, `<span class="lv2">${t.lv}</span>`, `Replace ${callOf(t)}`)).join('')}</div></div>${btn('bindOnly', 'Keep my team')}` : `<div class="choices">${btn('bind', 'Bring it along', 'big')}${btn('release', 'Let it go')}</div>`}</div>`;
+  return `<div class="kneels"><div class="who"><b>${B.name}</b><span class="dots">${B.runes.map(runeDot).join('')}</span><span class="chips">${effChips(sigOf(B).e)}</span>${id === LAST_ELDER && isHelped(P, id) ? `<p class="byDay">${BY_DAY}</p>` : ''}</div>${full ? `<div class="trainees"><small>who makes room?</small><div>${run.team.map((t, i) => mateB(t, 'swap:' + i, `<span class="lv2">${t.lv}</span>`, `Replace ${callOf(t)}`)).join('')}</div></div>${btn('bindOnly', 'Keep my team')}` : `<div class="choices">${btn('bind', 'Bring it along', 'big')}${btn('release', 'Let it go')}</div>`}</div>`;
 }
 function picks() {
   const r = P.run, o = TOLD(r); if (!o) return PICKS[r.phase](r); const d = (o.d || []).map(x => GOT[x.k](x, o)).join(''), n = !(o.d || []).length && (o.got || []).length ? `<span class="won">${o.got.join('. ')}</span>` : '';
@@ -253,7 +256,7 @@ function picks() {
 // what a beast has built up toward its big move, which it keeps between fights
 const kept = t => { const n = sigOf(beast(t.id)).need, c = Math.min(n, (P.run.charge || {})[t.uid] || 0); return `<i class="kept ${c >= n ? 'full' : ''}" aria-label="${c} of ${n} charge">${Array.from({ length: n }, (_, i) => `<i class="${i < c ? 'on' : ''}"></i>`).join('')}</i>`; };
 const myself = () => { const r = P.run; return `<div class="meTop">${bar(r.hp, maxHp(P), 'mine')}<span class="ails tks">${r.trinkets.map(t => `<span class="tk" data-tip-text="${esc(TRINKETS[t].n + ': ' + modText(TRINKETS[t].m))}">${ico(trinkIcon(t))}</span>`).join('')}</span></div><div class="team">${r.team.map(t => `<button class="mate sig" id="mate${t.uid}" data-a="mine:${t.uid}" aria-label="${esc(callOf(t))}, level ${t.lv}">${fig(t, 160)}<span class="lv2">${t.lv}</span>${kept(t)}</button>`).join('')}</div>`; };
-const taleLine = () => { const r = P.run, o = TOLD(r), e = r.phase === 'event' && EVENTS.find(x => x.id === r.event), T = e ? [e.n, e.t] : TALE_TEXT[r.phase]; return [T[0], o && o.text || T[1]]; };
+const taleLine = () => { const r = P.run, o = TOLD(r), e = r.phase === 'event' && EVENTS.find(x => x.id === r.event), T = e ? [e.n, e.id === 'peddler' ? `“${peddlerSays(P)}”` : e.t] : TALE_TEXT[r.phase]; return [T[0], o && o.text || T[1]]; };
 const guestHTML = L => { const g = TALE.guests()[0]; return g ? `<div class="foe guest" id="foe0"><span class="body">${L ? '' : pic(g.id, '', 420)}</span></div>` : ''; };
 function viewTale() {
   const run = P.run, id = TALE_ID[run.phase](run), o = TOLD(run), [h, t] = taleLine(), L = LIVE.on = alive3() && LIVE.start(), fresh = U.fresh && !o; U.fresh = false;
@@ -312,6 +315,7 @@ async function playback(ev) {
     else if (e.k === 'wake') { if (L) LIVE.wakeUp(e.to); F.classList.remove('asleep'); { const f = P.run.battle && P.run.battle.foes[e.to]; if (f) $('.intent', F).innerHTML = intentHTML(f); } floatOver(F, 'Wakes up', 'sleepy', .22); await wait(160); }
     else if (e.k === 'act') { if (L) await LIVE.foeAct(e); else { kick(F, e.atk ? 'lunge' : 'pulse', 420); float(e.to, e.n, 'move'); await wait(330); } }
     else if (e.k === 'die') { if (!L) E && FX.dissolve(F, e.won); F && F.classList.add('dead'); if (e.won && F) F.classList.add('won'); if (!L) e.won ? SND.bind() : SND.die(P.run.battle && beast(P.run.battle.foes[e.to].id).elder); if (L) await LIVE.die(e.to, e.won, fallen(ev, ei, said)); else { float(e.to, 'Beaten', 'move big'); burst(e.to, e.won ? '#ffe9a8' : col, 26); await wait(560); } for (const id of P.run.battle ? wonFrom(P.run, e.to) : []) await dropped(F, id); }
+    else if (e.k === 'mid') await slips(e.to);
     else if (e.k === 'revive') { if (L) { const f = P.run.battle.foes[e.to]; await LIVE.again(e.to); setHp(F, e.hp, f.max); } else { float(e.to, 'Back again', 'move big'); await wait(700); } }
     else if (e.k === 'name') { syncName(); SND.fresh(); kick($('.trueName .lit:last-child'), 'spark2', 900); await banner(`<b>${RUNES[e.r].n}</b><small>${e.first ? 'That rune is in its name' : 'It hears its name'}. ${e.n} of 4</small>`, 'fresh', 800); }
     else if (e.k === 'kneel') { SND.great(); L && LIVE.kneel(e.to); await banner(`<b>${e.name}</b><small>You spoke its whole name. It bows its head.</small>`, 'great hold', 1900); }
@@ -325,7 +329,7 @@ async function act(fn) {
   if (U.busy) return; U.busy = true; const ev = fn(), b = P.run.battle; save(); lockTable(); try { await playback(ev); } catch (e) { console.error(e); } await settleUp(b);
 }
 async function settleUp(b) {
-  if (b && b.over === 'won') { MUS.set(P.run.region, 0); AMB.set(P.run.region, 0); b.goal && syncGoal(); await wait(b.goal && goalState(P.run) === 'met' ? 900 : 260); TEACH.next(); TEACH.show(); await CHEER.fight(b); claimVictory(P); } else if (b && b.over === 'lost') { SND.lose(); await wait(500); finishRun(P, false); }
+  if (b && b.over === 'won') { const at = P.run.at ? 'den' : P.run.region; MUS.set(at, 0); AMB.set(at, 0); b.goal && syncGoal(); await wait(b.goal && goalState(P.run) === 'met' ? 900 : 260); TEACH.next(); TEACH.show(); await CHEER.fight(b); claimVictory(P); } else if (b && b.over === 'lost') { SND.lose(); await wait(500); finishRun(P, false); }
   U.busy = false; if (!P.run || !P.run.battle) return show();
   if (b.foes[U.target] && b.foes[U.target].dead) U.target = b.foes.findIndex(f => !f.dead); TEACH.next(); sync(); TEACH.show(); turnOver();
 }
@@ -338,7 +342,7 @@ function turnOver() {
 }
 for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => { if (P && P.run && P.run.phase === 'battle' && !U.busy) setTimeout(turnOver, 30); });
 
-async function meetElder() { if (!LIVE.on || U.busy) return; U.busy = true; syncHand(); try { await LIVE.entrance(); } catch (e) { console.error(e); } U.busy = false; if ($('#hand') && P.run && P.run.battle) { sync(); turnOver(); } }
+async function meetElder() { if (U.busy) return; if (!LIVE.on) { const f = P.run.battle.foes[0]; return banner(`<b>${beast(f.id).name}</b><small>${elderSays(f.id)}</small>`, 'arrive hold', 3000); } U.busy = true; syncHand(); try { await LIVE.entrance(); } catch (e) { console.error(e); } U.busy = false; if ($('#hand') && P.run && P.run.battle) { sync(); turnOver(); } }
 // Setting out: the beasts you chose, then a region and the first fight, drawn at random.
 function setOut(practice) {
   const f = (practice || !P.tips.lesson) && (P.bonded.find(b => b.id === firstOf(P)) || P.bonded[0]), team = f ? [f.uid] : teamOf(P); if (!f) P.team = team; U.target = 0; U.sel = []; U.page = null; startRun(P, team, P.depth); const r = P.run; if (practice) r.practice = 1; if (P.tips.lesson && !practice) { enterRegion(P, r.regions[ri(r, r.regions.length)]); choosePath(P, 0); } else TEACH.begin(); show(); SND.start();
@@ -369,7 +373,7 @@ const ACT = {
   speak: () => { if (!U.sel.length || U.busy || P.run.battle.spells < U.sel.length) return; const ix = U.sel.slice(); U.by = ix.map(i => P.run.battle.hand[i]); TEACH.cast = U.by.map(h => h.r); act(() => castSpell(P, ix, U.target)); }, end: () => endIt(), skipLesson: () => TEACH.skip(), practice: () => { closeModal(); setOut(true); }, art: a => act(() => useArt(P, a, U.target)),
   sig: u => { u = +u; const t = P.run.team.find(x => x.uid === u), s = sigOf(beast(t.id)); if (U.busy) return; if (P.run.battle.charge[u] >= s.need) act(() => useSig(P, u, U.target)); else tip($('#mate' + u), mateCard(u), true); }
 };
-const settled = () => { if (P.run.phase === 'sky' && !P.run.pending.length) nextSky(P); show(); };
+const settled = () => { const s = P.run.phase === 'sky' && P.run.sky[0]; if (s && s.from === 'chart') { P.run.sky = null; TEACH.begin(); show(); SND.start(); return; } if (s && !P.run.pending.length) nextSky(P); show(); };
 const keepScroll = f => { const y = document.scrollingElement.scrollTop; f(); document.scrollingElement.scrollTop = y; };
 let tipT; function hideTip() { const t = $('#tip'); if (t) t.hidden = true; }
 function tip(e, h, stay) { const t = $('#tip'), r = e.getBoundingClientRect(); t.innerHTML = h; t.className = stay ? 'peek' : ''; t.hidden = false; const w = t.offsetWidth, hh = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = (r.top - hh - 8 > 4 ? r.top - hh - 8 : r.bottom + 8) + 'px'; clearTimeout(tipT); if (!stay) tipT = setTimeout(hideTip, 3800); }

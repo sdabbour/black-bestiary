@@ -5,10 +5,7 @@ const mineBy = uid => P.run ? P.run.team.find(t => t.uid === +uid) : P.bonded.fi
 const mateB = (t, a, extra = '', aria = '') => `<button class="mate" data-a="${a}" aria-label="${esc(aria || callOf(t) + ', level ' + t.lv)}">${fig(t, 160)}${extra}</button>`;
 
 // ---------- the first one ----------
-const viewStart = () => `<section class="starts" style="background-image:url(${scene('veil')})"><h1>Choose your first beast</h1><div class="startL">${Object.keys(STARTERS).map((id, i) => { const B = beast(id), f = typeOf(id); return `<button class="start" data-a="starter:${id}" style="--c:${REGIONS[f].c};--i:${i}">${spot(B.region)}<span class="startP">${pic(id, '', 640)}</span><span class="startT"><b>${B.name}</b>${tyTag(f)}<p>${STARTERS[id].t}</p></span></button>`; }).join('')}</div><p class="later">You can win over the other two on your way.</p></section>`;
-async function chooseFirst(id) {
-  if (U.busy) return; U.busy = true; const c = $$('.start'); c.forEach(e => e.classList.add(e.dataset.a === 'starter:' + id ? 'taken' : 'left')); SND.bind(); VOX.say(id, 'call'); await wait(1050); U.busy = false; U.starting = false; P = newProfile(undefined, id); setOut();
-}
+// The page you choose it on, and the first night, are in yard.js.
 
 // ---------- who comes with you ----------
 function comesRow() {
@@ -77,7 +74,7 @@ async function dropped(F, id) {
 // ---------- the Peddler's cart ----------
 const cartOpen = () => P.stats.runs > 0 && !!P.tips.lesson, goods = () => rackOf(P);
 function shopSheet() {
-  const L = goods(); modal(`<div class="shop"><div class="shopTop">${spot('veil')}${pic('the-nine-tailed-kitsune', '', 380)}<span class="mar">${ico('marrow')}<b>${P.marrow}</b></span></div><h2>The Peddler's cart</h2><p class="dim">${L.length ? P.run ? 'Clothes for beasts. What you buy will be waiting at home.' : 'Clothes for beasts. What you buy waits under Your beasts. There are new ones after every journey.' : 'You have bought every single thing there was.'}</p><div class="offers">${L.map((id, i) => { const c = CLOTHES[id].cost, own = owned(P, id), poor = !own && P.marrow < c; return pieceCard(id, 'buy:' + id, i, undefined, own ? `<span class="lvUp">${ico('tick')}</span>` : `<span class="price ${poor ? 'poor' : ''}">${ico('marrow')}${c}</span>`); }).join('')}</div></div>`);
+  const L = goods(); modal(`<div class="shop"><div class="shopTop">${spot('veil')}${pic('the-nine-tailed-kitsune', '', 380)}<span class="mar">${ico('marrow')}<b>${P.marrow}</b></span></div><h2>The Peddler's cart</h2><p class="saidBy">“${peddlerSays(P)}”</p><p class="dim">${L.length ? P.run ? 'Clothes for beasts. What you buy will be waiting at home.' : 'Clothes for beasts. What you buy waits under Your beasts. There are new ones after every journey.' : 'You have bought every single thing there was.'}</p><div class="offers">${L.map((id, i) => { const c = CLOTHES[id].cost, own = owned(P, id), poor = !own && P.marrow < c; return pieceCard(id, 'buy:' + id, i, undefined, own ? `<span class="lvUp">${ico('tick')}</span>` : `<span class="price ${poor ? 'poor' : ''}">${ico('marrow')}${c}</span>`); }).join('')}</div></div>`);
   $$('#modal .offer').forEach((e, i) => { e.disabled = owned(P, L[i]) || P.marrow < CLOTHES[L[i]].cost; });
 }
 function buy(id) {

@@ -58,16 +58,19 @@ const tint3 = (r, g, b) => { const y = .299 * r + .587 * g + .114 * b; return [y
 const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 1 1'/%3E";
 // the address of a beast's picture; a fused beast gives a blank until its colors have been worked out
 function beastPic(id, px = 300) { if (id.startsWith('fuse:') || id.includes('~')) { const u = ART.urls['b/' + id]; if (!u) ART.load('b/' + id).catch(() => { }); return u || BLANK; } return ART.url((px <= 170 ? 's/' : 'b/') + id); }
-const scenePic = (region, W, H, elder = false) => ART.url('p/' + region + (elder ? '-elder' : '') + (W > H * 1.5 || wide() ? '-wide' : ''));
+// Which picture of a place is up: its own light, the black sun while an Elder is making trouble there (look: true), or night, once that Elder has been helped (story.js). look can also be 'day' or 'night' outright.
+// 'home' is your own yard, where it is night, but for one morning
+const isNight = (region, look) => region === 'home' ? look !== 'morning' : look === 'night' || !look && typeof P !== 'undefined' && !!P && nightIn(P, region), placeName = (region, look = false) => region === 'home' ? look === 'morning' ? 'home-morning' : region : region + (look === true ? '-elder' : isNight(region, look) ? '-night' : '');
+const scenePic = (region, W, H, look = false) => ART.url('p/' + placeName(region, look) + (W > H * 1.5 || wide() ? '-wide' : ''));
 // How a place's picture sits behind the page. On a phone the picture is tall: 760 x 1650 units, with the horizon at hy and the line where beasts stand at floor;
 // inside it is the core, the frame that places in LIFE and LIGHT are measured in. floorPx: how far down the element that line should come, in css pixels
 // (or data-floor on the element, or else its whole height). Gives back where the core lies. A wide window shows the wide picture, which is all core.
 const TALL = { w: 760, h: 1650, zoom: 1.2, hy: 608, floor: 898 };
 function sceneFit(el, floorPx, fit = 'bottom') {
-  const w = el.clientWidth, h = el.clientHeight, s = el.style; if (wide()) { if (s.backgroundSize) s.backgroundSize = s.backgroundPosition = ''; const k = Math.max(w / 1400, h / 720), coreW = 1400 * k, coreH = 720 * k, ox = (w - coreW) / 2, oy = fit === 'bottom' ? h - coreH : (h - coreH) / 2; return { k, ox, oy, coreW, coreH, coreX: ox, coreY: oy }; }
+  const w = el.clientWidth, h = el.clientHeight, s = el.style; if (wide()) { if (s.backgroundSize) s.backgroundSize = s.backgroundPosition = ''; const k = Math.max(w / 1400, h / 720), coreW = 1400 * k, coreH = 720 * k, ox = (w - coreW) / 2, oy = fit === 'bottom' ? h - coreH : fit === 'top' ? 0 : (h - coreH) / 2; return { k, ox, oy, coreW, coreH, coreX: ox, coreY: oy }; }
   const f = floorPx || +el.dataset.floor || h, k = Math.max(w / TALL.w, h / TALL.h, f / TALL.floor), ox = (w - TALL.w * k) / 2, oy = Math.max(h - TALL.h * k, Math.min(0, f - TALL.floor * k)), coreW = 760 * TALL.zoom * k, coreH = 700 * TALL.zoom * k;
   const over = Math.max(0, (getComputedStyle(el).backgroundImage.match(/(url|gradient)\(/g) || []).length - 1), px = v => v.toFixed(1) + 'px'; s.backgroundSize = '100% 100%, '.repeat(over) + px(TALL.w * k) + ' ' + px(TALL.h * k); s.backgroundPosition = '0 0, '.repeat(over) + px(ox) + ' ' + px(oy); // washes laid over the picture still cover the whole element
   return { k, ox, oy, coreW, coreH, coreX: (w - coreW) / 2, coreY: oy + TALL.hy * k - .655 * coreH };
 }
 // where the light stands in a place's picture, as parts of its width and height, and how big it is as a part of its height
-const LIGHT = (region, tall, elder) => { const low = ['forge', 'wild', 'grave'].includes(region); return { x: .5, y: tall ? low ? .335 : .285 : low ? .274 : .214, r: (elder ? .088 : region === 'deep' ? .12 : region === 'veil' ? .105 : .051) * (tall ? 1.17 : 1.38) }; };
+const LIGHT = (region, tall, elder) => { const low = ['forge', 'wild', 'grave', 'home'].includes(region); return { x: .5, y: tall ? low ? .335 : .285 : low ? .274 : .214, r: (elder ? .088 : region === 'deep' ? .12 : region === 'veil' ? .105 : .051) * (tall ? 1.17 : 1.38) }; };

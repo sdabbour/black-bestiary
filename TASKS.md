@@ -1,6 +1,28 @@
-# Your beasts: task list
+# Task list
 
-What is being built on the `your-beasts` branch. Nothing here is live until the branch is merged into `main`.
+Nothing here is live until its branch is merged into `main` and pushed.
+
+# The story
+
+Built on the `story` branch.
+
+- [x] **It begins at home.** An empty sky, three lost beasts, one to choose, and its stars to trace from the chart on your wall. The first fight, with all of its lessons, is in your yard too.
+- [x] **Every land has something wrong with it,** and says so on its door.
+- [x] **Elders act it out.** Halfway through the fight, what they are holding up slips.
+- [x] **A land that stays well.** Night and stars over it once its Elder has been helped. New pictures of all six lands at night, and of your yard.
+- [x] **Stars over your house,** one figure for every Elder you have helped.
+- [x] **The old story in five pieces,** told by the lines you have just traced. They can be seen again in the Collection.
+- [x] **The Moth comes last,** then the last night at home, and the morning after it.
+- [x] **A friendly match** with an Elder you have already helped.
+- [x] **The Peddler talks,** on the road and at home, about what has changed.
+- [x] **Somebody who was already playing** is told how it began, once, in three lines. Elders beaten before this was built still need help.
+- [x] Old saves open here, and saves made here open in the version before it
+- [x] The whole story can be played from beginning to end (`test/story.js`)
+- [ ] Try it on a real phone
+
+# Your beasts
+
+Merged into `main` on 30 December 2026.
 
 ## 1. Your beasts are yours
 
