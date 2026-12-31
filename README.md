@@ -1,6 +1,6 @@
 # Runewild
 
-A phone game about mythical beasts. Draw runes into spells, befriend beasts by tracing their stars, and wake the Elders.
+A phone game about mythical beasts. Draw runes into spells, befriend beasts by tracing their stars, and bring back the stars.
 
 **Play it:** https://sdabbour.github.io/runewild/ (made for a phone held upright; the Install button puts it on the home screen, and it works with no signal)
 
@@ -69,6 +69,18 @@ The pages published before 27 December 2026, including the first storybook art, 
 - Never rename this repository. The page's address would change, and home-screen copies would stop updating.
 - This repository is public, history included. Keep private things out of it.
 
+## The story
+
+One lamp at the top of the Cloud Stair lit every star, and twelve Elders took turns going up to it. The smallest of them, the Moth, ate it. The sky went dark before you were born. Beasts find their way home by the stars, so now they are lost, and they fight because they are frightened. Each of the other Elders is trying to put it right alone, and is ruining its own land.
+
+The words and the rules are in `src/story.js`. Elders never speak: what they do is said in one line at most. The kitsune who sells clothes is the only one who talks.
+
+- **The first night.** It begins in your own yard. You choose a lost beast, trace its stars from the chart on your wall, and meet another one in the first fight. Then you set out (`src/yard.js`).
+- **An Elder.** A land says what is wrong with it before you go there. Halfway through the fight, what the Elder is holding up slips for a moment. Trace its stars after the fight and it can stop: its land stays well from then on, and its figure hangs over your house. If its stars get away nothing changes, and more of them stay lit the next time.
+- **What happened long ago.** After the first, third, sixth, ninth and eleventh Elder, whoever they were, the lines you have just traced move and show a piece of it (`src/skytale.js`). They can be seen again in the Collection.
+- **The Moth comes last.** It is not to be found before the other eleven have been helped. After it comes one last night at home.
+- **Again.** An Elder you have helped bows and fights you for the fun of it.
+
 ## How a fight works
 
 The rules are in `src/engine.js`, and what makes one turn different from the next is in `src/clash.js`:
@@ -100,10 +112,10 @@ DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is op
 |---|---|
 | `src/` | The game |
 | `art/res/` | Finished pictures of beasts, places and clothes, which the game uses. `art/res/c` has one picture for every coat on every beast |
-| `art/src/` | The tools that draw them: beasts and places (`art/src/pack.sh`), coats and hats (`art/src/clothes.sh`) |
+| `art/src/` | The tools that draw them: beasts (`art/src/pack.sh`), places in each of their lights (`art/src/places.sh`), coats and hats (`art/src/clothes.sh`) |
 | `sound/res/` | Finished sounds, which the game uses |
 | `sound/src/` | The scripts that make them (`node sound/src/make.mjs`) |
-| `test/` | Checks and preview pages |
+| `test/` | Checks and preview pages. `test/story.js` plays the whole story, `test/clicker.js` taps at random, `test/tales.js` plays every encounter: load one on the game's page |
 | `sketches/` | Pictures of how the game has looked, and early experiments |
 | `phone/` | The built page. Only its icons are in git |
 

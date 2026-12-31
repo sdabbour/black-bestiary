@@ -5,7 +5,7 @@
 //   BOT=advice node test/sim.mjs 40 3    casts what the game suggests, and checks that working it out changes nothing, that the damage is what was promised, and that no win is missed
 import fs from 'fs'; import vm from 'vm';
 const dir = new URL('../src/', import.meta.url).pathname.replace(/%20/g, ' ');
-const src = ['spells', 'beasts', 'things', 'clash', 'clothes', 'engine', 'advice'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
+const src = ['spells', 'beasts', 'things', 'clash', 'clothes', 'story', 'engine', 'advice'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
 let code = src; for (const o of (process.env.SET || '').split(';')) if (o) { const [k, v] = o.split('='); const re = new RegExp('\\b' + k + ' = (\\{[^}]*\\}|\\[[^\\]]*\\]|[\\d.]+)'); if (!re.test(code)) throw new Error('no ' + k); code = code.replace(re, k + ' = ' + v); }
 const G = {}; vm.runInNewContext(code + `\nObject.assign(G,{strikesWeak,RUNE_IDS,newProfile,startRun,enterRegion,choosePath,castSpell,previewSpell,redrawRunes,useSig,useArt,endTurn,claimVictory,bindPending,releasePending,skyDone,nextSky,shadowDone,raiseSky,takeSpoil,takeTrinket,leaveReward,finishRun,goHome,takeThing,buyPiece,rackOf,wear,wornOf,canWear,CLOTHES,teamOf,STARTERS,runEvent,eventCost,EVENTS,nextStep,goalState,offerTrinkets,fits,homeOf,TRINKETS,heal,maxHp,learnWord,learnName,buyTalent,fuse,incoming,alive,sigOf,beast,EFF_WORTH,forecast,ELDERS,BEASTS,BEAST_IDS,TALENTS,fuseName,mods,isBig,habitsOf,setsOff,ailments,takeGift,GIFTS,adviseAll})`, { G, console });
 const { alive } = G;

@@ -4,8 +4,8 @@
 // go: the lands offered on the first journey. set: what its runes set off, which is how the first fight ends.
 const STARTERS = {
   emberfox: { foe: 'mosskin', go: ['wild', 'grave'], set: 'firestorm', t: 'Burns them, then fans the flames.' },
-  'sleet-hound': { foe: 'kilnback', go: ['forge', 'grave'], set: 'shatter', t: 'Chills them, then shatters the ice.' },
-  'barrow-griffin': { foe: 'curtain-bat', go: ['veil', 'sky'], set: 'ambush', t: 'Strikes hard, heals, and pounces on the sleepy.' }
+  'harbor-selkie': { foe: 'kilnback', go: ['forge', 'veil'], set: 'steam', t: 'Turns fire to steam, and charges up fast.' },
+  'glimmer-mouse': { foe: 'rimehare', go: ['deep', 'wild'], set: 'shatter', t: 'Shatters ice, and makes other runes stronger.' }
 };
 const FIRST = 'emberfox', firstOf = p => p.first || FIRST;
 

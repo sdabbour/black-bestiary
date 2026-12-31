@@ -51,13 +51,12 @@ function startRun(p, uids, depth = 0) {
   for (const u of uids) { const b = p.bonded.find(x => x.uid === u); const t = { uid: run.uid++, id: b.id, lv: b.lv, from: b.uid }; for (const k of ['nick', 'head', 'body']) if (b[k]) t[k] = b[k]; run.team.push(t); }
   run.hp = maxHp(p);
   offerRegions(p);
-  if (p.stats.runs === 1) run.regions = (STARTERS[firstOf(p)] || STARTERS[FIRST]).go.slice();
+  if (p.stats.runs === 1) setLands(p, (STARTERS[firstOf(p)] || STARTERS[FIRST]).go.slice());
 }
-function offerRegions(p) { const run = p.run; run.phase = 'region'; run.regions = shuffle(run, Object.keys(REGIONS).filter(r => !run.done.includes(r))).slice(0, 2); }
+function offerRegions(p) { const run = p.run; run.phase = 'region'; setLands(p, shuffle(run, Object.keys(REGIONS).filter(r => !run.done.includes(r))).slice(0, 2)); }
 function enterRegion(p, r) {
   const run = p.run; run.region = r; run.step = 0; run.lastQuiet = false;
-  const es = Object.keys(ELDERS).filter(e => ELDERS[e].region === r), fresh = es.filter(e => !(p.beasts[e] && p.beasts[e].beat));
-  run.elder = pick(run, fresh.length ? fresh : es); run.starsAt = 2 + ri(run, 2); run.shadeAt = rnd(run) < .5 || !p.tips.shade ? 1 : run.starsAt === 2 ? 3 : 4;
+  run.elder = run.wait && run.wait[r] || whoWaits(p, r); /* story.js */ run.starsAt = 2 + ri(run, 2); run.shadeAt = rnd(run) < .5 || !p.tips.shade ? 1 : run.starsAt === 2 ? 3 : 4;
   offerPaths(p);
 }
 const poolOf = (region, rar) => BEAST_IDS.filter(id => BEASTS[id].region === region && rar.includes(BEASTS[id].rarity));
@@ -86,7 +85,7 @@ function wornBy(p, c) {
 const QUIET = .4; // how often a stop is a quiet one, where one is to be had
 function offerPaths(p) {
   const run = p.run; run.phase = 'path'; run.battle = null; run.node = null;
-  if (run.step >= STEPS) { const c = { t: 'elder', foes: [run.elder] }, w = wornBy(p, c); if (w) c.wears = w; run.choices = [c]; return; }
+  if (run.step >= STEPS) { const c = { t: 'elder', foes: [run.elder] }, w = wornBy(p, c); if (isHelped(p, run.elder)) c.friend = 1; /* it has nothing left to fight about, but it likes a match */ if (w) c.wears = w; run.choices = [c]; return; }
   const used = [], out = [];
   const hunt = () => { const id = pickBeast(run, rnd(run) < .68 ? ['common'] : ['uncommon'], used); used.push(id); return { t: 'hunt', foes: [id] }; };
   const pack = () => { const a = pickBeast(run, ['common'], used); used.push(a); const b = rnd(run) < .5 ? a : pickBeast(run, ['common'], used); used.push(b); return { t: 'pack', foes: run.regionNo > 0 && rnd(run) < .45 ? [a, b, a] : [a, b] }; };
@@ -307,6 +306,7 @@ function previewSpell(p, idxs) {
   return { sp, ...pw, e: spellEffects(p, sp, pw.k) };
 }
 
+const inNeed = p => p.run.node && p.run.node.t === 'elder' && !p.run.node.friend; // an Elder that still needs help
 function hurtFoe(p, f, n, src, ev, info) {
   const b = p.run.battle; if (f.dead) return 0;
   if (info && info.runes && strikesWeak(f.id, info.runes)) { if (src.hit) n = Math.round(n * WEAK_HIT); lightUp(p, f, ev, info); src = { ...src, weak: 1 }; }
@@ -320,6 +320,7 @@ function hurtFoe(p, f, n, src, ev, info) {
   ev.push({ k: 'dmg', to: f.i, n, bl, hp: f.hp, src: src.k, weak: src.weak });
   if (src.hit && f.thorns && info && !info.pricked) { info.pricked = true; hurtMe(p, f.thorns, ev, { k: 'thorns' }); }
   if (f.hp <= 0) killFoe(p, f, over, src, ev, info);
+  else if (!f.mid && f.hp * 2 <= f.max && ELDERS[f.id] && inNeed(p)) { f.mid = 1; ev.push({ k: 'mid', to: f.i }); } // halfway through, whatever it has been holding up slips (skytale.js)
   return n;
 }
 // Each spell that finds the weak spot lights one of the beast's stars. They stay lit in the puzzle afterwards.
@@ -328,7 +329,7 @@ function killFoe(p, f, over, src, ev, info = {}) {
   const run = p.run, b = run.battle, B = beast(f.id), m = mods(p);
   if (B.rule === 'nine' && !f.revived) { f.revived = true; f.hp = Math.round(f.max / 3); ev.push({ k: 'revive', to: f.i, hp: f.hp }); return; }
   f.dead = true; beastNote(p, f.id).beat++; b.crown = src.k === 'sig' && !alive(b).length ? 1 : 0;
-  f.won = !!b.kneel || f.lit > 1;
+  f.won = !!b.kneel || f.lit > 1 || !!(run.node && run.node.friend);
   for (const t of run.team) addCharge(p, t.uid, 1); // its light goes to your beasts
   ev.push({ k: 'die', to: f.i, won: f.won });
   if (m.killHeal) { const h = heal(p, m.killHeal); h && ev.push({ k: 'heal', n: h }); }
@@ -540,12 +541,15 @@ function claimVictory(p) {
   for (const f of b.foes) for (const g in PLACES) if (f[g] && !owned(p, f[g])) gainPiece(p, f[g]); if (t === 'elder' && elderHas(p, run.region)) gainPiece(p, elderHas(p, run.region));
   r.goal = b.goal || null; if (!met) r.none = 1; else if (t === 'elder') r.gifts = run.regionNo < 2 ? offerGifts(p) : []; else if (t === 'lair') Object.assign(r, prizes(p)); else r.spoils = offerSpoils(p);
   run.charge = { ...b.charge }; // what your beasts have built up stays with them until they use it
-  run.phase = 'reward'; run.battle = null; raiseSky(p, [...new Set(b.foes.map(f => f.id))].map(id => ({ id, lit: b.kneel ? LIT_MAX + 2 : Math.max(...b.foes.filter(f => f.id === id).map(f => f.lit || 0)) })));
+  run.phase = 'reward'; run.battle = null; raiseSky(p, [...new Set(b.foes.map(f => f.id))].map(id => ({ id, lit: headStart(p, id) + (b.kneel ? LIT_MAX + 2 : Math.max(...b.foes.filter(f => f.id === id).map(f => f.lit || 0))) })));
 }
 // Beating a beast does not win it over. Its light goes up into the sky, and its stars have to be traced (stars.js, sky.js).
 // Every hit on its weak spot, and every rune of an Elder's true name, leaves one of them lit already.
 function raiseSky(p, list) { const run = p.run; run.pending = []; run.sky = list.map(s => ({ ...s, seed: run.node.lesson ? 7 : ri(run, 2 ** 31) })); /* everyone's first stars are the same */ run.phase = 'sky'; }
-function skyDone(p, won) { const run = p.run, s = run.sky[0]; s.done = won ? 'won' : 'lost'; if (won) run.pending = [s.id]; }
+function skyDone(p, won) {
+  const run = p.run, s = run.sky[0]; s.done = won ? 'won' : 'lost'; if (s.from === 'chart') return; /* the beast you begin with is yours already */ if (won) run.pending = [s.id];
+  if (inNeed(p) && s.id === run.elder && run.node.foes) { storyTraced(p, s.id, won); s.story = won ? 'home' : 'lost'; } // home: this is the moment its trouble ended
+}
 function nextSky(p) { const run = p.run; run.pending = []; run.sky.shift(); if (run.sky.length) return; run.sky = null; if (run.node.t === 'stars') nextStep(p); else if (run.reward.none) { run.gain = run.reward; nextStep(p); } else run.phase = 'reward'; }
 function bindPending(p, id, replace = -1) {
   const run = p.run; run.pending = run.pending.filter(x => x !== id); beastNote(p, id).bound++;
