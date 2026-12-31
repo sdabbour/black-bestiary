@@ -1,16 +1,25 @@
-// Finds where a crown sits on every beast, from its finished picture and its rig, and writes src/hats.js: node art/src/hats.mjs
-// Climbs from the brow to the top of the skull, and stops where the outline narrows into ears, horns or a crest. BY_HAND is for the ones that fool it.
-import fs from 'fs'; import vm from 'vm'; import { execFileSync } from 'child_process';
-const root = new URL('../../', import.meta.url).pathname, G = {}; vm.runInNewContext(fs.readFileSync(root + 'src/rigs.js', 'utf8') + ';G.R = RIGS;', { G });
-const N = 320, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-// Either [across, down, half as wide, tilt], as parts of the picture, or the name of a beast with the same skull to take it from.
-const BY_HAND = JSON.parse(fs.existsSync(root + 'art/src/hats.json') ? fs.readFileSync(root + 'art/src/hats.json', 'utf8') : '{}');
-const alpha = id => { const b = execFileSync('dwebp', ['-quiet', '-resize', N, N, '-pam', root + `art/res/b/${id}.webp`, '-o', '-'], { maxBuffer: 1e8 }), i = b.indexOf('ENDHDR\n') + 7; return (x, y) => x < 0 || y < 0 || x >= N || y >= N ? 0 : b[i + (y * N + x) * 4 + 3]; };
-const out = {}; for (const id in G.R) {
-  const r = G.R[id], a = alpha(id); if (BY_HAND[id]) { out[id] = BY_HAND[id]; continue; } const E = r.e, front = E.length > 1 && Math.abs(E[0][0] - E[1][0]) > .035, s = E.length ? r.s : .07, u0 = E.length ? E.reduce((t, e) => t + e[0], 0) / E.length : r.p[0], v0 = E.length ? Math.min(...E.map(e => e[1])) - r.s * .15 : r.p[1];
-  const lo = Math.round((u0 - s * (front ? 1.7 : 1.1)) * N), hi = Math.round((u0 + s * (front ? 1.7 : 1.9)) * N); let x = Math.round(u0 * N), y = Math.round(v0 * N), w0 = 0, top = y, L = lo, R = hi;
-  for (; y > 0; y--) { if (a(x, y) < 128) { let k = 0; while (k < 12 && a(x + k, y) < 128 && a(x - k, y) < 128) k++; if (k >= 12) break; x = a(x + k, y) >= 128 ? x + k : x - k; } let l = x, q = x; while (l > lo && a(l - 1, y) >= 128) l--; while (q < hi && a(q + 1, y) >= 128) q++; const w = q - l; if (!w0) w0 = w; if (w < w0 * .5 || (v0 * N - y) > s * N * 1.6) break; top = y; L = l; R = q; x = (l + q) >> 1; }
-  const half = clamp((R - L) / 2 / N, s * .5, s * 1.25); out[id] = [(L + R) / 2 / N, top / N + half * .1, half * .95, front ? 0 : -9].map(v => +v.toFixed(3));
+// Finds where a hat sits on every beast, how wide it is and how far it leans, and writes src/hats.js: node art/src/hats.mjs
+// The heads are measured on the models themselves (skulls.cpp), so a hat follows the skull and not the ears, and leans as the head does. It takes a few minutes, and only when a model has changed.
+// hats.json is for the heads that have no skull to measure (a crab, a jellyfish, a snail), as [across, down, half as wide, lean], and for small changes to the others:
+// head: which of its heads, for a beast with several; back and up: farther along or above the skull; wide: times as wide; lean: more degrees.
+import fs from 'fs'; import vm from 'vm'; import { execFileSync, spawn } from 'child_process';
+const root = new URL('../../', import.meta.url).pathname, src = root + 'art/src/', out = src + 'out/', G = {}, read = f => fs.readFileSync(root + 'src/' + f + '.js', 'utf8'), age = f => fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
+vm.runInNewContext(['spells', 'beasts', 'families', 'rigs'].map(read).join('\n') + ';G.ids = Object.keys(RIGS); G.body = id => beast(id).body;', { G, console });
+const HAND = JSON.parse(fs.readFileSync(src + 'hats.json', 'utf8')), FRONT = new Set(['owl', 'crab', 'jelly']); // these look at you
+
+execFileSync('zsh', [src + 'build.sh'], { stdio: 'inherit' }); const tool = out + 'skulls', list = out + 'skulls.txt';
+if (age(tool) < Math.max(age(src + 'skulls.cpp'), age(out + 'zoo'))) execFileSync('zsh', ['-c', `clang++ -std=c++17 -O3 -ffast-math -mcpu=native -w "${src}skulls.cpp" $(ls "${out}"*.o | grep -v zoo.o) -lz -o "${tool}"`], { stdio: 'inherit' });
+if (age(list) < age(tool)) { const run = L => new Promise((ok, no) => { let s = ''; const p = spawn(tool, L); p.stdout.on('data', d => s += d); p.on('close', c => c ? no(Error('skulls: ' + c)) : ok(s)); }); fs.writeFileSync(list, (await Promise.all([0, 1, 2].map(k => run(G.ids.filter((_, i) => i % 3 === k))))).join('')); }
+const HEADS = JSON.parse('{' + fs.readFileSync(list, 'utf8').trim().split('\n').join(',') + '}');
+
+const place = {}; for (const id of G.ids) {
+  const o = HAND[id] || {}, front = FRONT.has(G.body(id)) ? [1] : []; if (Array.isArray(o)) { place[id] = [...o, ...front]; continue; }
+  const h = (HEADS[id] || [])[o.head || 0]; if (!h) throw Error(`${id} has no skull to measure: give it a place in hats.json`);
+  // line: the top of the skull in the picture, step by step from between the eyes to the nape, with how high it is above the eyes and how wide. The crown of the head is the middle of its highest part
+  const L = h.line.slice(0, 7), high = Math.max(...L.map(q => q[2])), T = L.map((q, i) => i).filter(i => L[i][2] >= high - .007), lean = Math.atan2(h.up[0], -h.up[1]) * 180 / Math.PI;
+  // the farther the head hangs, the farther back it sits, or it would slide off over the brow
+  const at = Math.max(0, Math.min(6, T.reduce((t, i) => t + i, 0) / T.length + .5 + Math.max(0, -lean - 10) / 10 + (o.back || 0))), i = Math.min(5, Math.floor(at)), k = at - i;
+  const up = .02 + Math.max(0, .08 - high) * .6 + (o.up || 0), wide = Math.min(.12, Math.max(...L.map(q => q[3]).filter(w => w < .13))) * 1.12 * (o.wide || 1); // clear of the eyes, and a little wider than the skull, for the fur
+  place[id] = [...[0, 1].map(j => +(L[i][j] * (1 - k) + L[i + 1][j] * k + h.up[j] * up).toFixed(3)), +(wide * h.unit).toFixed(3), Math.round(lean * .85 + (o.lean || 0)), ...front];
 }
-for (const id in out) if (typeof out[id] === 'string') { const o = G.R[out[id]], r = G.R[id], h = out[out[id]], k = r.e[0] && o.e[0] ? r.s / o.s : 1, A = r.e[0] || r.p, B = o.e[0] || o.p; out[id] = [A[0] + (h[0] - B[0]) * k, A[1] + (h[1] - B[1]) * k, h[2] * k, h[3]].map(v => +v.toFixed(3)); }
-fs.writeFileSync(root + 'src/hats.js', `// Where a crown sits on each beast: [across, down, half as wide, tilt], as parts of its picture. Made by art/src/hats.mjs.\nconst HATS = {\n${Object.entries(out).map(([k, v]) => `'${k}': [${v}]`).join(',\n')}\n};\n`); console.log(Object.keys(out).length, 'heads');
+fs.writeFileSync(root + 'src/hats.js', `// Where a hat sits on each beast: [across, down, half as wide, lean], as parts of its picture and in degrees, and 1 if the beast looks at you. Made by art/src/hats.mjs.\nconst HATS = {\n${Object.entries(place).map(([k, v]) => `'${k}': [${v}]`).join(',\n')}\n};\n`); console.log(Object.keys(place).length, 'heads');

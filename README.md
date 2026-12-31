@@ -127,7 +127,7 @@ The id of a fused beast lists the beasts inside it, like `fuse:silver-stag:glimm
 |---|---|
 | `src/` | The game |
 | `art/res/` | Finished pictures of beasts, places and clothes, which the game uses. `art/res/c` has one picture for every coat on every beast |
-| `art/src/` | The tools that draw them: beasts (`art/src/pack.sh`), places in each of their lights (`art/src/places.sh`), coats and hats (`art/src/clothes.sh`) |
+| `art/src/` | The tools that draw them: beasts (`art/src/pack.sh`), places in each of their lights (`art/src/places.sh`), coats and hats (`art/src/clothes.sh`), and where a hat sits on each head (`node art/src/hats.mjs`, after a new beast) |
 | `sound/res/` | Finished sounds, which the game uses |
 | `sound/src/` | The scripts that make them (`node sound/src/make.mjs`) |
 | `test/` | Checks and preview pages. `test/story.js` plays the whole story, `test/clicker.js` taps at random, `test/tales.js` plays every encounter: load one on the game's page |
