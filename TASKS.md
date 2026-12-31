@@ -26,7 +26,7 @@ Merged into `main` on 30 December 2026.
 
 ## 1. Your beasts are yours
 
-- [x] **Choose your first beast.** A new game starts with three beasts to pick from, each with its own type and its own first fight.
+- [x] **Choose your first beast.** A new game starts with three beasts to pick from, each with its own type and its own first fight. They are the Emberfox, the Harbor Selkie and the Star Mouse.
 - [x] **Choose who comes with you.** Up to three beasts, picked on the home screen and remembered. Nothing extra to tap if you are happy with them.
 - [x] **Every beast you end a run with joins your collection,** win or lose. One you already have goes up a level instead.
 - [x] **Customize a beast:** its name and its clothes. Always the same painted animal underneath.
