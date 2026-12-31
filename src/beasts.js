@@ -1,151 +1,151 @@
-// 144 beasts (six for every rune), 12 Elders, and how each one can be bound.
-// Row: name (@ the id its saves and pictures go by, when the name has changed since) | body | other runes | how to bind it | looks | page text
+// 144 beasts (six for every rune) and 12 Elders.
+// Row: name (@ the id its saves and pictures go by, when the name has changed since) | body | other runes | in a fused name: the word it lends, then the animal it is | looks | page text
 // Order inside each rune: three common, two uncommon, one rare.
 const BEAST_ROWS = {
-  ember: `Emberfox|fox|ember ash gale|-|stripes mane|Its tail has never once gone out. Foresters learn to sleep in shifts.
-Kiln Tortoise@kilnback|turtle|iron stone ember|-|cracks|Potters used to fire bowls in the hollow of its shell. It allowed this.
-Cindermoth|moth|ash dream ember|-|spots|Born from warm chimneys. It is looking for the fire it remembers.
-Hearth Hound|wolf|iron blood ember|-|mane cracks|It guards the last warm coal in the house, and will accept a biscuit.
-Forge Salamander|lizard|glass venom ash|-|spots cracks|Sleeps inside furnaces and is annoyed when they are lit too gently.
-Dawn Phoenix|phoenix|glass star ember|-|crest blaze|Every morning it burns down to an egg. Every morning it is surprised.`,
-  ash: `Soot Raven@sootwing|crow|gale ember ash|-|spots|Leaves one black feather on the sill of every house it likes.
-Grey Hare|hare|shadow gale ash|-|rings|You will only ever see where it was.
-Ash Wisp|wisp|blood iron ash|-|lantern|A small light that will show you the way. It is often the way to more ash.
-Smoke Dragon|longdragon|tide shadow ember|-|mane beard|Lives in chimneys. The good weather is only it turning around.
-Ashmane Lion|lion|ember glass ash|-|mane|Its mane goes out if you laugh at it. Nobody has had the nerve to check.
-The Ashen Qilin|qilin|ember root star|-|antler blaze|Walks through burnt fields, and flowers come up in the hoofprints.`,
-  iron: `Ironbristle|boar|thorn stone iron|-|spikes tusks|Blacksmiths leave out scrap for it, and find better scrap in the morning.
-Bronze Scarab@rivet-beetle|beetle|storm stone iron|-|spots horn|Every shell is stamped with a number. Nobody has found number one.
-Gate Hound|wolf|stone mirror iron|-|mask|It belongs to a door. It is very proud of the door.
-Anvil Ram|ram|storm bone iron|-|ramhorn cracks|Each strike of its horns rings a different note. It is learning a song.
-Chainmail Dragon|drake|blood shadow iron|-|spikes|Seventy-one links, all polished. It adds one for each friend it makes.
-The Iron Minotaur|minotaur|hunger mirror iron|-|gem|It knows every turn of its maze. It gives directions, but far too many.`,
-  glass: `Prism Dragonet|faerie|storm star glass|-|gem|A faerie dragon no longer than your arm. The rainbows are it showing off.
-Glass Caladrius@pane-finch|crow|mirror gale glass|-|stripes|It drinks a fever out of you and flies it up to the sun, where it burns away.
-Sunstone Snail@lens-snail|snail|ember moon glass|-|rings|Whatever it looks at for too long begins to smoke.
-Amber Cat@vitrine-cat|cat|shadow mirror glass|-|stripes gem|Carved from one piece of old amber, and sits like it.
-Crystal Golem|golem|storm ember glass|-|crystals|It lies on dunes with its arms open, waiting for lightning to finish it.
-The Rainbow Simurgh|phoenix|star dream glass|-|rainbow gem|A hundred colors to a wing. It folds up small as a pocketbook.`,
-  tide: `Tide Hound@puddle-hound|wolf|tide salt moon|-|spots fins|Made entirely of the sea that fell as rain on a lost dog.
-Brine Karkinos@brineling|crab|salt stone tide|-|spikes|It once took a hero by the heel, and has been in the stars ever since.
-Tide Kelpie|horse|storm rot tide|-|fins|A river that decided to be a horse. Do not get on. It will offer.
-Bell Medusa@harbor-bell|jelly|echo dream tide|-|rings|Sailors hear it ringing and steer toward it. It only wanted company.
-Reef Hippocamp|hippocamp|hunger root tide|-|fins|Half horse, half fish, wholly convinced it is faster than you.
-The Reef Kraken|kraken|star hunger shadow|-|spots|Eight arms, and every one of them would like to shake hands.`,
-  salt: `Salt Ibex@saltlick-goat|ram|stone thorn salt|-|ramhorn beard|It has licked the mountain into a shape it prefers.
-Harbor Selkie|seal|moon rot salt|-|spots|Hangs up its coat on dry land. Please do not move the coat.
-Dune Fennec|fox|gale glass salt|-|stripes|Runs so lightly the sand does not notice.
-White Heron|heron|frost mirror salt|-|crest|Stands in the still sea on one leg. The other leg is a secret.
-Crystal Tortoise|turtle|glass stone salt|-|crystals|Grows one facet a year. Birthdays are a very quiet affair.
-The White Leviathan|whale|blood dream salt|-|crown fins|Maps call it an island. It has been too polite to correct them.`,
-  frost: `Rimehare|hare|gale moon frost|-|spots|The first snow falls wherever it stops to scratch.
-Frost Bat@icicle-bat|bat|echo bone frost|-|gem|Hangs from the eaves until someone slams a door.
-Sleet Hound|wolf|storm hunger frost|-|mane|Runs ahead of the bad weather and barks so you can bring the washing in.
-Glacier Yeti|ape|stone bone frost|-|mane|Throws the same boulder at the same cliff every hundred years.
-Frost Dragon|drake|gale rot frost|-|spikes|Breathes snow. Is asked to every party in July.
-The Aurora Dragon|longdragon|dream echo frost|-|mane gem|The lights in the north are only it going home.`,
-  moon: `Moon Rabbit|hare|dream gale moon|-|stars rings|Lives up there. Comes down on Tuesdays for the clover.
-Moonmilk Cat|cat|shadow root moon|-|rings tails2|Drinks the light off puddles.
-Tidecaller|crab|tide star moon|-|rings|Waves one claw, and the ocean considers it.
-Moon Strix@wax-owl|owl|ember echo moon|-|spots|Its call is the hour between the last candle and the first light.
-Silver Stag|stag|star mirror moon|-|antler spots|Its antlers hold the shape of the last moon it saw.
-The Moonlit Unicorn|horse|hunger shadow moon|-|unihorn stars|You can only see it if you were not looking for it. Sorry.`,
-  root: `Moss Bear@mosskin|bear|root stone thorn|-|moss|Slept so long that a wood grew up on its back.
-Erymanthian Boar@turnip-boar|boar|hunger spore root|-|moss tusks|It came down from the snow once. The valley still tells the children.
-Sapling Treant|treant|thorn iron root|-|moss|Three hundred years old, and still not allowed out past dark.
-Grove Ape@orchard-ape|ape|blood gale root|-|moss|Throws fruit at strangers. Throws better fruit at friends.
-Dryad Stag|stag|dream tide root|-|antler flowers|Apple blossom grows where its antlers should be.
-The Walking Oak|treant|dream hunger root|-|flowers lights|It set off for the sea when it was an acorn. It is making good time.`,
-  thorn: `Bramble Hedgehog|rat|venom hunger thorn|-|quills|You do not catch it. You come away holding it.
-Hedge Jackalope|hare|iron root thorn|-|antler|Defends a garden no one has asked it to. Undefeated.
-Briar Fox@burr-fox|fox|gale root thorn|-|mane|Goes through any hedge. The hedge closes politely behind it.
-Rose Unicorn|horse|dream blood thorn|-|unihorn flowers|Smells wonderful, and knows it.
-Thorn Owl@needle-owl|owl|storm shadow thorn|-|spikes|Keeps the one tree in the forest that nobody has ever climbed.
-The Briar Manticore|manticore|blood root thorn|-|mane wings|The roses were a gift. It is waiting to be thanked.`,
-  venom: `Jewel Toad|toad|venom rot tide|-|gem spots|There is a jewel in its forehead. It says it was born with it.
-Garden Naga|naga|glass shadow venom|-|stripes gem|Guards one herb bed, and will discuss it at length.
-Nightshade Moth|moth|thorn dream venom|-|spots|Very pretty. Wash your hands.
-Meadow Cockatrice|cockatrice|blood gale venom|-|crest|Half rooster, half dragon. The rooster half is the scary one.
-Basilisk Pup|lizard|stone mirror venom|-|crown spots|It is practicing its stare. So far, one beetle has slowed down.
-The Emerald Hydra|hydra|root blood venom|-|spikes|Cut off one head and two grow back. It would rather you just asked.`,
-  spore: `Fairy-Ring Toad@capling|toad|root dream spore|-|moss spots|Comes up overnight, in rings, facing inward.
-Toadstool Bear@puffback|bear|gale stone spore|-|moss spots|Where it lies down, a ring comes up overnight.
-Toadstool Dragonet|faerie|rot shadow spore|-|spots|Steals buttons. Leaves mushrooms. Considers this fair.
-Glowcap Beetle|beetle|hunger blood spore|-|moss horn|Carries its own garden, and its own reading light.
-Lantern Cap|jelly|star venom spore|-|spots|Hangs under old trees, glowing, humming what sounds like your name.
-The Grand Wolpertinger|hare|echo hunger spore|-|antler wings|A hare with wings, antlers and a great deal of confidence.`,
-  bone: `Barrow Crow|crow|bone gale shadow|-|mask|Wears a gold mask it found. Nobody has asked where.
-Ivory Sabercat|cat|echo storm bone|-|sabers mane|All tooth and no temper. It mostly opens letters.
-Ivory Mouse@tooth-mouse|rat|hunger glass bone|-|gem|It has yours. It has everyone's. It left a coin.
-Goldtusk Boar|boar|blood stone bone|-|tusks mask|Ploughs a straight line, and will not be talked out of it.
-Barrow Griffin|griffin|moon root bone|-|wings|Sits on gold for warmth. This does not work, but it looks good.
-The Gate Cerberus|cerberus|iron echo bone|-|mane|Three heads, one bowl. They take turns being the good one.`,
-  blood: `Heartfire Wisp|wisp|tide hunger blood|-|lantern|It beats faster when it likes you. It is doing it now.
-Ruby Bat|bat|gale shadow blood|-|gem stripes|Tips its wings politely before and after.
-Garnet Robin|crow|thorn iron blood|-|crest|First to sing in the morning, and very smug about it.
-Heart Hare|hare|echo moon blood|-|spots|You can hear it from across a field: two beats, a pause, two beats.
-Barrow Lion|lion|iron hunger blood|-|mane crown|Has slept on the same king's doorstep for a thousand years.
-The Scarlet Chimera|chimera|dream root blood|-|spots|Lion, goat and serpent. They vote on everything.`,
-  hunger: `Hoard Mouse@pantry-mouse|rat|rot shadow hunger|-|stripes|The dragon has never missed a coin. The dragon has never counted.
-Sun Koi|fish|tide dream hunger|-|spots fins|Swims up waterfalls, in case there is something nice at the top.
-Wild Hunt Hound|wolf|gale spore hunger|-|mane stripes|When the great hunt rides over, it is the one looking down at you.
-Barrow Bear|bear|frost bone hunger|-|mask|Went to sleep hungry one winter and woke up a legend. Still hungry.
-Ouroboros|ring|venom echo hunger|-|rings gem|It has almost finished. It has almost finished. It has almost finished.
-The Golden Sphinx|sphinx|star shadow hunger|-|wings stripes|Asks everyone the same riddle. It has forgotten the answer, and is hoping.`,
-  rot: `Dusk Moth|moth|bone spore rot|-|rings|Brings the evening in on its wings, a little at a time.
-Twilight Fox|fox|shadow tide rot|-|spots|Seen only at the end of the day, looking as though it had a good one.
-Heather Hound|wolf|shadow root rot|-|flowers|A good dog, a thousand years ago. Still a good dog.
-Dusk Swan|swan|mirror salt rot|-|gem|Was told once that it was beautiful, and has kept the letter.
-Barrow Wyvern|wyvern|stone venom rot|-|spikes|Naps on hilltops. From below it is hard to say which bit is hill.
-The Dusk Peryton|stag|bone moon rot|-|antler wings|A stag with wings. Its shadow is a different shape, and waves.`,
-  gale: `Wind Hare@kite-hare|hare|storm dream gale|-|stripes|It has been carried off by every wind there is, and always comes back with news.
-Whistling Bat|bat|echo star gale|-|rings|The tune is always the one stuck in your head.
-Cloud Fox|fox|ash glass gale|-|mane|A fox-shaped place where the wind goes round.
-Golden-Comb Rooster@weathercock|crow|iron storm gale|-|crest|It crows from the top of the tallest tree, and every other rooster follows.
-Cloud Pegasus|horse|blood star gale|-|wings stars|It has never touched the ground, and is not sure what we see in it.
-The Great Roc|roc|shadow frost gale|-|crest|Carries off elephants. Puts them back somewhere with a nicer view.`,
-  storm: `Raiju@static-cat|cat|iron gale storm|-|stripes tails2|The thunder's own cat. It sleeps in trees, and that is why they are struck.
-Thunder Toad|toad|echo tide storm|-|spots|Count the seconds between the croak and the flash.
-Storm Scarab@spark-beetle|beetle|star iron storm|-|spots horn|Rolls the thunder uphill every evening, and lets go.
-Storm Griffin|griffin|tide gale storm|-|wings mane|Brings its own weather, and is baffled when people go indoors.
-Bolt Ram|ram|bone stone storm|-|ramhorn cracks|Never charges the same hill twice.
-The Thunderbird|roc|tide hunger storm|-|crest cracks|The lightning is its eyes. The thunder is it clearing its throat.`,
-  stone: `Cairn Crab|crab|bone root stone|-|spikes|Travelers add a rock for luck. It is getting very lucky.
-Mountain Ibex@scree-goat|ram|gale echo stone|-|ramhorn|Has never once looked where it is going.
-Stone Golem@pebble-golem|golem|root mirror stone|-|moss|Somebody stacked a few stones and wished. It has kept watch from that day.
-Guardian Lion|lion|dream mirror stone|-|mane gem|There are always two. The other one is behind you, being polite.
-Gargoyle Bat|bat|star shadow stone|-|cracks horn|Retired from the rooftops when they stopped building them high enough.
-The World Tortoise|turtle|root bone stone|-|moss village|There is a village on it. They think the seasons are strange.`,
-  star: `Star Mouse@glimmer-mouse|rat|glass moon star|-|stars|Steals only things that shine, including, once, a Tuesday.
-Comet Kitsune|fox|ember frost star|-|mane tails3|A tail for every hundred years. It is showing you all of them.
-Night Carp|fish|tide dream star|-|stars fins|The sky is just very deep water to it.
-Astral Owl|owl|mirror echo star|-|stars|Has read ahead.
-Meteor Tortoise|turtle|ember stone star|-|cracks spikes|Arrived suddenly. Has been slow ever since.
-The Starlit Alicorn|horse|shadow moon star|-|wings unihorn stars|There is a gap in the northern sky about this size.`,
-  shadow: `Midnight Black Dog|wolf|ember hunger shadow|-|mane|Walks you home along the dark road, then goes back for the next one.
-Night Bat@curtain-bat|bat|dream gale shadow|-|spots|It is the piece of the night that moves.
-Cait Sith|cat|blood bone shadow|-|stars crown|King of the cats. The cats have not been told, but he is.
-Inkling Kraken|kraken|tide mirror shadow|-|spots|Writes eight letters at once. The handwriting is dreadful.
-Hooded Crane|heron|venom echo shadow|-|crest|It is standing behind the person it is standing behind.
-The Nightmare|horse|dream hunger shadow|-|blaze|It does not know it frightens you. It thinks you are playing.`,
-  dream: `Dream Bear@pillow-bear|bear|root moon dream|-|spots|Children draw it before they have met it.
-Dream-Fleece Ram@counting-ram|ram|echo star dream|-|ramhorn|The one you never quite get to.
-Moonshell Snail@drowsy-snail|snail|spore tide dream|-|rings|Leaves a silver road behind it. Whoever follows wakes up at home.
-Dream Baku|baku|shadow storm dream|-|stripes|Eats bad dreams. Asks if you are going to finish that one.
-Dream Medusa@lullaby-jelly|jelly|tide echo dream|-|rings|Hums in a key that only sleepers can hear.
-The Nine-Tailed Kitsune|fox|mirror blood dream|-|tails9 gem|Nine tails, nine tales, and not one of them entirely true.`,
-  echo: `Echo Bat@parrot-bat|bat|mirror gale echo|-|stripes|Says what you were going to say. Says it better.
-Well Toad|toad|tide stone echo|-|rings|Drop a coin and it will tell you what you wished.
-Drum Beetle|beetle|storm bone echo|-|rings horn|One in the wall is a warning. Two is a party.
-Refrain Wolf|wolf|star dream echo|-|stars|The pack is only one wolf and a very good valley.
-Echo Selkie|seal|shadow salt echo|-|rings gem|Sings a note, waits for it to come back, and thanks it.
-The Chorus Hydra|hydra|star bone echo|-|crest|Three heads in close harmony. The fourth is having lessons.`,
-  mirror: `Stymphalian Bird@tin-finch|crow|iron glass mirror|-|spots|Every feather is bronze, and it is fond of its own reflection in them.
-Mirror Cat@puddle-cat|cat|tide moon mirror|-|rings|Look into still water, and it is looking back out.
-Heikegani@copy-crab|crab|echo shadow mirror|-|stripes|It wears the face of a drowned samurai, and wears it with honor.
-Twinned Hare|hare|gale dream mirror|-|stripes tails2|If you catch one, the other opens the cage.
-Quicksilver Naga|naga|glass storm mirror|-|rings crown|Bows when you bow. Slightly better.
-The Mirror Sphinx|sphinx|tide hunger mirror|-|wings gem|It knows what you will answer. It would still like to hear it.`
+  ember: `Emberfox|fox|ember ash gale|Ember Fox|stripes mane|Its tail has never once gone out. Foresters learn to sleep in shifts.
+Kiln Tortoise@kilnback|turtle|iron stone ember|Kiln Tortoise|cracks|Potters used to fire bowls in the hollow of its shell. It allowed this.
+Cindermoth|moth|ash dream ember|Cinder Moth|spots|Born from warm chimneys. It is looking for the fire it remembers.
+Hearth Hound|wolf|iron blood ember|Hearth Hound|mane cracks|It guards the last warm coal in the house, and will accept a biscuit.
+Forge Salamander|lizard|glass venom ash|Forge Salamander|spots cracks|Sleeps inside furnaces and is annoyed when they are lit too gently.
+Dawn Phoenix|phoenix|glass star ember|Dawn Phoenix|crest blaze|Every morning it burns down to an egg. Every morning it is surprised.`,
+  ash: `Soot Raven@sootwing|crow|gale ember ash|Soot Raven|spots|Leaves one black feather on the sill of every house it likes.
+Grey Hare|hare|shadow gale ash|Grey Hare|rings|You will only ever see where it was.
+Ash Wisp|wisp|blood iron ash|Ash Wisp|lantern|A small light that will show you the way. It is often the way to more ash.
+Smoke Dragon|longdragon|tide shadow ember|Smoke Dragon|mane beard|Lives in chimneys. The good weather is only it turning around.
+Ashmane Lion|lion|ember glass ash|Smolder Lion|mane|Its mane goes out if you laugh at it. Nobody has had the nerve to check.
+The Ashen Qilin|qilin|ember root star|Ashen Qilin|antler blaze|Walks through burnt fields, and flowers come up in the hoofprints.`,
+  iron: `Ironbristle|boar|thorn stone iron|Iron Boar|spikes tusks|Blacksmiths leave out scrap for it, and find better scrap in the morning.
+Bronze Scarab@rivet-beetle|beetle|storm stone iron|Bronze Scarab|spots horn|Every shell is stamped with a number. Nobody has found number one.
+Gate Hound|wolf|stone mirror iron|Gate Mastiff|mask|It belongs to a door. It is very proud of the door.
+Anvil Ram|ram|storm bone iron|Anvil Ram|ramhorn cracks|Each strike of its horns rings a different note. It is learning a song.
+Chainmail Dragon|drake|blood shadow iron|Chainmail Drake|spikes|Seventy-one links, all polished. It adds one for each friend it makes.
+The Iron Minotaur|minotaur|hunger mirror iron|Maze Minotaur|gem|It knows every turn of its maze. It gives directions, but far too many.`,
+  glass: `Prism Dragonet|faerie|storm star glass|Prism Dragonet|gem|A faerie dragon no longer than your arm. The rainbows are it showing off.
+Glass Caladrius@pane-finch|crow|mirror gale glass|Glass Caladrius|stripes|It drinks a fever out of you and flies it up to the sun, where it burns away.
+Sunstone Snail@lens-snail|snail|ember moon glass|Sunstone Snail|rings|Whatever it looks at for too long begins to smoke.
+Amber Cat@vitrine-cat|cat|shadow mirror glass|Amber Cat|stripes gem|Carved from one piece of old amber, and sits like it.
+Crystal Golem|golem|storm ember glass|Crystal Golem|crystals|It lies on dunes with its arms open, waiting for lightning to finish it.
+The Rainbow Simurgh|phoenix|star dream glass|Rainbow Simurgh|rainbow gem|A hundred colors to a wing. It folds up small as a pocketbook.`,
+  tide: `Tide Hound@puddle-hound|wolf|tide salt moon|Rain Otterhound|spots fins|Made entirely of the sea that fell as rain on a lost dog.
+Brine Karkinos@brineling|crab|salt stone tide|Brine Karkinos|spikes|It once took a hero by the heel, and has been in the stars ever since.
+Tide Kelpie|horse|storm rot tide|Tide Kelpie|fins|A river that decided to be a horse. Do not get on. It will offer.
+Bell Medusa@harbor-bell|jelly|echo dream tide|Bell Medusa|rings|Sailors hear it ringing and steer toward it. It only wanted company.
+Reef Hippocamp|hippocamp|hunger root tide|Reef Hippocamp|fins|Half horse, half fish, wholly convinced it is faster than you.
+The Reef Kraken|kraken|star hunger shadow|Coral Kraken|spots|Eight arms, and every one of them would like to shake hands.`,
+  salt: `Salt Ibex@saltlick-goat|ram|stone thorn salt|Salt Ibex|ramhorn beard|It has licked the mountain into a shape it prefers.
+Harbor Selkie|seal|moon rot salt|Harbor Selkie|spots|Hangs up its coat on dry land. Please do not move the coat.
+Dune Fennec|fox|gale glass salt|Dune Fennec|stripes|Runs so lightly the sand does not notice.
+White Heron|heron|frost mirror salt|White Heron|crest|Stands in the still sea on one leg. The other leg is a secret.
+Crystal Tortoise|turtle|glass stone salt|Quartz Terrapin|crystals|Grows one facet a year. Birthdays are a very quiet affair.
+The White Leviathan|whale|blood dream salt|Pearl Leviathan|crown fins|Maps call it an island. It has been too polite to correct them.`,
+  frost: `Rimehare|hare|gale moon frost|Rime Leveret|spots|The first snow falls wherever it stops to scratch.
+Frost Bat@icicle-bat|bat|echo bone frost|Frost Bat|gem|Hangs from the eaves until someone slams a door.
+Sleet Hound|wolf|storm hunger frost|Sleet Direwolf|mane|Runs ahead of the bad weather and barks so you can bring the washing in.
+Glacier Yeti|ape|stone bone frost|Glacier Yeti|mane|Throws the same boulder at the same cliff every hundred years.
+Frost Dragon|drake|gale rot frost|Icicle Wyrm|spikes|Breathes snow. Is asked to every party in July.
+The Aurora Dragon|longdragon|dream echo frost|Aurora Serpent|mane gem|The lights in the north are only it going home.`,
+  moon: `Moon Rabbit|hare|dream gale moon|Moon Rabbit|stars rings|Lives up there. Comes down on Tuesdays for the clover.
+Moonmilk Cat|cat|shadow root moon|Moonmilk Lynx|rings tails2|Drinks the light off puddles.
+Tidecaller|crab|tide star moon|Ebb Crab|rings|Waves one claw, and the ocean considers it.
+Moon Strix@wax-owl|owl|ember echo moon|Lunar Strix|spots|Its call is the hour between the last candle and the first light.
+Silver Stag|stag|star mirror moon|Silver Stag|antler spots|Its antlers hold the shape of the last moon it saw.
+The Moonlit Unicorn|horse|hunger shadow moon|Moonlit Unicorn|unihorn stars|You can only see it if you were not looking for it. Sorry.`,
+  root: `Moss Bear@mosskin|bear|root stone thorn|Moss Bear|moss|Slept so long that a wood grew up on its back.
+Erymanthian Boar@turnip-boar|boar|hunger spore root|Wildwood Tusker|moss tusks|It came down from the snow once. The valley still tells the children.
+Sapling Treant|treant|thorn iron root|Sapling Treant|moss|Three hundred years old, and still not allowed out past dark.
+Grove Ape@orchard-ape|ape|blood gale root|Grove Ape|moss|Throws fruit at strangers. Throws better fruit at friends.
+Dryad Stag|stag|dream tide root|Dryad Hart|antler flowers|Apple blossom grows where its antlers should be.
+The Walking Oak|treant|dream hunger root|Oaken Oak|flowers lights|It set off for the sea when it was an acorn. It is making good time.`,
+  thorn: `Bramble Hedgehog|rat|venom hunger thorn|Bramble Hedgehog|quills|You do not catch it. You come away holding it.
+Hedge Jackalope|hare|iron root thorn|Hedge Jackalope|antler|Defends a garden no one has asked it to. Undefeated.
+Briar Fox@burr-fox|fox|gale root thorn|Briar Vixen|mane|Goes through any hedge. The hedge closes politely behind it.
+Rose Unicorn|horse|dream blood thorn|Rose Unicorn|unihorn flowers|Smells wonderful, and knows it.
+Thorn Owl@needle-owl|owl|storm shadow thorn|Thorn Owl|spikes|Keeps the one tree in the forest that nobody has ever climbed.
+The Briar Manticore|manticore|blood root thorn|Barbed Manticore|mane wings|The roses were a gift. It is waiting to be thanked.`,
+  venom: `Jewel Toad|toad|venom rot tide|Jewel Toad|gem spots|There is a jewel in its forehead. It says it was born with it.
+Garden Naga|naga|glass shadow venom|Garden Naga|stripes gem|Guards one herb bed, and will discuss it at length.
+Nightshade Moth|moth|thorn dream venom|Nightshade Hawkmoth|spots|Very pretty. Wash your hands.
+Meadow Cockatrice|cockatrice|blood gale venom|Meadow Cockatrice|crest|Half rooster, half dragon. The rooster half is the scary one.
+Basilisk Pup|lizard|stone mirror venom|Venom Basilisk|crown spots|It is practicing its stare. So far, one beetle has slowed down.
+The Emerald Hydra|hydra|root blood venom|Emerald Hydra|spikes|Cut off one head and two grow back. It would rather you just asked.`,
+  spore: `Fairy-Ring Toad@capling|toad|root dream spore|Fairy-Ring Natterjack|moss spots|Comes up overnight, in rings, facing inward.
+Toadstool Bear@puffback|bear|gale stone spore|Toadstool Bruin|moss spots|Where it lies down, a ring comes up overnight.
+Toadstool Dragonet|faerie|rot shadow spore|Puffball Wyrmling|spots|Steals buttons. Leaves mushrooms. Considers this fair.
+Glowcap Beetle|beetle|hunger blood spore|Glowcap Beetle|moss horn|Carries its own garden, and its own reading light.
+Lantern Cap|jelly|star venom spore|Lantern Jellyfish|spots|Hangs under old trees, glowing, humming what sounds like your name.
+The Grand Wolpertinger|hare|echo hunger spore|Grand Wolpertinger|antler wings|A hare with wings, antlers and a great deal of confidence.`,
+  bone: `Barrow Crow|crow|bone gale shadow|Barrow Crow|mask|Wears a gold mask it found. Nobody has asked where.
+Ivory Sabercat|cat|echo storm bone|Ivory Sabercat|sabers mane|All tooth and no temper. It mostly opens letters.
+Ivory Mouse@tooth-mouse|rat|hunger glass bone|Chalk Mouse|gem|It has yours. It has everyone's. It left a coin.
+Goldtusk Boar|boar|blood stone bone|Gilded Razorback|tusks mask|Ploughs a straight line, and will not be talked out of it.
+Barrow Griffin|griffin|moon root bone|Ancient Griffin|wings|Sits on gold for warmth. This does not work, but it looks good.
+The Gate Cerberus|cerberus|iron echo bone|Watchful Cerberus|mane|Three heads, one bowl. They take turns being the good one.`,
+  blood: `Heartfire Wisp|wisp|tide hunger blood|Heartfire Sprite|lantern|It beats faster when it likes you. It is doing it now.
+Ruby Bat|bat|gale shadow blood|Ruby Bat|gem stripes|Tips its wings politely before and after.
+Garnet Robin|crow|thorn iron blood|Garnet Robin|crest|First to sing in the morning, and very smug about it.
+Heart Hare|hare|echo moon blood|Heart Hare|spots|You can hear it from across a field: two beats, a pause, two beats.
+Barrow Lion|lion|iron hunger blood|Crimson Lion|mane crown|Has slept on the same king's doorstep for a thousand years.
+The Scarlet Chimera|chimera|dream root blood|Scarlet Chimera|spots|Lion, goat and serpent. They vote on everything.`,
+  hunger: `Hoard Mouse@pantry-mouse|rat|rot shadow hunger|Hoard Dormouse|stripes|The dragon has never missed a coin. The dragon has never counted.
+Sun Koi|fish|tide dream hunger|Sun Koi|spots fins|Swims up waterfalls, in case there is something nice at the top.
+Wild Hunt Hound|wolf|gale spore hunger|Wild Wolfhound|mane stripes|When the great hunt rides over, it is the one looking down at you.
+Barrow Bear|bear|frost bone hunger|Spirit Bear|mask|Went to sleep hungry one winter and woke up a legend. Still hungry.
+Ouroboros|ring|venom echo hunger|Endless Ouroboros|rings gem|It has almost finished. It has almost finished. It has almost finished.
+The Golden Sphinx|sphinx|star shadow hunger|Golden Sphinx|wings stripes|Asks everyone the same riddle. It has forgotten the answer, and is hoping.`,
+  rot: `Dusk Moth|moth|bone spore rot|Dusk Moth|rings|Brings the evening in on its wings, a little at a time.
+Twilight Fox|fox|shadow tide rot|Twilight Reynard|spots|Seen only at the end of the day, looking as though it had a good one.
+Heather Hound|wolf|shadow root rot|Heather Deerhound|flowers|A good dog, a thousand years ago. Still a good dog.
+Dusk Swan|swan|mirror salt rot|Evening Swan|gem|Was told once that it was beautiful, and has kept the letter.
+Barrow Wyvern|wyvern|stone venom rot|Sunset Wyvern|spikes|Naps on hilltops. From below it is hard to say which bit is hill.
+The Dusk Peryton|stag|bone moon rot|Gloaming Peryton|antler wings|A stag with wings. Its shadow is a different shape, and waves.`,
+  gale: `Wind Hare@kite-hare|hare|storm dream gale|Wind Jackrabbit|stripes|It has been carried off by every wind there is, and always comes back with news.
+Whistling Bat|bat|echo star gale|Whistling Flittermouse|rings|The tune is always the one stuck in your head.
+Cloud Fox|fox|ash glass gale|Cloud Fox|mane|A fox-shaped place where the wind goes round.
+Golden-Comb Rooster@weathercock|crow|iron storm gale|Gale Rooster|crest|It crows from the top of the tallest tree, and every other rooster follows.
+Cloud Pegasus|horse|blood star gale|Sky Pegasus|wings stars|It has never touched the ground, and is not sure what we see in it.
+The Great Roc|roc|shadow frost gale|Great Roc|crest|Carries off elephants. Puts them back somewhere with a nicer view.`,
+  storm: `Raiju@static-cat|cat|iron gale storm|Lightning Raiju|stripes tails2|The thunder's own cat. It sleeps in trees, and that is why they are struck.
+Thunder Toad|toad|echo tide storm|Thunder Bullfrog|spots|Count the seconds between the croak and the flash.
+Storm Scarab@spark-beetle|beetle|star iron storm|Storm Scarab|spots horn|Rolls the thunder uphill every evening, and lets go.
+Storm Griffin|griffin|tide gale storm|Tempest Griffin|wings mane|Brings its own weather, and is baffled when people go indoors.
+Bolt Ram|ram|bone stone storm|Bolt Bighorn|ramhorn cracks|Never charges the same hill twice.
+The Thunderbird|roc|tide hunger storm|Squall Thunderbird|crest cracks|The lightning is its eyes. The thunder is it clearing its throat.`,
+  stone: `Cairn Crab|crab|bone root stone|Cairn Crab|spikes|Travelers add a rock for luck. It is getting very lucky.
+Mountain Ibex@scree-goat|ram|gale echo stone|Mountain Ibex|ramhorn|Has never once looked where it is going.
+Stone Golem@pebble-golem|golem|root mirror stone|Stone Colossus|moss|Somebody stacked a few stones and wished. It has kept watch from that day.
+Guardian Lion|lion|dream mirror stone|Guardian Lion|mane gem|There are always two. The other one is behind you, being polite.
+Gargoyle Bat|bat|star shadow stone|Slate Gargoyle|cracks horn|Retired from the rooftops when they stopped building them high enough.
+The World Tortoise|turtle|root bone stone|World Tortoise|moss village|There is a village on it. They think the seasons are strange.`,
+  star: `Star Mouse@glimmer-mouse|rat|glass moon star|Star Mouse|stars|Steals only things that shine, including, once, a Tuesday.
+Comet Kitsune|fox|ember frost star|Comet Kitsune|mane tails3|A tail for every hundred years. It is showing you all of them.
+Night Carp|fish|tide dream star|Night Carp|stars fins|The sky is just very deep water to it.
+Astral Owl|owl|mirror echo star|Astral Owl|stars|Has read ahead.
+Meteor Tortoise|turtle|ember stone star|Meteor Tortoise|cracks spikes|Arrived suddenly. Has been slow ever since.
+The Starlit Alicorn|horse|shadow moon star|Starlit Alicorn|wings unihorn stars|There is a gap in the northern sky about this size.`,
+  shadow: `Midnight Black Dog|wolf|ember hunger shadow|Midnight Barghest|mane|Walks you home along the dark road, then goes back for the next one.
+Night Bat@curtain-bat|bat|dream gale shadow|Shadow Bat|spots|It is the piece of the night that moves.
+Cait Sith|cat|blood bone shadow|Witching Cait Sith|stars crown|King of the cats. The cats have not been told, but he is.
+Inkling Kraken|kraken|tide mirror shadow|Ink Kraken|spots|Writes eight letters at once. The handwriting is dreadful.
+Hooded Crane|heron|venom echo shadow|Hooded Crane|crest|It is standing behind the person it is standing behind.
+The Nightmare|horse|dream hunger shadow|Shade Nightmare|blaze|It does not know it frightens you. It thinks you are playing.`,
+  dream: `Dream Bear@pillow-bear|bear|root moon dream|Dream Bear|spots|Children draw it before they have met it.
+Dream-Fleece Ram@counting-ram|ram|echo star dream|Slumber Ram|ramhorn|The one you never quite get to.
+Moonshell Snail@drowsy-snail|snail|spore tide dream|Moonshell Snail|rings|Leaves a silver road behind it. Whoever follows wakes up at home.
+Dream Baku|baku|shadow storm dream|Lullaby Baku|stripes|Eats bad dreams. Asks if you are going to finish that one.
+Dream Medusa@lullaby-jelly|jelly|tide echo dream|Drifting Medusa|rings|Hums in a key that only sleepers can hear.
+The Nine-Tailed Kitsune|fox|mirror blood dream|Foxfire Nine-Tails|tails9 gem|Nine tails, nine tales, and not one of them entirely true.`,
+  echo: `Echo Bat@parrot-bat|bat|mirror gale echo|Echo Bat|stripes|Says what you were going to say. Says it better.
+Well Toad|toad|tide stone echo|Wishing Toad|rings|Drop a coin and it will tell you what you wished.
+Drum Beetle|beetle|storm bone echo|Drum Beetle|rings horn|One in the wall is a warning. Two is a party.
+Refrain Wolf|wolf|star dream echo|Howling Wolf|stars|The pack is only one wolf and a very good valley.
+Echo Selkie|seal|shadow salt echo|Singing Selkie|rings gem|Sings a note, waits for it to come back, and thanks it.
+The Chorus Hydra|hydra|star bone echo|Chorus Hydra|crest|Three heads in close harmony. The fourth is having lessons.`,
+  mirror: `Stymphalian Bird@tin-finch|crow|iron glass mirror|Brass Magpie|spots|Every feather is bronze, and it is fond of its own reflection in them.
+Mirror Cat@puddle-cat|cat|tide moon mirror|Mirror Cat|rings|Look into still water, and it is looking back out.
+Heikegani@copy-crab|crab|echo shadow mirror|Samurai Heikegani|stripes|It wears the face of a drowned samurai, and wears it with honor.
+Twinned Hare|hare|gale dream mirror|Twinned Hare|stripes tails2|If you catch one, the other opens the cage.
+Quicksilver Naga|naga|glass storm mirror|Quicksilver Naga|rings crown|Bows when you bow. Slightly better.
+The Mirror Sphinx|sphinx|tide hunger mirror|Riddling Sphinx|wings gem|It knows what you will answer. It would still like to hear it.`
 };
 
 const REGIONS = {
@@ -190,8 +190,8 @@ const BEASTS = {}, BEAST_IDS = [];
 const RARITY = ['common', 'common', 'common', 'uncommon', 'uncommon', 'rare'];
 const slug = s => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 for (const r in BEAST_ROWS) BEAST_ROWS[r].split('\n').forEach((row, i) => {
-  const [called, body, runes, , looks, lore] = row.split('|'), [name, was] = called.split('@'), id = was || slug(name);
-  BEASTS[id] = { id, name, body, runes: [r, ...runes.split(' ')], looks: looks.split(' '), lore, rarity: RARITY[i], region: RUNES[r].f };
+  const [called, body, runes, words, looks, lore] = row.split('|'), [name, was] = called.split('@'), id = was || slug(name), [, lends, kind] = words.match(/(\S+) (.+)/);
+  BEASTS[id] = { id, name, body, lends, kind, runes: [r, ...runes.split(' ')], looks: looks.split(' '), lore, rarity: RARITY[i], region: RUNES[r].f };
   BEAST_IDS.push(id);
 });
 const ELDERS = {};
@@ -217,7 +217,8 @@ const RARE_SIGS = {
   gale: ['Open Sky', 'n4 s1'], storm: ['The Sky Falls', 'a12 m4'], stone: ['The Mountain Wakes', 'g24 d14'], star: ['A Gap in the Sky', 'v3 d16'],
   shadow: ['Step Between Shadows', 's3 d12'], dream: ['The Long Dream', 'Z10 e8'], echo: ['Last Word', 'd18 u2'], mirror: ['The Other You', 'g18 d14']
 };
-const sigOf = b => { const s = (b.rarity === 'rare' || b.elder ? RARE_SIGS : SIGS)[b.runes[0]]; return { name: s[0], e: parseEff(s[1]), need: { common: 3, uncommon: 3, rare: 4, elder: 4, hybrid: 3 }[b.rarity] }; };
+const isGrand = b => b.hybrid ? isGrand(BEASTS[b.parents[0]]) : b.rarity === 'rare' || !!b.elder; // a fused beast has the big move of the one that gave its body
+const sigOf = b => { const s = (isGrand(b) ? RARE_SIGS : SIGS)[b.runes[0]]; return { name: s[0], e: parseEff(s[1]), need: isGrand(b) ? 4 : 3 }; };
 
 // What a beast does to you, by the runes it carries. Numbers are multiples of its strength.
 const MOVES = {
@@ -230,17 +231,12 @@ const MOVES = {
 };
 const THUNDER = { n: 'Thunderbolt', d: 2.1 };
 
-// Fusing: the first beast gives the body, both give runes, and a hidden third rune may wake up.
+// Fusing: the first beast gives the body and the big move, the second its colors, both give runes, and one more rune is a surprise.
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-function fuseName(a, b) {
-  const words = s => s.replace(/^The /, '').split(' '), A = words(a), B = words(b);
-  const vowel = c => 'aeiouy'.includes(c.toLowerCase());
-  let head = A[0], tail = B[B.length - 1].toLowerCase();
-  if (A.length === 1 && head.length > 5) { let n = Math.ceil(head.length * .5); while (n < head.length - 1 && vowel(head[n - 1])) n++; head = head.slice(0, n); }
-  if (A.length === 1 && B.length === 1 && tail.length > 5) { let n = Math.floor(tail.length * .45); while (n < tail.length - 3 && vowel(tail[n])) n++; tail = tail.slice(n); }
-  if (A.length > 1 || head.length + tail.length > 13) return head + ' ' + tail[0].toUpperCase() + tail.slice(1);
-  return head + tail;
-}
+// Its name is a word from the second and the animal of the first, which is the one you see: Emberfox and Ironbristle make an Iron Fox.
+// Where a wild beast is already called that, both lend a word: a Briar-Ember Fox.
+const letters = s => s.toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, ''), WILD_NAMES = new Set([...Object.values(BEASTS), ...Object.values(ELDERS)].map(b => letters(b.name)));
+function fuseName(A, B) { const n = `${B.lends} ${A.kind}`; return WILD_NAMES.has(letters(n)) ? `${B.lends}-${A.lends} ${A.kind}` : n; }
 const hybridCache = {};
 function hybridOf(id) {
   if (hybridCache[id]) return hybridCache[id];
@@ -248,7 +244,7 @@ function hybridOf(id) {
   const wild = RUNE_IDS[h % 24];
   const looks = [...new Set([A.looks[0], B.looks[0], ...(h & 32 ? [B.looks[1] || 'eyes3'] : [])])];
   return hybridCache[id] = {
-    id, name: fuseName(A.name, B.name), body: A.body, runes: [A.runes[0], B.runes[0], A.runes[1], B.runes[1], wild], looks,
+    id, name: fuseName(A, B), body: A.body, runes: [A.runes[0], B.runes[0], A.runes[1], B.runes[1], wild], looks,
     rarity: 'hybrid', hybrid: true, region: A.region, parents: [x, y],
     lore: `${A.name} and ${B.name} would both like it known that this was not their idea.`
   };
