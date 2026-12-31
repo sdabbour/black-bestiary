@@ -81,6 +81,7 @@ The rules are in `src/engine.js`, and what makes one turn different from the nex
 - **Habits.** Each shape of beast behaves in its own way (`HABITS`). Some gather for a huge blow, which a hit on the weak spot, or setting something off, will stop.
 - **Gifts.** Beating an Elder clears its land and offers a gift that changes a rule for the rest of the journey (`GIFTS`). Each Elder keeps its own.
 - **Challenges.** The first two add a new rule each (`TWISTS`), and all of them make beasts tougher.
+- **Suggestions.** Every cast from your hand is tried out on a copy of the fight, and the best one is suggested (`src/advice.js`). It is usually the hardest hit. When it is not, the spellbook says why.
 
 The shadow game has its own rules, in `src/shadow.js`: you slide beasts about to shape their shadows, and nothing strikes until you press the button.
 
@@ -89,6 +90,7 @@ After changing any numbers, check that good choices still matter. A careful play
 ```bash
 node test/sim.mjs 100 4             # a careful player
 BOT=mash node test/sim.mjs 100 4    # random runes
+BOT=advice node test/sim.mjs 40 3   # always what the game suggests, and checks that it does what it promised
 DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is open
 ```
 

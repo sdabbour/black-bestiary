@@ -22,3 +22,13 @@
 @media (prefers-reduced-motion: reduce) { #tour .lit, .foe.asleep .intent, .shield.hit > b { animation: none; } #tour .lit, #tour .dim { transition: none; } }
 /* the light of a beaten beast reaching one of yours */
 .duel .mate .plus1 { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 25px/1 var(--disp); color: #ffe27a; text-shadow: 0 0 3px #1a1030, 0 0 5px #1a1030, 0 2px 5px #000; animation: rise 1.25s forwards; pointer-events: none; } .kin .lit { animation: takesLight .7s; } @keyframes takesLight { 25% { scale: 1.16; filter: brightness(1.5); } }
+/* the best spells in your hand: what each one takes off them in all, and why the first one is first */
+.good .sbRow { grid-template-columns: auto 1fr auto; } .good .what { display: contents; } .good .sbRow > *, .good .what > * { order: 1; } .good .sbRow .tot { order: 2; display: inline-flex; align-items: center; gap: 5px; font: 700 23px/1 var(--disp); color: #ffd9c4; } .good .tot .ic { width: 18px; height: 18px; color: #ff8a6a; } .good .what .chips { order: 3; grid-column: 1 / -1; } .good .chips:empty { display: none; }
+.good .sbRow > .whyB { order: 0; grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; line-height: 1.2; color: #ffe08a; } .good .whyB .dots { min-width: 0; align-items: center; } .good .whyB .dot { width: 24px; height: 24px; } .good .whyB .ic { width: 14px; height: 14px; }
+.good .best { border: 2px solid #ffcf57; background: #ffcf5714; }
+.core.go small { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 700; } .core.go small .ic { width: 15px; height: 15px; }
+/* the runes of the best spell, in the first journeys */
+.rune.best .gem::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 16px #fff, inset 0 0 8px #fff8; pointer-events: none; animation: bestR 1.5s ease-in-out infinite; } @keyframes bestR { 50% { opacity: .35; transform: scale(1.05); } } @media (prefers-reduced-motion: reduce) { .rune.best .gem::after { animation: none; } }
+/* four lines about one spell still have to end above the ring */
+.tall .forge:has(.why):has(.means) { gap: 1px; } .tall .forge:has(.why):has(.means) h3 { font-size: 18px; line-height: 1; } .duel.tall .forge:has(.why):has(.means) .chip { font-size: 14.5px; padding: 1px 8px; } .tall .forge:has(.why):has(.means) :is(.why, .means) { font-size: 13.5px; line-height: 1.1; margin: 0; }
+@media (max-height: 779px) { .tall .forge .why ~ .means.when { display: none; } } /* no room: the Cast button has the whole sum */

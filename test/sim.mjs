@@ -2,11 +2,12 @@
 //   node test/sim.mjs 200 5              a careful player, who thinks a whole turn ahead
 //   BOT=mash node test/sim.mjs 200 5     throws random runes, as many as possible. If this wins nearly as often, the choices in a fight do not matter
 //   BOT=plain node test/sim.mjs 200 5    takes the strongest spell each time, and never thinks about what is set off or how a beast behaves
+//   BOT=advice node test/sim.mjs 40 3    casts what the game suggests, and checks that working it out changes nothing, that the damage is what was promised, and that no win is missed
 import fs from 'fs'; import vm from 'vm';
 const dir = new URL('../src/', import.meta.url).pathname.replace(/%20/g, ' ');
-const src = ['spells', 'beasts', 'things', 'clash', 'clothes', 'engine'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
+const src = ['spells', 'beasts', 'things', 'clash', 'clothes', 'engine', 'advice'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
 let code = src; for (const o of (process.env.SET || '').split(';')) if (o) { const [k, v] = o.split('='); const re = new RegExp('\\b' + k + ' = (\\{[^}]*\\}|\\[[^\\]]*\\]|[\\d.]+)'); if (!re.test(code)) throw new Error('no ' + k); code = code.replace(re, k + ' = ' + v); }
-const G = {}; vm.runInNewContext(code + `\nObject.assign(G,{strikesWeak,RUNE_IDS,newProfile,startRun,enterRegion,choosePath,castSpell,previewSpell,redrawRunes,useSig,useArt,endTurn,claimVictory,bindPending,releasePending,skyDone,nextSky,shadowDone,raiseSky,takeSpoil,takeTrinket,leaveReward,finishRun,goHome,takeThing,buyPiece,rackOf,wear,wornOf,canWear,CLOTHES,teamOf,STARTERS,runEvent,eventCost,EVENTS,nextStep,goalState,offerTrinkets,fits,homeOf,TRINKETS,heal,maxHp,learnWord,learnName,buyTalent,fuse,incoming,alive,sigOf,beast,EFF_WORTH,forecast,ELDERS,BEASTS,BEAST_IDS,TALENTS,fuseName,mods,isBig,habitsOf,setsOff,ailments,takeGift,GIFTS})`, { G, console });
+const G = {}; vm.runInNewContext(code + `\nObject.assign(G,{strikesWeak,RUNE_IDS,newProfile,startRun,enterRegion,choosePath,castSpell,previewSpell,redrawRunes,useSig,useArt,endTurn,claimVictory,bindPending,releasePending,skyDone,nextSky,shadowDone,raiseSky,takeSpoil,takeTrinket,leaveReward,finishRun,goHome,takeThing,buyPiece,rackOf,wear,wornOf,canWear,CLOTHES,teamOf,STARTERS,runEvent,eventCost,EVENTS,nextStep,goalState,offerTrinkets,fits,homeOf,TRINKETS,heal,maxHp,learnWord,learnName,buyTalent,fuse,incoming,alive,sigOf,beast,EFF_WORTH,forecast,ELDERS,BEASTS,BEAST_IDS,TALENTS,fuseName,mods,isBig,habitsOf,setsOff,ailments,takeGift,GIFTS,adviseAll})`, { G, console });
 const { alive } = G;
 const subsets = n => { const o = []; for (let a = 0; a < n; a++) { o.push([a]); for (let b = a + 1; b < n; b++) { o.push([a, b]); for (let c = b + 1; c < n; c++) o.push([a, b, c]); } } return o; };
 function value(p, e, f, pv, smart) {
@@ -37,6 +38,13 @@ function think(p, deep = 0) { // the best line from here: what to do first, and 
   const tried = acts.map(a => { const q = copy(p); a.sig ? G.useSig(q, a.sig, a.ti) : G.castSpell(q, a.ix, a.ti); return { a, q, v: standing(q) }; }).sort((x, y) => y.v - x.v);
   for (const t of tried.slice(0, deep ? 3 : 7)) { const v = deep > 3 ? t.v : think(t.q, deep + 1).v; if (v > best.v) best = { v, a: t.a }; } return best;
 }
+// what the game itself would suggest against this foe
+function follow(p, ti) {
+  const before = JSON.stringify(p), L = G.adviseAll(p, ti), a = L[0], b = p.run.battle, hard = L.reduce((x, y) => y.hit > x.hit ? y : x); if (JSON.stringify(p) !== before) throw new Error('working out a suggestion changed the game');
+  if (!a.won && L.some(o => o.won)) throw new Error('a win was not suggested'); note('is the hardest hit', a.hit >= hard.hit ? 100 : 0); note('of the hardest hit', hard.hit ? 100 * a.hit / hard.hit : 100);
+  const bites = () => b.foes.map(f => { const x = Math.min(f.burn, f.hp, G.beast(f.id).rule === 'shell' ? 18 : 1e9); return f.dead ? 0 : x + Math.min(f.poison, f.hp - x, G.beast(f.id).rule === 'shell' ? 18 : 1e9); }), was = bites(), ev = G.castSpell(p, a.ix, ti), is = bites(), real = ev.reduce((n, e) => n + (e.k === 'dmg' && e.to !== 'me' ? e.n : 0), 0) + b.foes.reduce((n, f, i) => n + (f.dead ? 0 : Math.max(0, is[i] - was[i])), 0);
+  if (ev.some(e => e.k === 'name' || e.k === 'kneel') ? real < a.dmg && b.over !== 'won' : real !== a.dmg) throw new Error(`promised ${a.dmg} damage, did ${real}: ` + JSON.stringify(ev)); // a rune of an Elder's name that you did not know of may do more
+}
 const rec = {}; const note = (k, n) => { const r = rec[k] = rec[k] || [0, 0]; r[0] += n; r[1]++; };
 export function play(p, smart = true) {
   const team = p.bonded.slice().sort((a, b) => b.lv - a.lv).slice(0, 3).map(b => b.uid);
@@ -54,6 +62,7 @@ export function play(p, smart = true) {
     else if (run.phase === 'battle') {
       const b = run.battle; if (b.over === 'won') { turns += b.turn; note('set off', b.sets || 0); note('stopped', b.broke || 0); note('big', b.foes.some(f => G.habitsOf(f.id).includes('gather')) ? 100 : 0); note('spells/turn', b.casts / b.turn); const kk = run.regionNo + run.node.t; note(kk + ' turns', b.turn); note(kk + ' hurt%', 100 * b.hurt / G.maxHp(p)); note(kk + ' marked%', b.hurt > 0 ? 100 : 0); { const g = b.goal; if (g) { const ok = G.goalState(run) === 'met' ? 100 : 0; note(run.regionNo + g.k + ' ' + run.node.t, ok); note('all goals', ok); note('run' + run.regionNo + ' goals', ok); } } note(kk + ' dmg/turn', b.foes.reduce((s, f) => s + f.max, 0) / b.turn); if (Math.random() < (smart === null ? .1 : .3)) b.goal = null; /* a person goes after the goal, this bot does not */ G.claimVictory(p); continue; } if (b.over === 'lost') { G.finishRun(p, false); break; }
       if (BOT === 'careful' && smart) { const { a } = think(p); if (a) { if (a.sig) { G.useSig(p, a.sig, a.ti); sigs++; } else { G.castSpell(p, a.ix, a.ti); casts++; } continue; } }
+      else if (BOT === 'advice' && b.spells > 0 && b.hand.length && !run.team.some(t => b.charge[t.uid] >= G.sigOf(G.beast(t.id)).need)) { follow(p, alive(b).sort((x, y) => x.hp - y.hp)[0].i); casts++; continue; }
       else {
       const tgt = alive(b).sort((x, y) => x.hp - y.hp)[0];
       const s = run.team.find(t => b.charge[t.uid] >= G.sigOf(G.beast(t.id)).need); if (s) { G.useSig(p, s.uid, tgt.i); sigs++; continue; }
@@ -79,6 +88,7 @@ if (process.argv[1].endsWith('sim.mjs')) {
   console.log('run | challenge | win% | first land% | regions | fights | turns/fight | powers/fight | new spells | beasts bound | level');
   agg.forEach((a, i) => console.log(String(i + 1).padStart(3), '|', (a.d / N).toFixed(1), '|', (100 * a.w / N).toFixed(0).padStart(3) + '%', '|', (100 * a.r1 / N).toFixed(0).padStart(3) + '%', '|', (a.reg / N).toFixed(2), '|', (a.f / N).toFixed(1), '|', (a.t / a.f).toFixed(1), '|', (a.g / a.f).toFixed(2), '|', (a.s / N).toFixed(0), '|', (a.b / N).toFixed(1), '|', (a.lv / N).toFixed(1)));
   { const g = {}; for (const k in rec) { const m = /^(\d)(swift|hale|weak|fresh|crown|blow) (\w+)$/.exec(k); if (m) (g[m[2]] = g[m[2]] || {})[m[1] + m[3]] = Math.round(rec[k][0] / rec[k][1]); } if (process.env.V) console.table(g); console.log('goals met', ...['all goals', 'run0 goals', 'run1 goals', 'run2 goals'].map(k => k + ' ' + (rec[k] ? Math.round(rec[k][0] / rec[k][1]) + '%' : '-'))); }
+  if (BOT === 'advice') console.log('the suggestion is the hardest hit', (rec['is the hardest hit'][0] / rec['is the hardest hit'][1]).toFixed(0) + '% of the time, and does', (rec['of the hardest hit'][0] / rec['of the hardest hit'][1]).toFixed(0) + '% of its damage');
   console.log('clothes a journey:', (rec.found[0] / N / R).toFixed(1), 'found,', ((rec.bought || [0])[0] / N / R).toFixed(1), 'bought');
   console.log('in a fight:', ['set off', 'stopped', 'spells/turn'].map(k => k + ' ' + (rec[k][0] / rec[k][1]).toFixed(2)).join(', ') + `, with a beast that gathers ${(rec.big[0] / rec.big[1]).toFixed(0)}%`);
   if (process.env.V) console.log('won with each gift:', Object.keys(G.GIFTS).map(g => rec['gift ' + g] ? `${G.GIFTS[g].n} ${(rec['gift ' + g][0] / rec['gift ' + g][1]).toFixed(0)}% of ${rec['gift ' + g][1]}` : '').filter(Boolean).join(', '));
