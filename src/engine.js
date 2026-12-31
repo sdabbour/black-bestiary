@@ -577,5 +577,6 @@ const FUSE_COST = 40;
 function fuse(p, ua, ub) {
   const a = p.bonded.find(b => b.uid === ua), b = p.bonded.find(x => x.uid === ub);
   if (!a || !b || a === b || p.marrow < FUSE_COST || a.id.startsWith('fuse:') || b.id.startsWith('fuse:') || ELDERS[a.id] || ELDERS[b.id]) return null;
-  p.marrow -= FUSE_COST; const id = `fuse:${a.id}:${b.id}`; p.hybrids[id] = 1; const n = bondBeast(p, id); n.lv = Math.max(n.lv, Math.floor((a.lv + b.lv) / 2)); return n;
+  const id = `fuse:${a.id}:${b.id}`; if (p.bonded.some(x => x.id === id)) return null; // one of each: it grows stronger on journeys, not by being fused again
+  p.marrow -= FUSE_COST; p.hybrids[id] = 1; const n = bondBeast(p, id); n.lv = Math.floor((a.lv + b.lv) / 2); return n;
 }
