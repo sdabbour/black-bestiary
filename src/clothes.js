@@ -50,7 +50,7 @@ const canWear = (id, piece) => CLOTHES[piece].g === 'head' || !noCoat(plainOf(id
 const owned = (p, id) => !!CLOTHES[id] && (CLOTHES[id].ok ? CLOTHES[id].ok(p) : !!(p.clothes || {})[id]);
 const toFind = p => PIECES.filter(id => CLOTHES[id].cost && !owned(p, id)); // what may still turn up on the road
 // the name its picture goes by: the beast, and the coat it wears
-const bare = id => id.split('~')[0], plainOf = id => { id = bare(id); return id.startsWith('fuse:') ? id.split(':')[1] : id; }; // whose body it is, under any coat and any second set of colors
+const bare = id => id.split('~')[0], plainOf = id => { id = bare(id); return kinOf(id) || (fused(id) ? partsOf(id)[0] : id); }; // whose body it is, under any coat and any second set of colors
 const lookOf = t => t.body && CLOTHES[t.body] && canWear(t.id, t.body) ? t.id + '~' + t.body : t.id, callOf = t => t.nick || beast(t.id).name;
 const wornOf = t => Object.keys(PLACES).map(g => t[g]).filter(id => CLOTHES[id]);
 const homeBeast = (p, t) => t && t.from ? p.bonded.find(b => b.uid === t.from) : null;

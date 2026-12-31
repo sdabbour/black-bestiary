@@ -36,11 +36,11 @@ function tileSays(t) {
 const wornLines = t => `<div class="onNow">${wornOf(t).map(id => `<p class="term">${wearPic(id)}<span><b>${CLOTHES[id].n}</b> ${perkOf(id)}</span></p>`).join('')}<p class="dim">You dress your beasts at home, between journeys.</p></div>`;
 const seen = ids => { P.looks = P.looks || {}; for (const id of ids) P.looks[id] = 1; };
 function mineSheet(uid, anew) {
-  const t = mineBy(uid); if (!t) return; if (anew) { U.mine = t.uid; U.tabM = U.tabM || 'head'; U.look = undefined; U.naming = false; VOX.say(t.id, 'call'); } const B = beast(t.id), k = U.tabM, bare1 = k === 'body' && noCoat(plainOf(t.id)), tried = { ...t, ...(U.look !== undefined ? { [k]: U.look } : {}) }, news = unseen();
+  const t = mineBy(uid); if (!t) return; if (anew) { U.mine = t.uid; U.tabM = U.tabM || 'head'; U.look = undefined; U.naming = false; U.apart = null; VOX.say(t.id, 'call'); } const B = beast(t.id), k = U.tabM, bare1 = k === 'body' && noCoat(plainOf(t.id)), tried = { ...t, ...(U.look !== undefined ? { [k]: U.look } : {}) }, news = unseen();
   const top = $('#modal .in'), y = !anew && top ? top.scrollTop : 0;
   modal(`<div class="mineS" style="--c:${REGIONS[typeOf(t.id)].c}"><div class="mineTop">${spot(B.region)}${fig(tried, 640)}</div>
     ${U.naming ? `<div class="nameRow"><input id="nick" maxlength="16" value="${esc(t.nick || '')}" placeholder="${esc(B.name)}" aria-label="Its name" autocomplete="off" autocapitalize="words" enterkeyhint="done">${btn('named', 'Done')}</div>` : `<button class="nameRow" data-a="rename" aria-label="Rename ${esc(callOf(t))}"><h2>${esc(callOf(t))}</h2>${ico('pen')}</button>`}
-    <p class="mineLine">${t.nick ? `<span>${B.name}</span>` : ''}${tyTag(typeOf(t.id))}<span>Level ${t.lv}</span><span class="dots">${B.runes.map(runeDot).join('')}</span></p>
+    <p class="mineLine">${t.nick ? `<span>${B.name}</span>` : ''}${tyTag(typeOf(t.id))}<span>Level ${t.lv}</span><span class="dots">${B.runes.map(runeDot).join('')}</span></p>${insideRow(t)}
     ${P.run ? wornLines(t) : `<div class="tabs two">${Object.keys(PLACES).map(x => `<button data-a="tabM:${x}" class="${k === x ? 'on' : ''}">${PLACES[x]}${news.some(id => CLOTHES[id].g === x) ? '<em></em>' : ''}</button>`).join('')}</div>${bare1 ? `<div class="tileSay" role="status">No coat was ever cut for a body like this one. Hats fit it well.</div>` : `<div class="tileSay" role="status">${tileSays(t)}</div><div class="tiles">${tiles(t, k)}</div>`}`}<p class="mineLine bigM"><span>Big move: <b>${sigOf(B).name}</b></span><span class="chips">${effChips(sigOf(B).e)}</span></p></div>`); $('#modal .in').scrollTop = y;
   if (!P.run) seen(news.filter(id => CLOTHES[id].g === k)); if (U.naming) { const e = $('#nick'); e.focus(); e.select(); }
 }

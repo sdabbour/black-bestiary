@@ -9,7 +9,7 @@ const ART = {
   // where a picture is. Pictures packed into the page are unwrapped the first time they are wanted
   url(n) { if (this.urls[n]) return this.urls[n]; if (!PICS[n]) return BLANK; if (!PACKED) return this.urls[n] = 'art/' + PICS[n]; const b = atob(PICS[n]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return this.urls[n] = URL.createObjectURL(new Blob([u], { type: 'image/webp' })); },
   // a picture ready to be drawn; the promise settles when it is
-  load(n) { return this.waits[n] || (this.waits[n] = n.includes('~') ? this.dressed(n.slice(2)) : n.startsWith('b/fuse:') ? this.blend(n.slice(2)) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { this.ims[n] = im; ok(im); }; im.onerror = () => { delete this.waits[n]; no(new Error('no picture ' + n)); }; im.src = this.url(n); })); },
+  load(n) { return this.waits[n] || (this.waits[n] = n.includes('~') ? this.dressed(n.slice(2)) : n.startsWith('b/fuse:') ? kinOf(n.slice(2)) ? this.load('b/' + kinOf(n.slice(2))).then(im => this.ims[n] = im) /* it has a picture of its own */ : this.blend(n.slice(2)) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { this.ims[n] = im; ok(im); }; im.onerror = () => { delete this.waits[n]; no(new Error('no picture ' + n)); }; im.src = this.url(n); })); },
   // a beast's picture if it is here already, or null while it is on its way
   get(id) { const n = 'b/' + id; if (this.ims[n]) return this.ims[n]; this.load(n).catch(() => { }); return null; },
   want(ids) { for (const id of ids) this.get(id); this.glows(); },
@@ -45,7 +45,7 @@ const ART = {
   },
   // everything the living stage needs for one beast at one size, or null until its picture is here
   model(id, px) {
-    const im = this.get(id), all = this.glows(); if (!im || !all) return null; const W = im.naturalWidth || im.width; px = Math.min(px, W); const cv = mkCanvas(px, px), g = cv.getContext('2d'), rig = this.rig(id), own = plainOf(id), by = id.startsWith('fuse:'); g.imageSmoothingQuality = 'high';
+    const im = this.get(id), all = this.glows(); if (!im || !all) return null; const W = im.naturalWidth || im.width; px = Math.min(px, W); const cv = mkCanvas(px, px), g = cv.getContext('2d'), rig = this.rig(id), own = plainOf(id), by = rankOf(id) === 1; g.imageSmoothingQuality = 'high';
     if (px * 2 <= W) { const h = mkCanvas(W >> 1, W >> 1), q = h.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, W >> 1, W >> 1); g.drawImage(h, 0, 0, px, px); } else g.drawImage(im, 0, 0, px, px);
     const S = 256, glow = mkCanvas(S, S), l = glow.getContext('2d'), i = RIG_IDS.indexOf(own); l.imageSmoothingQuality = 'high'; l.fillStyle = '#000'; l.fillRect(0, 0, S, S); l.drawImage(all, i % ACROSS * TILE, (i / ACROSS | 0) * TILE, TILE, TILE, 0, 0, S, S); const c = RUNES[beast(id).runes[by ? 1 : 0]].c; if (by) { l.globalCompositeOperation = 'color'; l.fillStyle = c; l.fillRect(0, 0, S, S); }
     l.globalCompositeOperation = 'lighter'; for (const e of rig.eyes) { const s = Math.max(4, e.r * S * 2.4); l.globalAlpha = .4; l.drawImage(spark(c), e.u * S - s, e.v * S - s, s * 2, s * 2); } return { cv, glow, rig };
@@ -57,7 +57,7 @@ const LIDLESS =new Set(['crab', 'snail', 'jelly', 'kraken', 'beetle', 'moth', 'g
 const tint3 = (r, g, b) => { const y = .299 * r + .587 * g + .114 * b; return [y, (b - y) * .564, (r - y) * .713]; };
 const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 1 1'/%3E";
 // the address of a beast's picture; a fused beast gives a blank until its colors have been worked out
-function beastPic(id, px = 300) { if (id.startsWith('fuse:') || id.includes('~')) { const u = ART.urls['b/' + id]; if (!u) ART.load('b/' + id).catch(() => { }); return u || BLANK; } return ART.url((px <= 170 ? 's/' : 'b/') + id); }
+function beastPic(id, px = 300) { if (rankOf(id) > 1 && !id.includes('~')) id = kinOf(id); if (id.startsWith('fuse:') || id.includes('~')) { const u = ART.urls['b/' + id]; if (!u) ART.load('b/' + id).catch(() => { }); return u || BLANK; } return ART.url((px <= 170 ? 's/' : 'b/') + id); }
 // Which picture of a place is up: its own light, the black sun while an Elder is making trouble there (look: true), or night, once that Elder has been helped (story.js). look can also be 'day' or 'night' outright.
 // 'home' is your own yard, where it is night, but for one morning
 const isNight = (region, look) => region === 'home' ? look !== 'morning' : look === 'night' || !look && typeof P !== 'undefined' && !!P && nightIn(P, region), placeName = (region, look = false) => region === 'home' ? look === 'morning' ? 'home-morning' : region : region + (look === true ? '-elder' : isNight(region, look) ? '-night' : '');

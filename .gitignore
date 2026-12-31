@@ -2,6 +2,7 @@
 
 # made by `node build.mjs` from src/, art/res/ and sound/res/ (the icons in phone/ are originals, so they are kept)
 /Runewild.html
+/Try-*.html
 /phone/*
 !/phone/icon-*.png
 

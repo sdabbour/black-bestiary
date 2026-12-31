@@ -104,7 +104,22 @@ node test/sim.mjs 100 4             # a careful player
 BOT=mash node test/sim.mjs 100 4    # random runes
 BOT=advice node test/sim.mjs 40 3   # always what the game suggests, and checks that it does what it promised
 DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is open
+node test/families.mjs              # fuses every pair and takes it apart again
 ```
+
+## Fusing
+
+At home, two beasts can become one. The rules are in `src/families.js`, and the page is in `src/fusing.js`.
+
+- **Most pairs** make a stronger beast, with the first one's body and the second one's colors.
+- **Some pairs** make a special beast, with a body, runes and a big move of its own. It takes a certain kind of animal and any beast of the family's theme: a stag and a Stars beast make the White Hart.
+- **The two special beasts of a family** make its great beast.
+- **They can be separated,** at home and for nothing. Both keep the levels they gained together.
+- **There is one of each.** A beast you meet on its own is often one that you still lack for a great beast (`gaps`).
+
+Stars is the first family. To add another, put its rows in `FAMILIES` and `GREATS`, model its three beasts in `art/src/roster/great.cpp`, and draw them with `art/src/pack.sh`.
+
+The id of a fused beast lists the beasts inside it, like `fuse:silver-stag:glimmer-mouse`. Keep it that way: it lets an older version of the game open a newer save.
 
 ## What is where
 

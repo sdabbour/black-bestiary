@@ -98,7 +98,7 @@ function offerPaths(p) {
     const t = run.hp < maxHp(p) * .45 && rnd(run) < .6 ? 'spring' : quiet[0];
     out.push(t === 'event' ? { t, ev: pick(run, EVENTS.filter(e => e.id !== run.lastEv && (e.id !== 'washing' || lineOf(p).length))).id } : { t });
   } else out.push(rnd(run) < .5 ? pack() : hunt());
-  if (run.step === run.starsAt) { const not = run.team.map(t => t.id), id = pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
+  if (run.step === run.starsAt) { const not = run.team.map(t => t.id), want = missing(p).map(L => L.filter(i => !not.includes(i))).filter(L => L.length), id = p.stats.runs > 1 && want.length && rnd(run) < CALLED ? pick(run, pick(run, want)) /* what you lack for a great beast (families.js) */ : pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
   // nobody is asked where to go: one stop is drawn. The stars and the shadows each have their step in every land, and somebody badly hurt who could rest does
   const quiet = out.find(c => !c.foes && c.t !== 'stars' && c.t !== 'shadow'), rest = quiet && quiet.t === 'spring' && run.hp < maxHp(p) * .45, c = run.step === run.starsAt ? out[2] : run.step === run.shadeAt ? out[1] : rest || quiet && rnd(run) < QUIET ? quiet : pick(run, out.filter(x => x.foes));
@@ -287,9 +287,10 @@ function spellPower(p, sp, hand) {
   if (isNew) k *= NEW_POWER + (m.newPow || 0) / 100;
   const times = b.used[sp.key] || 0;
   const fade = Math.max(.5, 1 - times * Math.max(.05, .25 - (m.stale || 0) / 100));
-  k *= fade; if (b.me.numb) k *= .75;
+  k *= fade; if (b.me.numb) k *= .75; if (b.me.boost) k *= BOOST;
   return { k, isNew, fade };
 }
+const BOOST = 3; // what a big move that readies your next spell does for it
 const SOAK = .7; // shields from spells: enough to blunt a blow, not to forget about it
 const NAP_AT = 13, NAP_ELDER = 22; // sleepiness needed before a beast misses a turn
 function spellEffects(p, sp, k) {
@@ -376,6 +377,7 @@ function applyEffects(p, e, ti, src, info, ev) {
   for (const x of alive(b)) for (const [y, k] of [['B', 'burn'], ['P', 'poison'], ['C', 'chill'], ['Z', 'drowse']]) if (e[y]) ail(x, k, e[y]);
   if (e.y && t && !t.dead) for (const a of ailments(t)) addAil(p, t, a, e.y, ev);
   if (e.e) { const h = heal(p, e.e); h && ev.push({ k: 'heal', n: h }); }
+  if (e.x) { me.boost = me.boost || 0; gain(p, 'boost', e.x, ev); }
   if (e.u) for (const tm of run.team) addCharge(p, tm.uid, e.u);
   if (e.n) { const n = Math.min(e.n, 4 - b.extra); if (n > 0) { b.extra += n; draw(p, n, ev); } }
   if (e.N) { b.drawNext += e.N; ev.push({ k: 'note', to: 'me', t: `+${e.N} next turn` }); }
@@ -384,11 +386,11 @@ function addCharge(p, uid, n) { const b = p.run.battle, t = p.run.team.find(x =>
 
 function castSpell(p, idxs, ti) {
   const run = p.run, b = run.battle, ev = []; if (b.over || !idxs.length || idxs.length > Math.min(3, b.spells)) return ev;
-  const pv = previewSpell(p, idxs), hs = idxs.map(i => b.hand[i]), { sp, isNew, k } = pv, m = mods(p);
+  const pv = previewSpell(p, idxs), hs = idxs.map(i => b.hand[i]), { sp, isNew, k } = pv, m = mods(p), boost = b.me.boost > 0; if (boost) b.me.boost--;
   b.hand = b.hand.filter((_, i) => !idxs.includes(i)); if (b.casts || !gifted(p, 'vulture')) b.spells -= idxs.length;
   const info = { runes: sp.runes, size: sp.size, isNew, k, guard: b.me.block + b.me.ward, no: b.casts = (b.casts || 0) + 1, first: b.foes.filter(f => !f.dead && f.slipAt !== b.turn).map(f => f.i) };
   const learned = isNew && p.words[sp.key];
-  ev.push({ k: 'cast', name: sp.name, runes: sp.runes, isNew, great: sp.great, to: ti });
+  ev.push({ k: 'cast', name: sp.name, runes: sp.runes, isNew, great: sp.great, to: ti, boost });
   if (isNew) { run.found.spells++; b.news = (b.news || 0) + 1; }
   for (const h of hs) { b.discard.push(h); addCharge(p, h.o, 1); }
   const aimed = b.foes[ti] && !b.foes[ti].dead ? b.foes[ti] : alive(b)[0]; if (aimed) { setOff(p, aimed, sp.runes, ev); aimed.slipAt = b.turn; } if ([...'aBPCZ'].some(x => pv.e[x])) for (const f of alive(b)) f.slipAt = b.turn;
@@ -577,10 +579,3 @@ const goHome = p => { p.run = null; };
 // ---------- between runs ----------
 const talentCost = (p, t) => TALENTS[t].cost;
 function buyTalent(p, t) { const T = TALENTS[t], have = p.talents[t] || 0; if (have >= T.max || p.marks < T.cost) return false; p.marks -= T.cost; p.talents[t] = have + 1; return true; }
-const FUSE_COST = 40;
-function fuse(p, ua, ub) {
-  const a = p.bonded.find(b => b.uid === ua), b = p.bonded.find(x => x.uid === ub);
-  if (!a || !b || a === b || p.marrow < FUSE_COST || a.id.startsWith('fuse:') || b.id.startsWith('fuse:') || ELDERS[a.id] || ELDERS[b.id]) return null;
-  const id = `fuse:${a.id}:${b.id}`; if (p.bonded.some(x => x.id === id)) return null; // one of each: it grows stronger on journeys, not by being fused again
-  p.marrow -= FUSE_COST; p.hybrids[id] = 1; const n = bondBeast(p, id); n.lv = Math.floor((a.lv + b.lv) / 2); return n;
-}

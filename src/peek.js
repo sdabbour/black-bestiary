@@ -1,5 +1,5 @@
 // Press and hold: on a phone there is no hovering, so holding a finger on anything in a fight explains it. Slide along the runes to read each one.
-const EFF_TERM = { b: 'burn', B: 'burn', p: 'poison', P: 'poison', c: 'chill', C: 'chill', z: 'drowse', Z: 'drowse', k: 'cracked', l: 'bleed', g: 'block', w: 'ward', t: 'thorns', r: 'regen', s: 'shroud', u: 'charge', v: 'might' };
+const EFF_TERM = { b: 'burn', B: 'burn', p: 'poison', P: 'poison', c: 'chill', C: 'chill', z: 'drowse', Z: 'drowse', k: 'cracked', l: 'bleed', g: 'block', w: 'ward', t: 'thorns', r: 'regen', s: 'shroud', u: 'charge', v: 'might', x: 'boost' };
 const termLines = ks => [...new Set(ks)].filter(k => TERMS[k]).map(k => { const [a, ...b] = TERMS[k].split(': '); return `<p class="term">${ICON[k] ? ico(k) : ''}<span><b>${a}</b> ${b.join(': ')}</span></p>`; }).join('');
 function runeCard(i) { // one rune in your hand: what it does, whose it is, and what it would do with the others you hold
   const b = P.run.battle, h = b.hand[i]; if (!h) return ''; const R = RUNES[h.r], own = P.run.team.find(t => t.uid === h.o), pv = previewSpell(P, [i]), e = spellEffects(P, { ...pv.sp, bonus: {} }, pv.k), seen = new Set(), mates = [];

@@ -5,9 +5,9 @@
 //   BOT=advice node test/sim.mjs 40 3    casts what the game suggests, and checks that working it out changes nothing, that the damage is what was promised, and that no win is missed
 import fs from 'fs'; import vm from 'vm';
 const dir = new URL('../src/', import.meta.url).pathname.replace(/%20/g, ' ');
-const src = ['spells', 'beasts', 'things', 'clash', 'clothes', 'story', 'engine', 'advice'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
+const src = ['spells', 'beasts', 'families', 'things', 'clash', 'clothes', 'story', 'engine', 'advice'].map(f => fs.readFileSync(dir + f + '.js', 'utf8')).join('\n');
 let code = src; for (const o of (process.env.SET || '').split(';')) if (o) { const [k, v] = o.split('='); const re = new RegExp('\\b' + k + ' = (\\{[^}]*\\}|\\[[^\\]]*\\]|[\\d.]+)'); if (!re.test(code)) throw new Error('no ' + k); code = code.replace(re, k + ' = ' + v); }
-const G = {}; vm.runInNewContext(code + `\nObject.assign(G,{strikesWeak,RUNE_IDS,newProfile,startRun,enterRegion,choosePath,castSpell,previewSpell,redrawRunes,useSig,useArt,endTurn,claimVictory,bindPending,releasePending,skyDone,nextSky,shadowDone,raiseSky,takeSpoil,takeTrinket,leaveReward,finishRun,goHome,takeThing,buyPiece,rackOf,wear,wornOf,canWear,CLOTHES,teamOf,STARTERS,runEvent,eventCost,EVENTS,nextStep,goalState,offerTrinkets,fits,homeOf,TRINKETS,heal,maxHp,learnWord,learnName,buyTalent,fuse,incoming,alive,sigOf,beast,EFF_WORTH,forecast,ELDERS,BEASTS,BEAST_IDS,TALENTS,fuseName,mods,isBig,habitsOf,setsOff,ailments,takeGift,GIFTS,adviseAll})`, { G, console });
+const G = {}; vm.runInNewContext(code + `\nObject.assign(G,{strikesWeak,RUNE_IDS,newProfile,startRun,enterRegion,choosePath,castSpell,previewSpell,redrawRunes,useSig,useArt,endTurn,claimVictory,bindPending,releasePending,skyDone,nextSky,shadowDone,raiseSky,takeSpoil,takeTrinket,leaveReward,finishRun,goHome,takeThing,buyPiece,rackOf,wear,wornOf,canWear,CLOTHES,teamOf,STARTERS,runEvent,eventCost,EVENTS,nextStep,goalState,offerTrinkets,fits,homeOf,TRINKETS,heal,maxHp,learnWord,learnName,buyTalent,fuse,separate,canFuse,fusedId,kinOf,rankOf,gaps,missing,GREATS,FAMILIES,incoming,alive,sigOf,beast,EFF_WORTH,forecast,ELDERS,BEASTS,BEAST_IDS,TALENTS,fuseName,mods,isBig,habitsOf,setsOff,ailments,takeGift,GIFTS,adviseAll})`, { G, console });
 const { alive } = G;
 const subsets = n => { const o = []; for (let a = 0; a < n; a++) { o.push([a]); for (let b = a + 1; b < n; b++) { o.push([a, b]); for (let c = b + 1; c < n; c++) o.push([a, b, c]); } } return o; };
 function value(p, e, f, pv, smart) {
@@ -28,7 +28,7 @@ function value(p, e, f, pv, smart) {
 const BOT = process.env.BOT || 'careful';
 const copy = p => { const q = { ...p, spells: { ...p.spells }, sets: { ...p.sets }, names: structuredClone(p.names), beasts: structuredClone(p.beasts), run: structuredClone(p.run) }; q.run.rng = Math.random() * 1e9 | 0; return q; };
 function standing(p) {
-  const run = p.run, b = run.battle, me = b.me; if (b.over === 'won') return 1e4 + run.hp; if (b.over === 'lost') return -1e4; let v = run.hp + 4 * me.might + 1.2 * me.regen + .6 * me.thorns + 3 * me.shroud, inc = 0;
+  const run = p.run, b = run.battle, me = b.me; if (b.over === 'won') return 1e4 + run.hp; if (b.over === 'lost') return -1e4; let v = run.hp + 12 * (me.boost || 0) + 4 * me.might + 1.2 * me.regen + .6 * me.thorns + 3 * me.shroud, inc = 0;
   for (const f of alive(b)) { const slick = G.habitsOf(f.id).includes('slick'); v -= f.hp * .55 + f.P * 1.3 - Math.min(f.hp, f.burn * (slick ? .9 : 1.5) + f.poison * (slick ? .9 : 2.2) + f.chill * (slick ? 0 : .5) + f.drowse * (slick ? 0 : .7)) * .55 - Math.min(f.cracked, 2) * 4 - f.bleed * 2; }
   inc = G.incoming(p) * (me.shroud ? .7 : 1) * .55; v -= Math.max(0, inc - me.block - me.ward) - Math.min(me.ward, 20) * .3; return v + b.hand.length * .8 + b.drawNext * 2 + Object.values(b.charge).reduce((a, c) => a + c, 0) * .8;
 }

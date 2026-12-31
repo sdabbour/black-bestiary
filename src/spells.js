@@ -4,7 +4,7 @@
 //  b burn  B burn all   p poison  P poison all   c chill  C chill all   z drowse  Z drowse all
 //  k cracked   l bleed   y grow every ailment on target
 //  g block   w ward   t thorns   r regen   e heal   s shroud   i block a share of the incoming hit
-//  n draw now   N draw next turn   u charge signatures   v fervor   o cleanse
+//  n draw now   N draw next turn   u charge signatures   v fervor   o cleanse   x the next spell is twice as strong
 const RUNES = {
   ember:  { n: 'Ember',  f: 'forge', c: '#ff6a2b', e: 'b4',    adj: 'Burning',     t: 'Burns it. Fire hurts each time its turn starts.', g: 'M12 3L6 13L9 21H15L18 13ZM12 12L10 17H14Z' },
   ash:    { n: 'Ash',    f: 'forge', c: '#ff9d7d', e: 'a4',    adj: 'Ashen',       t: 'Hits every foe.', g: 'M6 4L12 9L18 4M6 10L12 15L18 10M12 15V21' },
@@ -153,9 +153,9 @@ shadow dream echo=What Follows You:s2 z6
 star mirror shadow=The Negative Star:d16 s1`;
 
 // ---- lookup tables ----
-const EFF_KEYS = 'dGHSmaBbPpCcZzklygwtrensNuvio';
+const EFF_KEYS = 'dGHSmaBbPpCcZzklygwtrensNuviox';
 // These count things, so spell power never scales them.
-const FLAT = new Set(['n', 'N', 'u', 'k', 's', 'o', 'm', 'v', 'y']);
+const FLAT = new Set(['n', 'N', 'u', 'k', 's', 'o', 'm', 'v', 'y', 'x']);
 function parseEff(str) {
   const o = {};
   for (const tok of str.split(' ')) if (tok) o[tok[0]] = (o[tok[0]] || 0) + (+tok.slice(1) || 1);
@@ -177,7 +177,7 @@ for (const row of GREAT.split('\n')) {
   const [rs, rest] = row.split('='); const i = rest.lastIndexOf(':');
   GREAT_WORDS[spellKey(rs.split(' '))] = { name: rest.slice(0, i), e: parseEff(rest.slice(i + 1)) };
 }
-const EFF_WORTH = { d: 1, G: 1, H: 1, S: 1, m: 3, a: 1.3, b: 1.2, B: 1.8, p: 1.5, P: 2.2, c: 1, C: 1.5, z: 1.1, Z: 1.7, k: 2.6, l: 1.6, y: 2.4, g: .8, w: 1.1, t: 1, r: 1.7, e: 1.1, n: 2.6, s: 3, N: 2, u: 2.2, v: 3.5, i: 1, o: 1 };
+const EFF_WORTH = { d: 1, G: 1, H: 1, S: 1, m: 3, a: 1.3, b: 1.2, B: 1.8, p: 1.5, P: 2.2, c: 1, C: 1.5, z: 1.1, Z: 1.7, k: 2.6, l: 1.6, y: 2.4, g: .8, w: 1.1, t: 1, r: 1.7, e: 1.1, n: 2.6, s: 3, N: 2, u: 2.2, v: 3.5, i: 1, o: 1, x: 30 };
 const effWorth = e => Object.keys(e).reduce((s, k) => s + e[k] * EFF_WORTH[k], 0);
 const addEff = (into, e, mul = 1) => { for (const k in e) into[k] = (into[k] || 0) + (mul < 1 && FLAT.has(k) ? 0 : e[k] * mul); return into; };
 

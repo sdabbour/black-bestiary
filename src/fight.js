@@ -25,7 +25,7 @@ const PITCH = { 1: [{ at: .66, back: 0, w: .74, h: 1 }], 2: [{ at: .27, back: 0,
 const LINE = { 1: [.2], 2: [.17, .47], 3: [.155, .445, .735], 4: [.135, .38, .625, .87], 5: [.11, .305, .5, .695, .89] }, LINE_H = [0, .31, .3, .28, .26, .24], RISE = .2;
 function lineUp(W, front, room) {
   const team = P.run.team, n = Math.min(5, team.length); team.forEach((t, i) => {
-    const el = $('#ally' + t.uid + ' .body'), r = ART.rig(t.id), at = LINE[n][Math.min(i, n - 1)], gap = n > 1 ? LINE[n][1] - LINE[n][0] : .4, s = Math.min(LINE_H[n] * room / r.tall, gap * W * 1.04 / r.wide, W * .42); if (!el) return;
+    const el = $('#ally' + t.uid + ' .body'), r = ART.rig(t.id), at = LINE[n][Math.min(i, n - 1)], gap = n > 1 ? LINE[n][1] - LINE[n][0] : .4, s = Math.min(LINE_H[n] * [1, 1, 1.2, 1.65][rankOf(t.id)] /* a special beast stands taller than the rest, and a great one towers over them */ * room / r.tall, gap * W * 1.04 / r.wide, W * .42); if (!el) return;
     const mid = 1 - r.left - r.wide / 2 /* yours are mirrored */, e = el.style, a = el.parentNode.style; a.position = 'absolute'; a.left = a.right = a.top = a.bottom = 'auto'; a.left = Math.max(W * .015 - (mid - r.wide / 2) * s, Math.min(W * .985 - (mid + r.wide / 2) * s, at * W - mid * s)).toFixed(1) + 'px'; a.top = (front - s).toFixed(1) + 'px'; a.width = a.height = e.width = e.height = s.toFixed(1) + 'px'; a.zIndex = 12; e.position = 'absolute'; e.left = e.top = '0'; e.margin = '0';
   });
 }
@@ -92,13 +92,13 @@ function whenLine(e, f, more) { // more: a new spell, whose bonus is still a sur
 }
 // Why the number is what it is: everything that makes this spell stronger or weaker, one by one
 function whyLine(pv, f, rs, hot) {
-  const n = rs.length, L = [n > 1 && ['up', `joined +${n > 2 ? 20 : 10}%`, 'Runes joined into one spell make each other stronger: two by 10%, three by 20%.'], n > 1 && pv.isNew && ['new', 'new +25%', 'A spell is a quarter stronger the first time you ever cast it.'], hot && ['hot', 'weak spot +50%', weakSay(f)], f && f.cracked && ['up', 'cracked +50%', TERMS.cracked], ...(f ? setsOff(f, rs) : []).map(s => { const S = SETOFF[s.id]; return ['set', `${S.on === 'drowse' ? 'sleep' : S.on} ${s.n} × ${S.x}`, S.t]; }), pv.fade < 1 && ['down', `repeat −${Math.round(100 - pv.fade * 100)}%`, TERMS.fade]].filter(Boolean);
+  const n = rs.length, L = [P.run.battle.me.boost && ['boost', `next spell ×${BOOST}`, TERMS.boost], n > 1 && ['up', `joined +${n > 2 ? 20 : 10}%`, 'Runes joined into one spell make each other stronger: two by 10%, three by 20%.'], n > 1 && pv.isNew && ['new', 'new +25%', 'A spell is a quarter stronger the first time you ever cast it.'], hot && ['hot', 'weak spot +50%', weakSay(f)], f && f.cracked && ['up', 'cracked +50%', TERMS.cracked], ...(f ? setsOff(f, rs) : []).map(s => { const S = SETOFF[s.id]; return ['set', `${S.on === 'drowse' ? 'sleep' : S.on} ${s.n} × ${S.x}`, S.t]; }), pv.fade < 1 && ['down', `repeat −${Math.round(100 - pv.fade * 100)}%`, TERMS.fade]].filter(Boolean);
   return L.length ? `<p class="why${L.length > 3 ? ' many' : ''}">${L.map(([k, t, tip]) => `<span class="y-${k}" data-tip-text="${esc(tip)}">${t}</span>`).join('')}</p>` : '';
 }
 // the badges: what each side is under
 function syncAils() {
   const run = P.run, me = run.battle.me; for (const f of run.battle.foes) { const e = $('#foe' + f.i); if (e) $('.ails', e).innerHTML = f.dead ? '' : ['block', 'shroud', 'might', 'thorns'].filter(k => f[k]).map(k => chip(k, f[k])).join('') + ailments(f).filter(k => k !== 'drowse').map(k => chip(k, f[k])).join('') + sleepBar(f); if (e) e.classList.toggle('asleep', !!f.nap && !f.dead); }
-  if ($('#myAils')) $('#myAils').innerHTML = ['block', 'ward', 'shroud', 'thorns', 'regen', 'might', 'burn', 'poison', 'numb', 'frail', 'snare'].filter(k => me[k]).map(k => chip(k, me[k])).join('');
+  if ($('#myAils')) $('#myAils').innerHTML = ['block', 'ward', 'shroud', 'thorns', 'regen', 'might', 'burn', 'poison', 'numb', 'frail', 'snare'].filter(k => me[k]).map(k => chip(k, me[k])).join('') + (me.boost ? mark('boost', ['boost'], '×' + BOOST, EL.x, 'boost') : '');
 }
 function setHp(e, hp, max) { if (!e) return; const i = $('.bar i', e); if (i) { i.style.width = Math.max(0, hp / max * 100) + '%'; $('.hpn', e).textContent = hp; $('.mxn', e).textContent = max; } }
 // What one rune does, as two small pictures and their numbers.
