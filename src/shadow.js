@@ -72,10 +72,10 @@ function silOf(id, mine) { // a tight black cut-out of a beast with a colored ed
   const eyes = mkCanvas(w, h), e = eyes.getContext('2d'); for (const [R, X, Y, z] of [[A, 6 - A.left * unit, h - 4 - A.ground * unit, unit], ...(b ? [[B, 6 + (dx - B.left * k) * unit, h - 4 - (dy + B.ground * k) * unit, unit * k]] : [])]) for (const y of R.eyes) for (const [r, q] of [[2.6, .25], [1.7, .5], [.95, 1]]) { e.globalAlpha = q; e.fillStyle = q === 1 ? '#fff' : mine ? MINE : FOE; e.beginPath(); e.arc(X + y.u * z, Y + y.v * z, Math.max(2.4, y.r * z) * r, 0, 7); e.fill(); }
   return sils[key] = { ...L, out, eyes };
 }
-const plain = id => id.startsWith('fuse:') ? id.split(':')[1] : id; // a merged beast that merges again brings its first half
+const plain = id => id.startsWith('fuse:') ? id.split(':')[1] : id, whole = id => kinOf(id) || id; /* a special beast is one beast here, whatever it was made of */ // a merged beast that merges again brings its first half
 const shapeOf = s => { const ids = [...new Set(s.of.map(c => c.beast))]; const old = ids.find(id => ELDERS[id]); if (old) return old; return ids.length > 1 && plain(ids[0]) !== plain(ids[1]) ? both('fuse:' + plain(ids[1]) + ':' + plain(ids[0])) : ids[0]; };
 const both = id => (hybridOf(id), id);
-const nameOf = id => id.startsWith('fuse:') ? id.split(':').slice(1).map(x => BEASTS[x].name.replace(/^The /, '')).join(' & ') : beast(id).name;
+const nameOf = id => id.startsWith('fuse:') ? id.split(':').slice(1).map(x => beast(x).name.replace(/^The /, '')).join(' & ') : beast(id).name;
 // ---- the backdrop: everything that does not move with the sun ----
 function paintBack() {
   const w = Math.ceil(W / 2), h = Math.ceil(H / 2), m = mkCanvas(w, h), q = m.getContext('2d'), R = REGIONS[region], c = hex(R.c), dk = hex(R.c2), e = edge() / 2, im = q.createImageData(w, h), D = im.data; col = R.c;
@@ -156,7 +156,7 @@ function meetJoin() { if (les || joinedYet || P.tips.join || TOUR.on || drag || 
 const faceUp = () => { for (const c of list) { const o = list.filter(o => o.mine !== c.mine && (o.mine || o.hp > 0)).sort((p, q) => Math.hypot(p.x - c.x, p.d - c.d) - Math.hypot(q.x - c.x, q.d - c.d))[0]; if (o) c.face = o.x < c.x ? 1 : -1; } };
 const tween = (ms, f) => new Promise(done => { const e = me; let t = 0; const id = { step(dt) { t = Math.min(1, t + dt * 1000 * speed() / ms); f(t); if (t >= 1) { tweens.delete(id); if (e === me) done(); } } }; tweens.add(id); }), tweens = new Set();
 const spray = (x, y, c, n = 16) => { for (let i = 0; i < n; i++) { const a = anyN() * 6.28, v = 60 + anyN() * 240, life = .3 + anyN() * .5; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.5 + anyN() * 3, c, t: life, life }); } };
-const being = (id, mine, i) => { const h = .3 + .58 * Math.min(1, silOf(id, mine).tall); return { id: (mine ? 'm' : 'f') + i, i, beast: id, mine, h, pow: powerOf(h) + (id.startsWith('fuse:') || ELDERS[id] ? 2 : 0) + (mine ? 0 : 2), hp: 22, max: 22, shown: 22, seed: anyN() * 9, face: mine ? -1 : 1, flash: 0 }; };
+const being = (id0, mine, i) => { const id = whole(id0), h = .3 + .58 * Math.min(1, silOf(id, mine).tall); return { id: (mine ? 'm' : 'f') + i, i, beast: id, mine, h, pow: powerOf(h) + (id.startsWith('fuse:') || GREATS[id] || ELDERS[id] ? 2 : 0) + (mine ? 0 : 2), hp: 22, max: 22, shown: 22, seed: anyN() * 9, face: mine ? -1 : 1, flash: 0 }; };
 async function strike(s, o, i) { // the shadow gets up, bites, and lies down again
   const T1 = at(o.x, o.d), side = s.c.x < o.x ? -1 : 1, q = { s, o, up: 0, alpha: .92, a: sunShown, flip: side < 0, to: [T1[0] + side * size() * T1[2] * .34, T1[1] + 2] }, joined = s.of.length > 1; ghosts.push(q); sfx('foley', joined ? 'growl' : 'whoosh', 0, joined ? 1 : .6);
   if (joined && !i) { const n = nameOf(shapeOf(s)); pops.push({ text: n, x: Math.max(90, Math.min(W - 90, q.to[0])), y: q.to[1] - silOf(shapeOf(s), s.c.mine).tall * size() * 1.75 * T1[2] - 12, vy: 0, t: 1.5, s: W < 600 ? 18 : 23, c: s.c.mine ? MINE : FOE }); }

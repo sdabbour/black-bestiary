@@ -218,7 +218,7 @@ const RARE_SIGS = {
   shadow: ['Step Between Shadows', 's3 d12'], dream: ['The Long Dream', 'Z10 e8'], echo: ['Last Word', 'd18 u2'], mirror: ['The Other You', 'g18 d14']
 };
 const isGrand = b => b.hybrid ? isGrand(BEASTS[b.parents[0]]) : b.rarity === 'rare' || !!b.elder; // a fused beast has the big move of the one that gave its body
-const sigOf = b => { const s = (isGrand(b) ? RARE_SIGS : SIGS)[b.runes[0]]; return { name: s[0], e: parseEff(s[1]), need: isGrand(b) ? 4 : 3 }; };
+const sigOf = b => { if (b.sig) return b.sig; /* families.js */ const s = (isGrand(b) ? RARE_SIGS : SIGS)[b.runes[0]]; return { name: s[0], e: parseEff(s[1]), need: isGrand(b) ? 4 : 3 }; };
 
 // What a beast does to you, by the runes it carries. Numbers are multiples of its strength.
 const MOVES = {
@@ -231,7 +231,7 @@ const MOVES = {
 };
 const THUNDER = { n: 'Thunderbolt', d: 2.1 };
 
-// Fusing: the first beast gives the body and the big move, the second its colors, both give runes, and one more rune is a surprise.
+// Fusing: the first beast gives the body and the big move, the second its colors, both give runes, and one more rune is a surprise. The pairs that make something special are in families.js.
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 // Its name is a word from the second and the animal of the first, which is the one you see: Emberfox and Ironbristle make an Iron Fox.
 // Where a wild beast is already called that, both lend a word: a Briar-Ember Fox.
@@ -239,17 +239,17 @@ const letters = s => s.toLowerCase().replace(/^the /, '').replace(/[^a-z]/g, '')
 function fuseName(A, B) { const n = `${B.lends} ${A.kind}`; return WILD_NAMES.has(letters(n)) ? `${B.lends}-${A.lends} ${A.kind}` : n; }
 const hybridCache = {};
 function hybridOf(id) {
-  if (hybridCache[id]) return hybridCache[id];
-  const [, x, y] = id.split(':'), A = BEASTS[x], B = BEASTS[y], h = hashStr(id);
+  if (hybridCache[id]) return hybridCache[id]; const kin = kinOf(id); if (kin) return hybridCache[id] = { ...GREATS[kin], id, kin };
+  const [, x, y] = id.split(':'), A = beast(x), B = beast(y), h = hashStr(id);
   const wild = RUNE_IDS[h % 24];
   const looks = [...new Set([A.looks[0], B.looks[0], ...(h & 32 ? [B.looks[1] || 'eyes3'] : [])])];
   return hybridCache[id] = {
     id, name: fuseName(A, B), body: A.body, runes: [A.runes[0], B.runes[0], A.runes[1], B.runes[1], wild], looks,
-    rarity: 'hybrid', hybrid: true, region: A.region, parents: [x, y],
-    lore: `${A.name} and ${B.name} would both like it known that this was not their idea.`
+    rarity: 'hybrid', hybrid: true, rank: 1, region: A.region, parents: [x, y],
+    lore: `${A.name} and ${B.name}, in one body.`
   };
 }
-const beast = id => id.includes('~') ? beast(id.split('~')[0]) /* the same beast with a coat on (clothes.js) */ : id.startsWith('fuse:') ? hybridOf(id) : BEASTS[id] || ELDERS[id];
+const beast = id => id.includes('~') ? beast(id.split('~')[0]) /* the same beast with a coat on (clothes.js) */ : id.startsWith('fuse:') ? hybridOf(id) : BEASTS[id] || ELDERS[id] || GREATS[id];
 
 const OLD_IDS = {
   'slagtoad': 'forge-salamander',

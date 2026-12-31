@@ -2,6 +2,34 @@
 
 Nothing here is live until its branch is merged into `main` and pushed.
 
+# Great beasts
+
+Built on the `stars` branch. The rules are in `src/families.js`.
+
+- [x] **Two beasts become one,** and can be separated at home. Both keep the levels they gained together.
+- [x] **Special beasts.** Some pairs make a beast with a body, runes and a big move of its own.
+- [x] **Great beasts.** The two special beasts of a family make one.
+- [x] **The Stars family.** White Hart (a stag and a Stars beast), Ursa (a bear and a Stars beast), and the Wondrous Stag they make together.
+- [x] **A Fusing page.** It shows what is still unknown as a dark shape, marks the beasts that have a special partner, and has a chart of the family.
+- [x] **All clothes fit all three of them.**
+- [ ] Play the whole Stars family on a phone, and change what is not right before the other families are made.
+
+The other eleven. In each, a special beast needs one certain kind of animal and any beast of the theme.
+
+| Theme | Runes | Special beasts | Great beast |
+|---|---|---|---|
+| Fire | ember, ash | Firebird, Firedrake | Torch Dragon |
+| Armor | iron, glass | Tarasque, Ant-Lion | Nemean Lion |
+| Ocean | tide, salt | Shachihoko, Halcyon | Kunpeng |
+| Winter | frost, moon | Akhlut, Snow Lion | Amarok |
+| Forest | root, spore | Vegetable Lamb, Sasquatch | Behemoth |
+| Poison | thorn, venom | Amphisbaena, Questing Beast | Orochi |
+| The Hunt | bone, hunger | Hippogriff, Gabriel Hound | Sleipnir |
+| Treasure | blood, rot | Winged Lion, Golden Fleece Ram | Fafnir |
+| Storm | gale, storm | Longma, Yale | Bull of Heaven |
+| Dreams | shadow, dream | Nue, Púca | Shen |
+| Mirrors | echo, mirror | Enfield, Crocotta | White Tiger |
+
 # The story
 
 Built on the `story` branch.

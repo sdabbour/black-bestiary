@@ -25,7 +25,7 @@ jobs:
       - name: Check the code
         run: for f in src/*.js; do node --check "$f"; done
       - name: Play whole games with a bot
-        run: node test/sim.mjs 40 2
+        run: node test/families.mjs && node test/sim.mjs 40 2
       - name: Build
         run: node build.mjs && node --check phone/sw.js
       - uses: actions/upload-pages-artifact@v5

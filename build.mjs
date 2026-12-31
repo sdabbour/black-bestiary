@@ -2,7 +2,8 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'things', 'clash', 'clothes', 'story', 'engine', 'advice', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'pace', 'daylight', 'wear', 'falls', 'skytale', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'yard', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+const js = ['spells', 'beasts', 'families', 'things', 'clash', 'clothes', 'story', 'engine', 'advice', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'great', 'pace', 'daylight', 'wear', 'falls', 'skytale', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'yard', 'fusing', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+import vm from 'vm'; new vm.Script(js); // all of it shares one page, so a name may be used once only: this stops here if one is not
 // the pictures: beasts (b large, s small), places (p), hats and what hangs on the Peddler's cart (a), coats cut for each beast (c) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.
 import crypto from 'crypto';
@@ -12,7 +13,7 @@ const snd = {}, adir = new URL('./sound/res/', import.meta.url); if (fs.existsSy
 const named = fs.readFileSync(new URL('./src/rigs.js', import.meta.url), 'utf8').match(/^'[^']+'/gm).map(s => s.slice(1, -1)), lost = [...named.flatMap(n => ['b/' + n, 's/' + n]), ...['forge', 'deep', 'wild', 'grave', 'sky', 'veil'].flatMap(r => ['', '-elder', '-night', '-wide', '-elder-wide', '-night-wide'].map(k => 'p/' + r + k)), ...['home', 'home-wide', 'home-morning', 'home-morning-wide'].map(k => 'p/' + k), 'glow'].filter(n => !art[n]);
 if (lost.length) { console.error('MISSING PICTURES', lost.length, lost.slice(0, 40).join(' ')); if (!process.argv.includes('--draft')) process.exit(1); }
 const pack = (m, inside) => JSON.stringify(Object.fromEntries(Object.entries(m).map(([n, a]) => [n, inside ? a.data.toString('base64') : a.file]))), pics = inside => `const PACKED = ${inside}, PICS = ${pack(art, inside)}, SOUNDS = ${pack(snd, inside)};\n`, HERE = '/*PICTURES*/';
-const css = ['style', 'altar', 'yours', 'told', 'story', 'install'].map(f => fs.readFileSync(at(f + '.css'), 'utf8')).join('');
+const css = ['style', 'altar', 'yours', 'told', 'story', 'fusing', 'install'].map(f => fs.readFileSync(at(f + '.css'), 'utf8')).join('');
 const html = `<!DOCTYPE html>
 <html lang="en" data-style="eclipse">
 <head>

@@ -49,7 +49,7 @@ const SAMP = {
   voice(id, mood) {
     const b = beast(id), o = Object.prototype.hasOwnProperty.call(this.OWN, id) ? this.OWN[id] : this.VOICE[b.body]; if (!o) return null;
     const m = { idle: 'call', bow: 'call' }[mood] || mood, k = 'v-' + o[0] + '-' + m; if (!this.has(k)) return null;
-    const h = (hashStr(id + 'voice') >>> 0) % 1000 / 1000, rate = o[1] * (b.elder ? .75 : lerp(.94, 1.06, h) * ({ uncommon: .96, rare: .9 }[b.rarity] || 1));
+    const h = (hashStr(id + 'voice') >>> 0) % 1000 / 1000, rate = o[1] * (b.elder ? .75 : lerp(.94, 1.06, h) * ({ uncommon: .96, rare: .9 }[b.rarity] || [1, 1, .93, .82][b.rank || 0]));
     return [k, rate, { idle: .45, bow: .6 }[mood] || 1];
   },
   under(B, to, id, mood, t, v = 1) { const f = this.FAMILY[beast(id).region], m = this.MOOD[mood]; if (f && m) this.play(B, to, f + '-' + m, t, v * (mood === 'bow' ? .5 : 1) * (beast(id).elder ? 1.3 : 1), beast(id).elder ? .8 : 1); },

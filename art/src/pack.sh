@@ -8,7 +8,7 @@ import glob, os, subprocess
 ids = sorted(os.path.basename(f)[:-4] for f in glob.glob('out/pics/*.rig'))
 open('../../src/rigs.js', 'w').write('// How every part of every beast may move. Made by art/src/pack.sh; see gallery.js for how it is read.\nconst RIGS = {\n' + ',\n'.join("'%s': %s" % (i, open('out/pics/%s.rig' % i).read()) for i in ids) + '\n};\n')
 open('out/glow.txt', 'w').write(''.join("file 'pics/%s.glow.png'\n" % i for i in ids))
-subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'out/glow.txt', '-vf', 'tile=13x12', '-frames:v', '1', 'out/glow.png'], check=True)
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'out/glow.txt', '-vf', 'tile=13x13', '-frames:v', '1', 'out/glow.png'], check=True)
 subprocess.run(['cwebp', '-quiet', '-q', '82', '-m', '6', 'out/glow.png', '-o', '../res/glow.webp'], check=True)
 P
 fi

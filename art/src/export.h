@@ -6,8 +6,10 @@ static const int ZR[16] = {4, 6, 8, 11, 15, 21, 29, 41, 58, 82, 123, 164, 246, 4
 // sixteen levels, most of them nought: 48 letters say a level up to three times over, the other 16 say a long run of noughts
 static string pack(const vector<u8> &q) { string s; size_t i = 0; while (i < q.size()) { size_t j = i; while (j < q.size() && q[j] == q[i]) j++; int n = j - i; if (q[i] == 0) while (n >= 4) { int k = 15; while (ZR[k] > n) k--; s += A64[48 + k]; n -= ZR[k]; } while (n > 0) { int m = min(3, n); s += A64[q[i] * 3 + m - 1]; n -= m; } i = j; } return s; }
 static string bits(const vector<u8> &b) { string s; for (size_t i = 0; i < b.size(); i += 6) { int v = 0; for (int k = 0; k < 6; k++) v = v * 2 + (i + k < b.size() && b[i + k]); s += A64[v]; } return s; }
+// the odd hairline the renderer leaves beside a beast: anything loose that is no wider than three points is taken away
+static void sweep(vector<u8> &o, int W) { vector<u8> been((size_t)W * W); vector<int> q; for (int i = 0; i < W * W; i++) { if (been[i] || !o[i * 4 + 3]) continue; q.assign(1, i); been[i] = 1; int x0 = W, x1 = 0; for (size_t k = 0; k < q.size(); k++) { int x = q[k] % W, y = q[k] / W; x0 = min(x0, x); x1 = max(x1, x); for (int dy = -1; dy < 2; dy++) for (int dx = -1; dx < 2; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= W) continue; int j = Y * W + X; if (!been[j] && o[(size_t)j * 4 + 3]) { been[j] = 1; q.push_back(j); } } } if (x1 - x0 < 3) for (int j : q) o[(size_t)j * 4 + 3] = 0; } }
 static void exportBeast(Beast &b, Render &r, const string &dir, const string &nm) {
-  const int W = r.W, MESH = 40, N = MESH + 1; auto &o = r.out; savePNG(dir + "/" + nm + ".png", W, W, o);
+  const int W = r.W, MESH = 40, N = MESH + 1; auto &o = r.out; sweep(o, W); savePNG(dir + "/" + nm + ".png", W, W, o);
   auto uv = [&](V p) { V q = r.scr(p); return V(q.x / r.N, q.y / r.N, q.z); }; auto al = [&](int x, int y) { return o[((size_t)y * W + x) * 4 + 3]; };
   int x0 = W, x1 = 0, y0 = W, y1 = 0; for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) if (al(x, y) > 150) { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
   // wings swing about their shoulders, more the farther out you go
