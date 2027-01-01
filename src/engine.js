@@ -43,12 +43,12 @@ function mods(p) {
 const maxHp = p => 50 + (p.level - 1) * 2 + (mods(p).hp || 0) + (p.run ? p.run.maxBonus : 0);
 
 // ---------- the run ----------
-function startRun(p, uids, depth = 0) {
+function startRun(p, uids, hard = MEDIUM) {
   const seed = ri(p, 2 ** 31);
   p.stats.runs++;
-  p.run = { rng: seed, depth, hp: 0, maxBonus: 0, regionNo: 0, region: null, step: 0, trinkets: [], team: [], recruits: [], phase: 'region', battle: null, choices: [], lastQuiet: false, done: [], found: { spells: 0, beasts: 0 }, uid: 1, elder: null, marrow: 0, gifts: [], salt: ri(p, 1e6) };
+  p.run = { rng: seed, hard, depth: LEVELS[hard].was /* for a copy of the game from before the slider */, hp: 0, maxBonus: 0, regionNo: 0, region: null, step: 0, trinkets: [], team: [], recruits: [], phase: 'region', battle: null, choices: [], lastQuiet: false, done: [], found: { spells: 0, beasts: 0 }, uid: 1, elder: null, marrow: 0, gifts: [], salt: ri(p, 1e6) };
   const run = p.run;
-  for (const u of uids) { const b = p.bonded.find(x => x.uid === u); const t = { uid: run.uid++, id: b.id, lv: b.lv, from: b.uid }; for (const k of ['nick', 'head', 'body']) if (b[k]) t[k] = b[k]; run.team.push(t); }
+  for (const u of uids) { const b = p.bonded.find(x => x.uid === u); const t = { uid: run.uid++, id: b.id, lv: b.lv, from: b.uid }; for (const k of ['nick', ...Object.keys(PLACES)]) if (b[k]) t[k] = b[k]; run.team.push(t); }
   run.hp = maxHp(p);
   offerRegions(p);
   if (p.stats.runs === 1) setLands(p, (STARTERS[firstOf(p)] || STARTERS[FIRST]).go.slice());
@@ -82,6 +82,7 @@ function wornBy(p, c) {
   const run = p.run; if (c.t === 'elder') { const id = elderHas(p, run.region); return id && canWear(c.foes[0], id) ? id : null; } if (c.foes.length > 1) return null; const L = toFind(p).filter(id => canWear(c.foes[0], id)); if (!L.length) return null;
   return !Object.keys(p.clothes || {}).length && run.step > 0 /* the first one never keeps you waiting */ || rnd(run) < DRESSED ? pick(run, L) : null;
 }
+const STAR_COMMON = .75; // how often a beast on its own, which only wants its stars traced, is a common one
 const QUIET = .4; // how often a stop is a quiet one, where one is to be had
 function offerPaths(p) {
   const run = p.run; run.phase = 'path'; run.battle = null; run.node = null;
@@ -98,7 +99,7 @@ function offerPaths(p) {
     const t = run.hp < maxHp(p) * .45 && rnd(run) < .6 ? 'spring' : quiet[0];
     out.push(t === 'event' ? { t, ev: pick(run, EVENTS.filter(e => e.id !== run.lastEv && (e.id !== 'washing' || lineOf(p).length))).id } : { t });
   } else out.push(rnd(run) < .5 ? pack() : hunt());
-  if (run.step === run.starsAt) { const not = run.team.map(t => t.id), want = missing(p).map(L => L.filter(i => !not.includes(i))).filter(L => L.length), id = p.stats.runs > 1 && want.length && rnd(run) < CALLED ? pick(run, pick(run, want)) /* what you lack for a great beast (families.js) */ : pickBeast(run, rnd(run) < .6 ? ['uncommon'] : ['rare'], not); out[2] = { t: 'stars', id }; }
+  if (run.step === run.starsAt) { const not = run.team.map(t => t.id), want = missing(p).map(L => L.filter(i => !not.includes(i))).filter(L => L.length), rar = rnd(run) < STAR_COMMON ? 'common' : 'uncommon' /* nothing was fought for it, so never a rare one */, lack = want.map(L => L.filter(i => BEASTS[i].rarity === rar)).filter(L => L.length), id = p.stats.runs > 1 && lack.length && rnd(run) < CALLED ? pick(run, pick(run, lack)) /* what you lack for a great beast (families.js) */ : pickBeast(run, [rar], not); out[2] = { t: 'stars', id }; }
   if (run.step === run.shadeAt) out[1] = { t: 'shadow', who: shadowFoes(run) };
   // nobody is asked where to go: one stop is drawn. The stars and the shadows each have their step in every land, and somebody badly hurt who could rest does
   const quiet = out.find(c => !c.foes && c.t !== 'stars' && c.t !== 'shadow'), rest = quiet && quiet.t === 'spring' && run.hp < maxHp(p) * .45, c = run.step === run.starsAt ? out[2] : run.step === run.shadeAt ? out[1] : rest || quiet && rnd(run) < QUIET ? quiet : pick(run, out.filter(x => x.foes));
@@ -158,7 +159,7 @@ function shadowFoes(run) {
 }
 function shadowDone(p, won) {
   const run = p.run, m = mods(p), ev = []; if (!won) { const n = Math.min(run.hp - 1, Math.round(maxHp(p) * .2)); run.hp -= n; run.shadow.done = 'lost'; run.shadow.lost = n; return; }
-  const base = 15 * (1 + run.regionNo * .5), xp = Math.round(base * (1 + (m.xp || 0) / 100) * (1 + run.depth * .2)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100)), lv = p.level;
+  const base = 15 * (1 + run.regionNo * .5) * levelOf(run).pay, xp = Math.round(base * (1 + (m.xp || 0) / 100)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100)), lv = p.level;
   gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow; run.shadow = null; run.pending = []; run.reward = { xp, marrow, healed: 0, up: p.level - lv, elder: null, missed: [], ...prizes(p) }; p.stats.shadows = (p.stats.shadows || 0) + 1; run.phase = 'reward';
 }
 // something to wear that somebody in the team could have on, or null
@@ -212,11 +213,11 @@ const HP_BASE = { common: 185, uncommon: 210, rare: 265, elder: 430 }, P_BASE = 
 const REGION_HP = [1.08, 1.78, 2.66], REGION_P = [1.04, 1.45, 1.95];
 // a team of one or two has fewer runes to throw, so what it meets is smaller too
 const FEW_HP = [.5, .75], FEW_P = [.7, .85], few = (run, k) => k[run.team.length - 1] || 1;
-const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * (1 + run.depth * .16) * (n > 1 ? (n > 2 ? .5 : .62) : 1);
+const foeHp = (run, id, n) => few(run, FEW_HP) * HP_BASE[beast(id).rarity] * REGION_HP[run.regionNo] * (1 + run.step * .05) * levelOf(run).hp * (n > 1 ? (n > 2 ? .5 : .62) : 1);
 function makeFoe(p, id, i, n) {
   const run = p.run, B = beast(id);
   const hp = Math.round(foeHp(run, id, n) * (.94 + rnd(run) * .12));
-  const P = few(run, FEW_P) * P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * (1 + run.depth * .1) * (n > 1 ? (n > 2 ? .5 : .66) : 1);
+  const P = few(run, FEW_P) * P_BASE[B.rarity] * REGION_P[run.regionNo] * (1 + run.step * .025) * levelOf(run).power * (n > 1 ? (n > 2 ? .5 : .66) : 1);
   const own = shuffle(run, [...new Set(B.runes)]);
   const pattern = B.elder ? [own[0], 'bite', own[1], own[2], 'bite', own[3]] : [own[0], 'bite', own[1 % own.length], ...(own[2] ? [own[2]] : []), 'bite'];
   if (habitsIn(p, id).includes('gather')) pattern.splice(1, 0, 'GATHER'); // early enough that every fight with one sees it
@@ -528,18 +529,18 @@ function foeRest(p, f) {
 }
 
 // ---------- after a fight ----------
-// The hardest Challenge a land has been cleared at, or -1. Saves from before this was written down are read from the Elders they beat.
-const landOf = (p, r) => p.lands && p.lands[r] !== undefined ? p.lands[r] : Object.values(ELDERS).some(e => e.region === r && p.relics[e.id]) ? 0 : -1;
+// The hardest level a land has been cleared on, or -1. Older saves wrote down a Challenge instead, or only the Elders they beat.
+const landOf = (p, r) => p.cleared && p.cleared[r] !== undefined ? p.cleared[r] : p.lands && p.lands[r] !== undefined ? levelWas(p.lands[r]) : Object.values(ELDERS).some(e => e.region === r && p.relics[e.id]) ? MEDIUM : -1;
 function claimVictory(p) {
   if (p.run.practice) return endPractice(p);
   const run = p.run, b = run.battle, m = mods(p), t = run.node.t, ev = [];
-  const base = { hunt: 9, pack: 12, lair: 18, elder: 32 }[t] * (1 + run.regionNo * .5);
-  const xp = Math.round(base * (1 + (m.xp || 0) / 100) * (1 + run.depth * .2)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100));
+  const base = { hunt: 9, pack: 12, lair: 18, elder: 32 }[t] * (1 + run.regionNo * .5) * levelOf(run).pay;
+  const xp = Math.round(base * (1 + (m.xp || 0) / 100)), marrow = Math.round((base * .7 + ri(run, 4)) * (1 + (m.marrow || 0) / 100));
   const lv = p.level, met = t === 'elder' || goalState(run) === 'met'; gainXp(p, xp, ev); p.marrow += marrow; run.marrow += marrow;
   const healed = heal(p, 4 + (m.healAfter || 0));
   run.pending = [];
   const r = run.reward = { xp, marrow, healed, up: p.level - lv, elder: null, missed: [] };
-  if (t === 'elder') { const id = run.elder, was = landOf(p, run.region); p.relics[id] = Math.min(5, (p.relics[id] || 0) + 1); if (p.worn.length < 3 && !p.worn.includes(id)) p.worn.push(id); r.elder = id; r.rank = p.relics[id]; r.first = was < 0; r.harder = run.depth > was; (p.lands = p.lands || {})[run.region] = Math.max(was, run.depth); heal(p, maxHp(p) * .4); }
+  if (t === 'elder') { const id = run.elder, was = landOf(p, run.region); p.relics[id] = Math.min(5, (p.relics[id] || 0) + 1); if (p.worn.length < 3 && !p.worn.includes(id)) p.worn.push(id); r.elder = id; r.rank = p.relics[id]; r.first = was < 0; r.harder = hardOf(run) > was; (p.cleared = p.cleared || {})[run.region] = Math.max(was, hardOf(run)); (p.lands = p.lands || {})[run.region] = Math.max(p.lands[run.region] || 0, run.depth); heal(p, maxHp(p) * .4); }
   for (const f of b.foes) for (const g in PLACES) if (f[g] && !owned(p, f[g])) gainPiece(p, f[g]); if (t === 'elder' && elderHas(p, run.region)) gainPiece(p, elderHas(p, run.region));
   r.goal = b.goal || null; if (!met) r.none = 1; else if (t === 'elder') r.gifts = run.regionNo < 2 ? offerGifts(p) : []; else if (t === 'lair') Object.assign(r, prizes(p)); else r.spoils = offerSpoils(p);
   run.charge = { ...b.charge }; // what your beasts have built up stays with them until they use it
@@ -570,7 +571,7 @@ function leaveReward(p) {
 const endPractice = p => { p.stats.runs--; p.run = null; }; // playing the first fight again is not a journey
 function finishRun(p, won) {
   if (p.run.practice) return endPractice(p); const run = p.run; run.phase = 'end'; run.won = won; run.battle = null;
-  if (won) { p.stats.wins++; p.maxDepth = Math.max(p.maxDepth, run.depth + 1); if (p.depth === run.depth) p.depth++; /* the next journey is a harder one, unless you say otherwise */ }
+  if (won) { p.stats.wins++; p.maxDepth = Math.max(p.maxDepth, run.depth + 1); }
   if (run.regionNo >= 1) for (const t of run.team) if (t.from) { const b = p.bonded.find(x => x.uid === t.from); if (b) { b.lv++; (run.grew = run.grew || []).push(b.uid); } }
   comeHome(p);
 }

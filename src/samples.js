@@ -5,7 +5,7 @@ const SAMP = {
   takes: {}, last: {}, asked: false,
   // how loud each kind plays: every take was made at the same felt loudness, so this is the whole mix
   // (set by measuring each against the sound it replaces, offline: hits a little above the old ones, flights under the music, a beast's layer under its voice)
-  LEVEL: { swell: .32, fly: .15, hit: .45, heavy: .45, breath: .6, burn: .4, poison: .4, roar: .5, strike: .25, hurt: .15, die: .2, call: .2, land: .3 },
+  LEVEL: { swell: .32, fly: .2, hit: .52, heavy: .6, breath: .7, burn: .4, poison: .4, roar: .55, strike: .4, hurt: .22, die: .2, call: .2, land: .3 },
   // and the few that measured away from the approved Fire sounds, brought back to them
   TRIM: { 'ash-hit': .8, 'ash-heavy': .8, 'glass-hit': 1.15, 'shadow-hit': .55, 'shadow-heavy': .65, 'salt-hit': 1.35, 'mirror-hit': 1.25, 'thorn-hit': 1.2, 'bone-hit': 1.25 },
   load(B) {
@@ -24,7 +24,7 @@ const SAMP = {
   hit(B, t, n, runes, to, v = 1) {
     const rs = [...new Set(runes)].filter(r => this.has(r + '-hit')).slice(0, 3); if (!rs.length) return false; const k = Math.min(1, .55 + n / 40) * v;
     rs.forEach((r, i) => this.play(B, to, r + '-hit', t + i * .035, k * (i ? .55 : 1)));
-    if (n >= 14 && this.has(rs[0] + '-heavy')) this.play(B, to, rs[0] + '-heavy', t, v * Math.min(1, (n - 10) / 25)); return true;
+    if (n >= 9 && this.has(rs[0] + '-heavy')) this.play(B, to, rs[0] + '-heavy', t, v * Math.min(1, .3 + (n - 9) / 22)); return true;
   },
   // the layer under a beast's voice that says what it is made of
   FAMILY: { forge: 'fire', deep: 'water', wild: 'wood', grave: 'spirit', sky: 'air', veil: 'veil' },
@@ -42,7 +42,7 @@ const SAMP = {
   // the few whose body says one thing and whose story another (null: keep the built voice)
   OWN: { weathercock: ['rooster', 1], 'tin-finch': ['eagle', .9], 'garnet-robin': null },
   // how loud each mood of a voice plays (measured against the built voices, offline; see test/listen.html)
-  VLEVEL: { roar: .77, call: .28, strike: .48, hurt: .25, die: .4 },
+  VLEVEL: { roar: .85, call: .28, strike: .74, hurt: .34, die: .4 },
   // and the voices that measured well away from the rest, brought back (bats and huffs are quiet things, a fox's scream is not)
   VTRIM: { 'v-bat-roar': 3, 'v-bat-call': 1.8, 'v-bat-strike': 2.3, 'v-bat-hurt': 1.8, 'v-bat-die': 2.2, 'v-bear-strike': 2.8, 'v-dragon-strike': 2.2, 'v-eagle-call': 1.4, 'v-eagle-strike': 1.6, 'v-eagle-hurt': 2.6, 'v-eagle-die': 1.7, 'v-crane-call': .6, 'v-fox-hurt': .45, 'v-ram-hurt': .5, 'v-loon-hurt': .5 },
   // the key, the pitch and the loudness for a beast saying something, or null if it has no recorded voice or it has not arrived

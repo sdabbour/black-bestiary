@@ -88,14 +88,15 @@ The rules are in `src/engine.js`, and what makes one turn different from the nex
 - **Your beasts.** You choose the first one, and up to three to set out with. Every beast still with you when a journey ends is yours for good. You can rename and dress them.
 - **Three runes a turn.** Use them together or one at a time. The rest stay in your hand.
 - **Setting things off.** Burn, chill, poison and sleepiness stay on a beast until a later spell with the right type of rune sets them off (`SETOFF`).
-- **Clothes.** A beast wears one thing on its head and one on its body. Each piece is one of a kind, and most of them help while the beast that wears them travels with you. Wild beasts and Elders wear them until you beat them, some turn up as prizes, and the Peddler sells three at a time for stardust. Beasts are dressed at home, on the page with all of your beasts, so what is found on a journey waits until it is over (`CLOTHES` in `src/clothes.js`, drawn by `src/wear.js`).
+- **Clothes.** A beast wears one thing on its head, one around its neck and one on its body. Each piece is one of a kind, and most of them help while the beast that wears them travels with you. Wild beasts and Elders wear them until you beat them, some turn up as prizes, and the Peddler sells six at a time for stardust. Any piece can be dyed (`DYES`). Beasts are dressed at home, on the page with all of your beasts, so what is found on a journey waits until it is over (`CLOTHES` in `src/clothes.js`, drawn by `src/wear.js`).
 - **Big moves.** A beast's own runes fill the ring around it, and so does every beast you beat.
 - **Habits.** Each shape of beast behaves in its own way (`HABITS`). Some gather for a huge blow, which a hit on the weak spot, or setting something off, will stop.
 - **Gifts.** Beating an Elder clears its land and offers a gift that changes a rule for the rest of the journey (`GIFTS`). Each Elder keeps its own.
-- **Challenges.** The first two add a new rule each (`TWISTS`), and all of them make beasts tougher.
+- **Difficulty.** A slider at home: Easy, Medium, Hard and Brutal, all open from the start (`LEVELS`). Harder ones make beasts tougher, hit harder and shorten the clock in the shadow game, and pay more experience and stardust.
+- **Stardust.** It buys clothes and dyes, raises a beast a level at home, and on a journey buys healing and a fresh choice of prizes (`PRICE`).
 - **Suggestions.** Every cast from your hand is tried out on a copy of the fight, and the best one is suggested (`src/advice.js`). It is usually the hardest hit. When it is not, the spellbook says why.
 
-The shadow game has its own rules, in `src/shadow.js`: you slide beasts about to shape their shadows, and nothing strikes until you press the button.
+The shadow game has its own rules, in `src/shadow.js`: you slide beasts about to shape their shadows, and press the button before the time is up. When it runs out, they strike as they stand.
 
 After changing any numbers, check that good choices still matter. A careful player should win far more often than one throwing random runes:
 
@@ -103,7 +104,7 @@ After changing any numbers, check that good choices still matter. A careful play
 node test/sim.mjs 100 4             # a careful player
 BOT=mash node test/sim.mjs 100 4    # random runes
 BOT=advice node test/sim.mjs 40 3   # always what the game suggests, and checks that it does what it promised
-DEPTH=up node test/sim.mjs 40 8     # always at the hardest Challenge that is open
+HARD=3 node test/sim.mjs 40 4       # how hard: 0 Easy, 1 Medium, 2 Hard, 3 Brutal
 node test/families.mjs              # fuses every pair and takes it apart again
 ```
 
@@ -127,10 +128,10 @@ The id of a fused beast lists the beasts inside it, like `fuse:silver-stag:glimm
 |---|---|
 | `src/` | The game |
 | `art/res/` | Finished pictures of beasts, places and clothes, which the game uses. `art/res/c` has one picture for every coat on every beast |
-| `art/src/` | The tools that draw them: beasts (`art/src/pack.sh`), places in each of their lights (`art/src/places.sh`), coats and hats (`art/src/clothes.sh`), and where a hat sits on each head (`node art/src/hats.mjs`, after a new beast) |
+| `art/src/` | The tools that draw them: beasts (`art/src/pack.sh`), places in each of their lights (`art/src/places.sh`), coats and hats (`art/src/clothes.sh`), where a hat sits on each head (`node art/src/hats.mjs`), and where the feet touch the ground (`node art/src/soles.mjs`). Run the last two after a new beast |
 | `sound/res/` | Finished sounds, which the game uses |
 | `sound/src/` | The scripts that make them (`node sound/src/make.mjs`) |
-| `test/` | Checks and preview pages. `test/story.js` plays the whole story, `test/clicker.js` taps at random, `test/tales.js` plays every encounter: load one on the game's page |
+| `test/` | Checks and preview pages. `test/story.js` plays the whole story, `test/clicker.js` taps at random, `test/tales.js` plays every encounter: load one on the game's page. `test/setup.js` puts a well-travelled player there, to look at any screen |
 | `sketches/` | Pictures of how the game has looked, and early experiments |
 | `phone/` | The built page. Only its icons are in git |
 

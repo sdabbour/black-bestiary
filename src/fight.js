@@ -61,7 +61,8 @@ function sync() {
     const e = $('#foe' + f.i); e.classList.toggle('dead', f.dead); e.classList.toggle('won', !!f.won); e.classList.toggle('tgt', !f.dead && f.i === U.target && many); e.disabled = f.dead; $('.intent', e).innerHTML = f.dead ? '' : intentHTML(f); setHp(e, f.hp, f.max); $('.litBox', e).innerHTML = litStars(f.lit);
   }
   setHp($('#me'), run.hp, maxHp(P)); syncAils();
-  for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0, on = c >= s.need; if (on && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', on); $('#ally' + t.uid).classList.toggle('ready', on); e.style.setProperty('--p', c / s.need); const w = $('.armB', e); if (w) w.classList.toggle('done', (b.armed || {})[t.uid] === b.turn); }
+  const still = !b.over && alive(b).length > 0; /* with nobody left to fight, a full ring just waits for the next one: no glow, no chime */
+  for (const t of run.team) { const e = $('#mate' + t.uid), s = sigOf(beast(t.id)), c = b.charge[t.uid] || 0, on = still && c >= s.need; if (on && !e.classList.contains('ready') && AU.band) SND.ready(); e.classList.toggle('ready', on); $('#ally' + t.uid).classList.toggle('ready', on); e.style.setProperty('--p', c / s.need); const w = $('.armB', e); if (w) w.classList.toggle('done', (b.armed || {})[t.uid] === b.turn); }
   syncName(); TEACH.hand(null); LIVE.sync(); b.goal && syncGoal(); syncHand();
 }
 // The four slots of an Elder's true name. A lock means nobody on your team carries that rune.
@@ -129,7 +130,7 @@ function syncHand() {
   $('#swapB').disabled = !U.sel.length || !b.redraws || U.busy; $('#swapB').classList.toggle('go', !$('#swapB').disabled); $('#endB').disabled = U.busy; $$('#arts button').forEach(x => { x.disabled = U.busy || b.arts[x.dataset.a.slice(4)]; }); RING.draw();
 }
 function coach() {
-  const b = P.run.battle; if (b.lesson) return ''; { const c = !spent(b) && clashCoach(); if (c) return c; } if (P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need)) return spent(b) ? 'Tap your glowing beast for its big move, or wait.' : 'A beast is glowing. Tap it for its big move.'; if (spent(b)) return '';
+  const b = P.run.battle; if (b.lesson || b.over || !alive(b).length) return ''; { const c = !spent(b) && clashCoach(); if (c) return c; } if (P.run.team.some(t => b.charge[t.uid] >= sigOf(beast(t.id)).need)) return spent(b) ? 'Tap your glowing beast for its big move, or wait.' : 'A beast is glowing. Tap it for its big move.'; if (spent(b)) return '';
   if (ELDERS[b.foes[0].id] && b.turn === 1) { const c = nameReach(P).filter(Boolean).length; return c ? `Your beasts carry ${c === 4 ? 'all 4' : c + ' of the 4'} runes of its name. Each one you find hurts it.` : 'Its name is out of reach this time. Beat it the plain way.'; }
   const f = b.foes[U.target], good = advice()[0], off = f && good && P.stats.runs < 6 && good.ix.flatMap(i => setsOff(f, [b.hand[i].r]).map(s => ({ ...s, r: b.hand[i].r }))).sort((x, y) => y.hit - x.hit)[0]; /* never against what is being suggested */ if (off && off.hit > 9) return `Your ${tyTag(RUNES[off.r].f, RUNES[off.r].n)} rune can set off its ${SET_WORD[SETOFF[off.id].on]}: <b>${SETOFF[off.id].n}, ${off.hit}${SETOFF[off.id].all ? ' to all' : ''}</b>.`;
   return P.stats.runs < 3 || count(P.spells) < 12 ? b.turn % 2 ? 'Join runes for a combo: two are 10% stronger, three are 20%.' : 'Draw a line through runes, then throw it at the beast.' : '';
