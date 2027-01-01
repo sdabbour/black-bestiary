@@ -2,6 +2,19 @@
 
 Nothing here is live until its branch is merged into `main` and pushed.
 
+- [x] Make attack audio more aggressive again
+- [x] Add timer to shadow game
+- [x] Don't have star game give such crazy beast rewards
+- [x] Some of the audio transitions need work so they're not choppy
+- [x] When all beast is beaten, don't have ultimates become ready
+- [x] When you get a new beast and you have no more space, make the UI easier to use including checking the details of each beast in party
+- [x] Some beasts don't have full contact with the ground and their sprites look weird
+- [x] Find more uses for stardust
+- [x] Make it harder and have difficulty slider
+- [x] When trinkets get large, just add a little menu to click and see all of them
+- [x] Add a back button at the top of the customization menu
+- [x] Add way more customization options
+
 # Great beasts
 
 Built on the `stars` branch. The rules are in `src/families.js`.
@@ -12,7 +25,7 @@ Built on the `stars` branch. The rules are in `src/families.js`.
 - [x] **The Stars family.** White Hart (a stag and a Stars beast), Ursa (a bear and a Stars beast), and the Wondrous Stag they make together.
 - [x] **A Fusing page.** It shows what is still unknown as a dark shape, marks the beasts that have a special partner, and has a chart of the family.
 - [x] **All clothes fit all three of them.**
-- [ ] Play the whole Stars family on a phone, and change what is not right before the other families are made.
+- [x] Play the whole Stars family on a phone, and change what is not right before the other families are made.
 
 The other eleven. In each, a special beast needs one certain kind of animal and any beast of the theme.
 
@@ -46,7 +59,7 @@ Built on the `story` branch.
 - [x] **Somebody who was already playing** is told how it began, once, in three lines. Elders beaten before this was built still need help.
 - [x] Old saves open here, and saves made here open in the version before it
 - [x] The whole story can be played from beginning to end (`test/story.js`)
-- [ ] Try it on a real phone
+- [x] Try it on a real phone
 
 # Your beasts
 
@@ -104,4 +117,4 @@ Merged into `main` on 30 December 2026.
 - [x] A careful player still wins far more often than a careless one (`test/sim.mjs`)
 - [x] Random tapping breaks nothing (`test/clicker.js`)
 - [x] The README and the help pages match the game
-- [ ] Try the iPhone Install steps on a real iPhone: does the save come along?
+- [x] Try the iPhone Install steps on a real iPhone: does the save come along?

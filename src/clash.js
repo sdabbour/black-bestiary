@@ -32,11 +32,11 @@ const HABIT_OF = {}; for (const [h, bodies] of Object.entries({
   slick: 'jelly hippocamp kraken seal fish swan ring whale', gather: 'lion qilin ram drake longdragon phoenix minotaur horse stag griffin roc chimera hydra cerberus wyvern'
 })) for (const b of bodies.split(' ')) HABIT_OF[b] = h;
 const habitsOf = id => { const B = beast(id), h = B.elder ? [] : [HABIT_OF[B.body]].filter(Boolean); return B.elder || B.rarity === 'rare' ? [...new Set([...h, 'gather'])] : h; };
-// what this beast does in this journey: its own habit, and what the Challenge adds to it
+// what this beast does in this journey: its own habit, and what the harder levels add to it
 function habitsIn(p, id) {
   const run = p.run, h = [...habitsOf(id)], B = beast(id); if (run.node && run.node.lesson) return []; if (B.elder) return h;
-  if (run.depth > 0 && B.rarity === 'uncommon' && !h.includes('gather')) h.push('gather');
-  if (run.depth > 1 && h.length < 2) { const more = ['hide', 'quick', 'touchy', 'slick'].filter(x => !h.includes(x)); h.push(more[hashStr(B.body + (run.salt || 0)) % more.length]); }
+  if (levelOf(run).charge && B.rarity === 'uncommon' && !h.includes('gather')) h.push('gather');
+  if (levelOf(run).second && h.length < 2) { const more = ['hide', 'quick', 'touchy', 'slick'].filter(x => !h.includes(x)); h.push(more[hashStr(B.body + (run.salt || 0)) % more.length]); }
   return h;
 }
 const hasHabit = (p, f, h) => habitsIn(p, f.id).includes(h);
@@ -66,5 +66,26 @@ function offerGifts(p) { // the Elder's own first, then two this team can use
   const run = p.run, has = new Set(run.team.flatMap(t => beast(t.id).runes)), left = shuffle(run, Object.keys(GIFTS).filter(g => g !== run.elder && !gifted(p, g))), can = left.filter(g => !GIFTS[g].needs || GIFTS[g].needs.some(r => has.has(r)));
   return [...(gifted(p, run.elder) ? [] : [run.elder]), ...can].slice(0, 3);
 }
-// What each Challenge adds, on top of tougher beasts. They pile up.
-const TWISTS = ['', 'Uncommon beasts gather for huge blows too.', 'Every beast has a second habit, and it changes from journey to journey.'];
+// ---------- how hard it is ----------
+// Four levels, all of them open from the start, chosen on a slider at home. A journey keeps the one it set out with.
+// hp, power: how tough beasts are and how hard they hit. pay: experience and stardust. clock: how long the star and shadow clocks run.
+// charge: uncommon beasts gather for huge blows too. second: every beast has a second habit. was: the Challenge this stands for in a copy of the game from before the slider
+const LEVELS = [
+  { n: 'Easy', hp: .78, power: .72, pay: .8, clock: 1.5, was: 0, t: 'Softer beasts and longer clocks. Pays a fifth less.' },
+  { n: 'Medium', hp: 1, power: 1, pay: 1, clock: 1, was: 0, t: 'A fair fight.' },
+  { n: 'Hard', hp: 1.25, power: 1.2, pay: 1.3, clock: .8, charge: 1, was: 2, t: 'Tougher beasts, shorter clocks and more huge blows. Pays 30% more.' },
+  { n: 'Brutal', hp: 1.55, power: 1.42, pay: 1.7, clock: .65, charge: 1, second: 1, was: 4, t: 'Much tougher beasts, and each has a second habit. Pays 70% more.' }
+];
+const MEDIUM = 1, levelWas = depth => depth > 2 ? 3 : depth > 0 ? 2 : MEDIUM;
+const hardOf = run => LEVELS[run.hard] ? run.hard : levelWas(run.depth || 0) /* a journey begun before the slider */, levelOf = run => LEVELS[hardOf(run)];
+const chosen = p => LEVELS[p.hard] ? p.hard : MEDIUM;
+
+// ---------- what stardust is good for ----------
+// At home: a level for a beast. On a journey: health between fights, and other prizes to choose from. Each costs more the more you have had of it.
+const PRICE = { level: lv => 20 * lv, heal: run => 12 + 8 * (run.healed || 0), again: run => 8 + 6 * (run.rolled || 0) }, PAID_HEAL = .3;
+const pay = (p, n) => p.marrow >= n && (p.marrow -= n, true);
+function raise(p, b) { if (p.run || !b || !pay(p, PRICE.level(b.lv))) return false; b.lv++; return true; }
+const canBuyHeal = p => !!p.run && ['path', 'reward', 'region'].includes(p.run.phase) && !p.run.practice && p.run.hp < maxHp(p);
+function buyHeal(p) { const run = p.run; if (!canBuyHeal(p) || !pay(p, PRICE.heal(run))) return 0; run.healed = (run.healed || 0) + 1; return heal(p, maxHp(p) * PAID_HEAL); }
+const canRollAgain = p => { const r = p.run && p.run.phase === 'reward' && p.run.reward; return !!(r && (r.spoils || r.trinkets) && !(p.run.pending || []).length); };
+function rollAgain(p) { const run = p.run, r = run.reward; if (!canRollAgain(p) || !pay(p, PRICE.again(run))) return false; run.rolled = (run.rolled || 0) + 1; if (r.trinkets) Object.assign(r, prizes(p)); else r.spoils = offerSpoils(p); return true; }

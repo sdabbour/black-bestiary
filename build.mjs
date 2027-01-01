@@ -2,7 +2,7 @@
 import fs from 'fs';
 const GAME = 'Runewild';
 const at = f => new URL('./src/' + f, import.meta.url);
-const js = ['spells', 'beasts', 'families', 'things', 'clash', 'clothes', 'story', 'engine', 'advice', 'brush', 'rigs', 'hats', 'gallery', 'air', 'life', 'live', 'drama', 'great', 'pace', 'daylight', 'wear', 'falls', 'skytale', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'yard', 'fusing', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
+const js = ['spells', 'beasts', 'families', 'things', 'clash', 'clothes', 'story', 'engine', 'advice', 'brush', 'rigs', 'hats', 'soles', 'gallery', 'air', 'life', 'live', 'drama', 'great', 'pace', 'daylight', 'wear', 'falls', 'skytale', 'tale', 'scenes', 'samples', 'sound', 'score', 'ambience', 'cries', 'stars', 'sky', 'shadow', 'spellbook', 'peek', 'goals', 'cheer', 'clashview', 'fight', 'tour', 'lesson', 'yours', 'yard', 'fusing', 'install', 'ui'].map(f => fs.readFileSync(at(f + '.js'), 'utf8')).join('\n').replace(/<\/script/g, '<\\/script');
 import vm from 'vm'; new vm.Script(js); // all of it shares one page, so a name may be used once only: this stops here if one is not
 // the pictures: beasts (b large, s small), places (p), hats and what hangs on the Peddler's cart (a), coats cut for each beast (c) and what glows. The phone keeps them as files beside the page, named after what is in them;
 // the single file for a computer carries them inside itself.

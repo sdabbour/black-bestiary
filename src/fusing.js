@@ -54,7 +54,7 @@ const insideRow = t => !t.of ? '' : `<div class="inside"><span class="two2">${t.
 // It plays on the stage the old story is told on (SHOWN in skytale.js), and everything is measured in its steps.
 const starId = id => kinOf(id) || id.split('~')[0], tallOf = (b, id, s, w) => { const S = OUTLINE.made[id]; return S ? Math.min(s, w * S.tall / S.wide / b.big) : s; };
 // the painted beast, exactly where its stars would be
-function painted(b, id, look, x, y, s, a, flip, sy = 1) { const S = OUTLINE.made[id], im = a > .01 && S && ART.get(look); if (!im) return; const g = b.g, [X, Y] = b.at(x, y), k = s * b.U * b.big / S.tall; g.save(); g.globalAlpha = Math.min(1, a); g.translate(X, Y); g.scale(flip ? -1 : 1, sy); g.imageSmoothingQuality = 'high'; g.drawImage(im, -S.mid * k, -S.foot * k, k, k); g.restore(); }
+function painted(b, id, look, x, y, s, a, flip, sy = 1) { const S = OUTLINE.made[id], im = a > .01 && S && ART.stood(look, 640); if (!im) return; const g = b.g, [X, Y] = b.at(x, y), k = s * b.U * b.big / S.tall; g.save(); g.globalAlpha = Math.min(1, a); g.translate(X, Y); g.scale(flip ? -1 : 1, sy); g.imageSmoothingQuality = 'high'; g.drawImage(im, -S.mid * k, -S.foot * k, k, k); g.restore(); }
 // Both turn into their own stars, go round each other and meet. Out of that light a new figure is drawn, star by star, and steps out of it.
 function fuseScene(two, n) {
   const r = rankOf(n.id), N = starId(n.id), [A, B] = two.map(t => starId(t.id)), [t1, t2, t3, t4, t5] = [, [.6, 1.9, 2.1, 3.2, 3.8], [1, 2.8, 3.1, 5.4, 6.2], [1.3, 3.6, 4, 7.6, 8.6]][r], S0 = [0, 52, 62, 72][r], notes = [0, 5, 10, 15][r], gold = r > 1 ? '#ffe9a0' : '#cfe0ff', looks = two.map(lookOf), made = lookOf(n); [...looks, made].forEach(l => ART.load('b/' + l).catch(() => { }));

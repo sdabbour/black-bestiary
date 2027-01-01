@@ -92,12 +92,12 @@ class Place {
   every(a, b, fn, o = {}) { this.evs.push({ a, b, fn, o, i: 0, next: this.t0 + (o.exact ? rr1(.2, 1) : rr1(.25, 1) * a) }); }
   // near is bright and dry, far is dull and full of room
   spot(v, pan, far, cut = lerp(12000, 1500, far)) { const B = this.B, i = B.g(v * lerp(1, .8, far)), w = B.g(.08 + far * .9), dr = B.g(1 - far * .62); let o = i; if (cut < 15000) { const l = B.c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l); o = l; } if (pan && B.c.createStereoPanner) { const q = B.c.createStereoPanner(); q.pan.value = pan; o.connect(q); o = q; } o.connect(dr); dr.connect(this.out.dry); o.connect(w); w.connect(this.out.wet); return i; }
-  level(l, t, s = 1.6) { if (l === this.lvl) return; this.lvl = l; const v = [1, .7, .8][l] * (TRIM[this.id] || 1); for (const g of [this.out.dry.gain, this.out.wet.gain]) { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); } }
+  level(l, t, s = 1.6) { if (l === this.lvl) return; this.lvl = l; const v = [1, .7, .8][l] * (TRIM[this.id] || 1); for (const g of [this.out.dry.gain, this.out.wet.gain]) this.B.ease(g, v, t, s * 1.3); }
   fill(t, until) {
     for (const b of this.beds) if (b.gust && t > b.next) { const [v, f, s] = b.gust, u = Math.random() * 2 - 1, k = this.lvl > 1 ? 1.25 : 1; b.g.gain.setTargetAtTime(b.v * k * Math.max(.06, 1 + u * v), t, s * .4); if (f) b.n.frequency.setTargetAtTime(b.f * (1 + u * f), t, s * .45); b.next = t + s * rr1(.5, 1.3); }
     for (const e of this.evs) { if (e.next < t - 1) e.next = t + (e.o.exact ? .05 : rr1(.1, 1) * e.a); while (e.next < until) { const x = Math.max(e.next, t + .01), o = e.o; if (!e.d || !(o.exact || o.thin)) e.d = this.spot(1, o.pan ? rr1(...o.pan) : rr1(-.85, .85), o.far === undefined ? .5 : o.far); e.fn(this.B, e.d, x, e.i++); e.next += rr1(e.a, e.b) * (this.lvl && !o.exact && !o.thin ? 1.35 : 1); } }
   }
-  stop(t, s = 2.6) { for (const g of [this.out.dry.gain, this.out.wet.gain]) { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); } for (const n of this.stops) n.stop(t + s + .1); this.dead = t + s; }
+  stop(t, s = 3) { for (const g of [this.out.dry.gain, this.out.wet.gain]) this.B.ease(g, 0, t, s * .7); for (const n of this.stops) n.stop(t + s + .4); this.dead = t + s + .4; }
 }
 const AMB = {
   want: ['den', 0, ''], cur: null, old: [], beat: 0, idle: 0,

@@ -21,6 +21,15 @@ class Band {
     this.near = this.strip(this.fx, 2.4, 0, .1); this.room = this.strip(this.fx, 1.25, 0, .32); this.far = this.strip(this.fx, .8, 0, .8);
   }
   g(v) { const n = this.c.createGain(); n.gain.value = v; return n; }
+  // Move a volume to v, starting at t and as good as there s seconds later. It sets out from wherever the volume is by then, even in the middle of another move, so nothing ever jumps or clicks
+  ease(p, v, t, s) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(.004, s / 4)); }
+  // a blow: a body that drops, a crack on top, and a snarl of overdriven noise. k: how hard, from 0 to 1 and a bit
+  punch(to, t, k) {
+    if (!this.dirt) { const w = this.dirt = this.c.createWaveShaper(), q = new Float32Array(513); for (let i = 0; i < 513; i++) q[i] = Math.tanh((i / 256 - 1) * 5) * .8; w.curve = q; w.connect(this.filt(this.strip(this.fx, 1.15, 0, .12), 'lowpass', 4200, .5)); }
+    this.tone(to, 190 + 50 * k, t, .17 + .16 * k, .42 * k, 'sine', 40); this.tick(to, t, 1.7 * k, 1500 + 700 * k, .05 + .05 * k, .5); this.tick(to, t, .5 * k, 4600, .028, .7, 'highpass');
+    this.tone(this.dirt, 330 + 90 * k, t, .12 + .15 * k, .5 * k, 'sawtooth', 70); this.tick(this.dirt, t + .003, 1.1 * k, 900, .1 + .1 * k, .7); // most of it in the middle, where the speaker of a phone can still be heard
+    if (k > .75) { this.tom(to, 46, t, .62 * k, .5); this.rumble(to, t + .02, .55, .5 * k); }
+  }
   bus(len, bright) { const b = { dry: this.g(1), wet: this.g(1), out: this.g(1) }, v = this.c.createConvolver(); v.buffer = this.roomBuf(len, bright); b.dry.connect(b.out); b.wet.connect(v); v.connect(b.out); return b; }
   strip(to, v, pan = 0, wet = .3, echo = null, eAmt = 0) { const i = this.g(v), w = this.g(wet); let o = i; if (pan && this.c.createStereoPanner) { o = this.c.createStereoPanner(); o.pan.value = pan; i.connect(o); } o.connect(to.dry); o.connect(w); w.connect(to.wet); if (echo && eAmt) { const e = this.g(eAmt); o.connect(e); e.connect(echo); } return i; }
   noiseBuf(sec, brown) { const n = this.c.sampleRate * sec | 0, b = this.c.createBuffer(1, n, this.c.sampleRate), d = b.getChannelData(0), r = seeded(brown ? 5 : 9); let y = 0; for (let i = 0; i < n; i++) { const w = r() * 2 - 1; if (brown) { y = (y + .02 * w) / 1.02; d[i] = y * 3.4; } else d[i] = w; } if (brown) for (let i = 0, f = 2000; i < f; i++) d[n - f + i] = d[n - f + i] * (1 - i / f) + d[i] * (i / f); return b; }
@@ -111,21 +120,26 @@ const THEMES = {
 };
 
 class Track {
-  constructor(band, id, at, lvl = 0) {
-    this.B = band; this.id = id; this.T = THEMES[id]; this.next = at; this.bar = 0; this.lvl = 0; this.log = null; this.strips = {};
-    this.mix = this.T.mix || [1, 1, 1]; this.out = { dry: band.g(1), wet: band.g(1) }; this.out.dry.connect(band.music.dry); this.out.wet.connect(band.music.wet);
+  // fade: how long it takes to come in
+  constructor(band, id, at, lvl = 0, fade = 0) {
+    this.B = band; this.id = id; this.T = THEMES[id]; this.next = at; this.bar = 0; this.lvl = 0; this.log = null; this.strips = {}; this.did = new Set();
+    this.mix = this.T.mix || [1, 1, 1]; this.out = { dry: band.g(fade ? 0 : 1), wet: band.g(fade ? 0 : 1) }; if (fade) this.ramp(this.out, 1, at, fade); this.out.dry.connect(band.music.dry); this.out.wet.connect(band.music.wet);
     const d = band.c.createDelay(1.5), f = band.g(.38), l = band.filt(this.out.dry, 'lowpass', 2200); d.delayTime.value = this.T.echo || this.T.step * 3; d.connect(f); f.connect(d); d.connect(l); d.connect(this.out.wet); this.echo = d;
     this.layers = [this.mix[0], 0, 0].map(v => ({ dry: band.g(v), wet: band.g(v) })); for (const y of this.layers) { y.dry.connect(this.out.dry); y.wet.connect(this.out.wet); } if (lvl) this.level(lvl, at);
   }
-  ramp(o, v, t, s) { for (const g of [o.dry.gain, o.wet.gain]) { if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); } g.linearRampToValueAtTime(v, t + s); } }
+  ramp(o, v, t, s) { for (const g of [o.dry.gain, o.wet.gain]) this.B.ease(g, v, t, s); }
   level(l, t) {
-    if (l === this.lvl) return; const was = this.lvl; this.lvl = l; this.ramp(this.layers[0], this.mix[0] * (l ? .8 : 1), t, 1);
-    for (const i of [1, 2]) if ((l >= i) !== (was >= i)) this.ramp(this.layers[i], l >= i ? this.mix[i] : 0, t, l >= i ? .25 : 1.6);
-    if (l > was && this.bar) for (let i = was + 1; i <= l; i++) this.play(this.bar - 1, this.next - this.len, i, t + .06); // join in partway through this bar
+    if (l === this.lvl) return; const was = this.lvl; this.lvl = l; this.ramp(this.layers[0], this.mix[0] * (l ? .8 : 1), t, 1.8);
+    for (const i of [1, 2]) if ((l >= i) !== (was >= i)) this.ramp(this.layers[i], l >= i ? this.mix[i] : 0, t, l >= i ? .9 : 2.6);
+    // whoever joins in does so on the next beat of this bar, and in the bar after it if that has been written down already
+    if (l > was) for (let b = Math.max(0, this.bar - 2); b < this.bar; b++) { const t0 = this.next - (this.bar - b) * this.len, from = this.beat(t + .05, t0); if (t0 + this.len > from) for (let i = was + 1; i <= l; i++) this.once(b, t0, i, from); }
   }
   get len() { return this.T.steps * this.T.step; }
+  beat(t, t0 = this.next - this.len) { const q = this.T.step * 2; return t0 + Math.ceil((t - t0) / q - .001) * q; } // the first beat at or after t
+  once(bar, t0, layer, from) { const k = bar * 3 + layer; if (this.did.has(k)) return; this.did.add(k); this.did.delete(k - 12); this.play(bar, t0, layer, from); }
   strip(i, who, m) { const k = i + who; return this.strips[k] = this.strips[k] || this.B.strip(this.layers[i], 1, m[0], m[1], this.echo, m[2]); }
-  fill(until) { while (this.next < until) { for (let i = 0; i <= this.lvl; i++) this.play(this.bar, this.next, i, 0); this.next += this.len; this.bar++; } }
+  // now: if the page was busy for so long that a bar should have begun already, it is joined where it would be by now, and the beat goes on as if nothing had happened
+  fill(until, now = 0) { while (this.next < until) { if (this.next + this.len > now) for (let i = 0; i <= this.lvl; i++) this.once(this.bar, this.next, i, this.next < now ? now + .04 : 0); this.next += this.len; this.bar++; } }
   play(bar, t0, layer, from) {
     const T = this.T, B = this.B, fn = T[['calm', 'fight', 'elder'][layer]]; if (!fn) return; const i = bar % T.chords.length, r = seeded(bar * 977 + layer * 131 + T.root * 7), me = this, n = T.scale.length, at = s => t0 + s * T.step;
     const midi = (d, o) => T.root + 12 * (o + Math.floor(d / n)) + T.scale[((d % n) + n) % n];
@@ -183,7 +197,9 @@ const AU = {
   wake() { if (!S.sound || this.broken) return null; try { if (!this.band) { this.band = new Band(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })); this.volumes(0); SAMP.load(this.band); } if (this.band.c.state !== 'running' && !document.hidden) this.band.c.resume(); return this.band; } catch (e) { this.broken = true; console.error(e); return null; } },
   // a slider's halfway point should sound like half, so the numbers are curved
   volumes(s = .08) { if (!this.band) return; const t = this.band.c.currentTime; for (const [b, v, k] of [['music', S.music, 1.5], ['fx', S.fx, 1.35], ['world', S.amb, 1.5]]) { const g = this.band[b].out.gain, x = Math.pow(v, 1.7) * k; g.cancelScheduledValues(t); g.setValueAtTime(s ? g.value : x, t); if (s) g.linearRampToValueAtTime(x, t + s); } },
-  toggle() { if (S.sound) { this.wake(); MUS.sync(); } else if (this.band) this.band.c.suspend(); }
+  toggle() { if (S.sound) { const B = this.wake(); if (B) this.open(B); MUS.sync(); } else if (this.band) { const B = this.band; B.ease(B.main.gain, 0, B.c.currentTime, .2); setTimeout(() => { if (!S.sound) B.c.suspend(); }, 260); } },
+  // everything comes up together after a silence, and not in the middle of a note at full strength
+  open(B) { const g = B.main.gain, t = B.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.setTargetAtTime(.8, t + .02, .16); }
 };
 const MUS = {
   want: ['den', 0], cur: null, old: [],
@@ -192,11 +208,18 @@ const MUS = {
   sync() {
     const B = AU.band; if (!B || !S.sound || B.c.state !== 'running') return; const t = B.c.currentTime, [id, lvl] = this.want; this.old = this.old.filter(o => { if (o.dead > t - 4) return true; o.out.dry.disconnect(); o.out.wet.disconnect(); return false; });
     if (!S.music) { if (this.cur) { this.cur.stop(t, .3); this.old.push(this.cur); this.cur = null; } return; }
-    if (!this.cur || this.cur.id !== id) { if (this.cur) { this.cur.stop(t); this.old.push(this.cur); } this.cur = new Track(B, id, t + (this.cur ? .9 : .15)); } this.cur.level(lvl, t);
-    if (this.cur.next < t) this.cur.next = t + .05; this.cur.fill(t + .9);
+    if (!this.cur || this.cur.id !== id) { const was = this.cur, back = this.old.find(o => o.id === id && o.dead > t + .3); if (was) { was.stop(t, 4.6); this.old.push(was); }
+      if (back) { this.old = this.old.filter(o => o !== back); back.dead = 0; back.ramp(back.out, 1, t, 2); this.cur = back; } // it had not quite gone yet
+      else this.cur = new Track(B, id, was ? was.beat(t + .25) : t + .15, 0, was ? 1.3 : .8); /* the new piece comes in on a beat of the old one */ } this.cur.level(lvl, t);
+    this.cur.fill(t + 1.8, t);
   },
   // step back for a moment so a big sound can be heard
-  dip(to = .35, s = 1.4) { const B = AU.band; if (!B) return; const g = B.duck.gain, t = B.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .06); g.setValueAtTime(to, t + s * .5); g.linearRampToValueAtTime(1, t + s); }
+  // Several sounds may ask at once: the music stays as low as the one that needs it lowest, and comes back once, when the last of them is done
+  dips: [],
+  dip(to = .35, s = 1.4) {
+    const B = AU.band; if (!B) return; const g = B.duck.gain, t = B.c.currentTime, low = L => L.reduce((m, d) => Math.min(m, d.to), 1); this.dips = this.dips.filter(d => d.end > t); this.dips.push({ to: .16 + .84 * to, end: t + s * .55 });
+    B.ease(g, low(this.dips), t, .4); for (const d of this.dips.slice().sort((a, b) => a.end - b.end)) g.setTargetAtTime(low(this.dips.filter(x => x.end > d.end)), d.end, .38);
+  }
 };
 // The rune notes are the five safest notes of whatever is playing, over about two octaves.
 const runeHz = r => { const T = MUS.key(), i = RUNE_ORD[r] % 12; let b = T.root; while (b < 55) b += 12; return hz(b + 12 * Math.floor(i / 5) + T.five[i % 5]); };
@@ -206,8 +229,8 @@ const SND = {
   pick: fx((B, t, r) => say(B, B.near, r, runeHz(r), t, .45)),
   cast: fx((B, t, rs) => { const gap = Math.min(.13, Math.max(.08, MUS.key().step / 4)); rs.forEach((r, i) => { say(B, B.room, r, runeHz(r), t + i * gap, .95); if (rs.indexOf(r) === i) SAMP.play(B, B.room, r + '-swell', t + i * gap, 1 / Math.sqrt(new Set(rs).size)); }); }),
   sig: fx((B, t, r) => { MUS.dip(.5, 1.1); B.air(B.far, t, .5, .4, 250, 1800, 1, .85); if (r) { say(B, B.far, r, runeHz(r), t + .3, 1.15); say(B, B.room, r, runeHz(r) / 2, t + .42, .8); } B.tom(B.far, 52, t + .3, .55, .7); for (const d of [0, 4, 7]) B.brass(B.far, keyHz(d, 48), t + .3, .55, .1, 1500); }),
-  hit: fx((B, t, n, src, runes) => { const k = Math.min(1, .4 + n / 60); if ((src === 'burn' || src === 'poison') && SAMP.play(B, B.near, src, t, .6 + .4 * k)) return; if (runes && src !== 'burn' && src !== 'poison' && SAMP.hit(B, t, n, runes, B.near)) return; if (src === 'burn') { B.crackle(B.near, t, .3, .65 * k, 14); B.air(B.near, t, .28, .4 * k, 500, 1500, .8, .2); return; } if (src === 'poison') { for (let i = 0; i < 3; i++) B.tone(B.near, 260 + B.r() * 200, t + i * .05, .09, .3 * k, 'sine', 640); return; } B.tone(B.near, 210, t, .2 + .12 * k, .75 * k, 'sine', 52); B.tone(B.near, 420, t, .07, .3 * k, 'triangle', 150); B.tick(B.near, t, 1.1 * k, 1100 + 900 * k, .07, .6); if (n > 25) { B.tom(B.room, 50, t, .6, .5); B.tick(B.room, t, .28, 3000, .18, .5); } }),
-  hurt: fx((B, t, n = 8) => { const k = Math.min(1, .45 + n / 40); B.tom(B.near, 66, t, .6 * k, .3); B.tick(B.near, t, .9 * k, 520, .12, .7); B.tone(B.near, keyHz(1, 48), t, .28, .13 * k, 'sawtooth', keyHz(0, 36)); }),
+  hit: fx((B, t, n, src, runes) => { const k = Math.min(1, .4 + n / 60); if ((src === 'burn' || src === 'poison') && SAMP.play(B, B.near, src, t, .6 + .4 * k)) return; if (src !== 'burn' && src !== 'poison') { B.punch(B.near, t, Math.min(1.1, .5 + n / 32)); if (runes && SAMP.hit(B, t, n, runes, B.near)) return; } if (src === 'burn') { B.crackle(B.near, t, .3, .65 * k, 14); B.air(B.near, t, .28, .4 * k, 500, 1500, .8, .2); return; } if (src === 'poison') { for (let i = 0; i < 3; i++) B.tone(B.near, 260 + B.r() * 200, t + i * .05, .09, .3 * k, 'sine', 640); return; } B.tone(B.near, 210, t, .2 + .12 * k, .75 * k, 'sine', 52); B.tone(B.near, 420, t, .07, .3 * k, 'triangle', 150); B.tick(B.near, t, 1.1 * k, 1100 + 900 * k, .07, .6); if (n > 25) { B.tom(B.room, 50, t, .6, .5); B.tick(B.room, t, .28, 3000, .18, .5); } }),
+  hurt: fx((B, t, n = 8) => { const k = Math.min(1, .45 + n / 40); B.punch(B.near, t, .45 + k * .5); B.tom(B.near, 66, t, .6 * k, .3); B.tick(B.near, t, .9 * k, 520, .12, .7); B.tone(B.near, keyHz(1, 48), t, .28, .13 * k, 'sawtooth', keyHz(0, 36)); }),
   // a rune landing on you (a foe's spell), when the workshop has made one for it
   burst: fx((B, t, r, pan = 0, k = .8) => { SAMP.hit(B, t, 8, [r], B.side(pan, .25), k); }),
   tock: fx((B, t, n) => { B.clack(B.near, n < 4 ? 1300 : 960, t, n < 4 ? .34 : .2); }),
@@ -237,5 +260,5 @@ const SND = {
   tap: fx((B, t) => { B.clack(B.near, 620, t, .5); })
 };
 for (const e of ['click', 'touchend', 'keydown']) document.addEventListener(e, () => { if (!S.sound) return; const B = AU.wake(); if (B && !MUS.cur) B.c.resume().then(() => MUS.sync()).catch(() => { }); }, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => { const B = AU.band; if (!B) return; if (document.hidden) B.c.suspend(); else if (S.sound) B.c.resume().then(() => MUS.sync()).catch(() => { }); });
+document.addEventListener('visibilitychange', () => { const B = AU.band; if (!B) return; if (document.hidden) B.c.suspend(); else if (S.sound) B.c.resume().then(() => { AU.open(B); MUS.sync(); }).catch(() => { }); });
 setInterval(() => MUS.sync(), 150);

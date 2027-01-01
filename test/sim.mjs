@@ -48,7 +48,7 @@ function follow(p, ti) {
 const rec = {}; const note = (k, n) => { const r = rec[k] = rec[k] || [0, 0]; r[0] += n; r[1]++; };
 export function play(p, smart = true) {
   const team = p.bonded.slice().sort((a, b) => b.lv - a.lv).slice(0, 3).map(b => b.uid);
-  const had = Object.keys(p.clothes).length; G.startRun(p, team, process.env.DEPTH === 'up' ? p.maxDepth : +process.env.DEPTH || 0); const run = p.run; let sigs = 0, guard = 0, fights = 0, turns = 0, casts = 0;
+  const had = Object.keys(p.clothes).length; G.startRun(p, team, process.env.HARD === undefined ? undefined : +process.env.HARD); const run = p.run; let sigs = 0, guard = 0, fights = 0, turns = 0, casts = 0;
   while (run.phase !== 'end' && guard++ < 4000) {
     if (run.phase === 'region') G.enterRegion(p, run.regions[0]);
     else if (run.phase === 'path') { let i = run.choices.findIndex(c => ['spring', 'cache'].includes(c.t)); if (i < 0) i = run.choices.findIndex(c => c.t === 'event' || c.t === 'stone'); if (i < 0) i = Math.floor(Math.random() * run.choices.length); G.choosePath(p, i); if (run.battle) fights++; }
@@ -76,7 +76,7 @@ export function play(p, smart = true) {
     const bad = JSON.stringify(run).match(/NaN|null,"P"/); if (bad) throw new Error('NaN in state ' + JSON.stringify(run.battle).slice(0, 600));
   }
   if (guard >= 4000) throw new Error('stuck in ' + run.phase);
-  if (run.gifts.length) for (const g of run.gifts) note('gift ' + g, run.won ? 100 : 0); const r = { depth: run.depth, sigs, won: run.won, region: run.regionNo, step: run.step, fights, turns, casts, spells: run.found.spells, beasts: run.recruits.length, diedTo: run.won ? '' : (run.node.foes || []).join(), t: run.node.t };
+  if (run.gifts.length) for (const g of run.gifts) note('gift ' + g, run.won ? 100 : 0); const r = { hard: run.hard, sigs, won: run.won, region: run.regionNo, step: run.step, fights, turns, casts, spells: run.found.spells, beasts: run.recruits.length, diedTo: run.won ? '' : (run.node.foes || []).join(), t: run.node.t };
   note('found', Object.keys(p.clothes).length - had); G.goHome(p); for (let k = 0; k < 30; k++) for (const t of ['breath', 'hands', 'voice', 'vigor']) if (p.marks >= G.TALENTS[t].cost + (t === 'voice' || t === 'vigor' ? 0 : 0)) G.buyTalent(p, t);
   for (const id of Object.keys(p.clothes)) if (!p.bonded.some(b => b[G.CLOTHES[id].g] === id)) { const g = G.CLOTHES[id].g, u = G.teamOf(p).find(u => { const b = p.bonded.find(b => b.uid === u); return !b[g] && G.canWear(b.id, id); }); if (u) G.wear(p, p.bonded.find(b => b.uid === u), g, id); }
   for (const id of G.rackOf(p)) { const c = G.CLOTHES[id], u = G.teamOf(p).find(u => { const b = p.bonded.find(b => b.uid === u); return !b[c.g] && G.canWear(b.id, id); }); if (u && G.buyPiece(p, id)) { G.wear(p, p.bonded.find(b => b.uid === u), c.g, id); note('bought', 1); } }
@@ -84,9 +84,9 @@ export function play(p, smart = true) {
 }
 if (process.argv[1].endsWith('sim.mjs')) {
   const N = +process.argv[2] || 150, R = +process.argv[3] || 8, agg = Array.from({ length: R }, () => ({ w: 0, reg: 0, f: 0, t: 0, c: 0, g: 0, s: 0, b: 0, lv: 0 })), die = {};
-  for (let i = 0; i < N; i++) { const p = G.newProfile(i * 7919 + 1 + (+process.argv[4] || 0), process.env.FIRST || Object.keys(G.STARTERS)[i % 3]); for (let r = 0; r < R; r++) { const x = play(p, process.env.CASUAL ? (process.env.CASUAL === '2' ? null : false) : true); const a = agg[r]; a.w += x.won; a.reg += x.region; a.f += x.fights; a.t += x.turns; a.c += x.casts; a.g += x.sigs; a.s += x.spells; a.b += x.beasts; a.lv += p.level; a.d = (a.d || 0) + x.depth; a.r1 = (a.r1 || 0) + (x.region > 0); if (!x.won) die[x.region + x.t] = (die[x.region + x.t] || 0) + 1; } }
-  console.log('run | challenge | win% | first land% | regions | fights | turns/fight | powers/fight | new spells | beasts bound | level');
-  agg.forEach((a, i) => console.log(String(i + 1).padStart(3), '|', (a.d / N).toFixed(1), '|', (100 * a.w / N).toFixed(0).padStart(3) + '%', '|', (100 * a.r1 / N).toFixed(0).padStart(3) + '%', '|', (a.reg / N).toFixed(2), '|', (a.f / N).toFixed(1), '|', (a.t / a.f).toFixed(1), '|', (a.g / a.f).toFixed(2), '|', (a.s / N).toFixed(0), '|', (a.b / N).toFixed(1), '|', (a.lv / N).toFixed(1)));
+  for (let i = 0; i < N; i++) { const p = G.newProfile(i * 7919 + 1 + (+process.argv[4] || 0), process.env.FIRST || Object.keys(G.STARTERS)[i % 3]); for (let r = 0; r < R; r++) { const x = play(p, process.env.CASUAL ? (process.env.CASUAL === '2' ? null : false) : true); const a = agg[r]; a.w += x.won; a.reg += x.region; a.f += x.fights; a.t += x.turns; a.c += x.casts; a.g += x.sigs; a.s += x.spells; a.b += x.beasts; a.lv += p.level; a.d = x.hard; a.r1 = (a.r1 || 0) + (x.region > 0); if (!x.won) die[x.region + x.t] = (die[x.region + x.t] || 0) + 1; } }
+  console.log('run | level | win% | first land% | regions | fights | turns/fight | powers/fight | new spells | beasts bound | level');
+  agg.forEach((a, i) => console.log(String(i + 1).padStart(3), '|', ['Easy', 'Medium', 'Hard', 'Brutal'][a.d].padEnd(6), '|', (100 * a.w / N).toFixed(0).padStart(3) + '%', '|', (100 * a.r1 / N).toFixed(0).padStart(3) + '%', '|', (a.reg / N).toFixed(2), '|', (a.f / N).toFixed(1), '|', (a.t / a.f).toFixed(1), '|', (a.g / a.f).toFixed(2), '|', (a.s / N).toFixed(0), '|', (a.b / N).toFixed(1), '|', (a.lv / N).toFixed(1)));
   { const g = {}; for (const k in rec) { const m = /^(\d)(swift|hale|weak|fresh|crown|blow) (\w+)$/.exec(k); if (m) (g[m[2]] = g[m[2]] || {})[m[1] + m[3]] = Math.round(rec[k][0] / rec[k][1]); } if (process.env.V) console.table(g); console.log('goals met', ...['all goals', 'run0 goals', 'run1 goals', 'run2 goals'].map(k => k + ' ' + (rec[k] ? Math.round(rec[k][0] / rec[k][1]) + '%' : '-'))); }
   if (BOT === 'advice') console.log('the suggestion is the hardest hit', (rec['is the hardest hit'][0] / rec['is the hardest hit'][1]).toFixed(0) + '% of the time, and does', (rec['of the hardest hit'][0] / rec['of the hardest hit'][1]).toFixed(0) + '% of its damage');
   console.log('clothes a journey:', (rec.found[0] / N / R).toFixed(1), 'found,', ((rec.bought || [0])[0] / N / R).toFixed(1), 'bought');
