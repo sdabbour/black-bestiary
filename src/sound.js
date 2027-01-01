@@ -23,9 +23,13 @@ class Band {
   g(v) { const n = this.c.createGain(); n.gain.value = v; return n; }
   // Move a volume to v, starting at t and as good as there s seconds later. It sets out from wherever the volume is by then, even in the middle of another move, so nothing ever jumps or clicks
   ease(p, v, t, s) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(.004, s / 4)); }
-  // a blow: a body that drops, a crack on top, and a snarl of overdriven noise. k: how hard, from 0 to 1 and a bit
-  punch(to, t, k) {
+  // a blow: a body that drops, a crack on top, and a snarl of overdriven noise. k: how hard, from 0 to 1 and a bit. r: the rune it was struck with, if any, which then gives it a first thump of its own (THUMPS)
+  punch(to, t, k, r) {
     if (!this.dirt) { const w = this.dirt = this.c.createWaveShaper(), q = new Float32Array(513); for (let i = 0; i < 513; i++) q[i] = Math.tanh((i / 256 - 1) * 5) * .8; w.curve = q; w.connect(this.filt(this.strip(this.fx, 1.15, 0, .12), 'lowpass', 4200, .5)); }
+    const own = THUMPS[r]; if (own) {
+      const [v, f, f2, d, grit, gd, gv, more] = own, o = this.mul(to, v), w = this.mul(this.dirt, v); this.tone(o, f * (1 + .15 * k), t, d * (.7 + .5 * k), .42 * k, 'sine', f2); this.tick(w, t + .002, gv * k, grit, gd * (.6 + .6 * k), .8); this.tone(w, f * 1.7, t, .07 + .1 * k, .32 * k * Math.min(1, gv), 'sawtooth', f2 * 1.6); more(this, o, t, k, w);
+      if (k > .75) { this.tom(to, f2 + 6, t, .55 * k, .5); this.rumble(to, t + .02, .55, .42 * k); } return;
+    }
     this.tone(to, 190 + 50 * k, t, .17 + .16 * k, .42 * k, 'sine', 40); this.tick(to, t, 1.7 * k, 1500 + 700 * k, .05 + .05 * k, .5); this.tick(to, t, .5 * k, 4600, .028, .7, 'highpass');
     this.tone(this.dirt, 330 + 90 * k, t, .12 + .15 * k, .5 * k, 'sawtooth', 70); this.tick(this.dirt, t + .003, 1.1 * k, 900, .1 + .1 * k, .7); // most of it in the middle, where the speaker of a phone can still be heard
     if (k > .75) { this.tom(to, 46, t, .62 * k, .5); this.rumble(to, t + .02, .55, .5 * k); }
@@ -186,6 +190,35 @@ const VOICES = {
   mirror: (B, d, f, t, k) => { B.tone(d, f, t, .5, .13 * k, 'sine', f * 2, .02); B.tone(d, f * 4, t, .5, .07 * k, 'sine', f * 2, .02); B.bell(d, f * 2, t + .02, 0, .09 * k, .9); B.tone(d, f, t, .4, .1 * k, 'triangle'); }
 };
 
+// The first moment of a blow, which tells you what hit you before its own sound has opened up (Band.punch):
+// [how loud, the body from this pitch, down to this one, over this long, the grit in it: pitch, length, how much, and what makes it that rune and no other (o: clean, w: overdriven)]
+const THUMPS = {
+  ember: [.62, 150, 46, .2, 700, .13, 1.1, (B, o, t, k, w) => { B.air(w, t, .17, .5 * k, 380, 2300, .7, .14); B.crackle(o, t, .16, 1.3 * k, 12, 1200, 4200); }], // a burst of flame
+  ash: [1.54, 112, 36, .3, 260, .16, 1.3, (B, o, t, k) => { B.tick(o, t, 1.5 * k, 420, .15, .5); B.air(o, t, .2, .4 * k, 1100, 420, .7, .1); }], // soot coming down all at once
+  iron: [.68, 172, 60, .12, 1900, .03, .8, (B, o, t, k, w) => { B.clank(o, 318, t, 1.1 * k, .34); B.clank(w, 471, t, .5 * k, .12); }], // a gate struck
+  glass: [1.55, 236, 90, .07, 4200, .03, .9, (B, o, t, k) => { B.tick(o, t, 1.5 * k, 5600, .05, .5, 'highpass'); for (const f of [2310, 3170, 4480]) B.tone(o, f, t, .1, .24 * k); B.crackle(o, t + .01, .14, 1.3 * k, 9, 3200, 9000); }], // a pane going
+  tide: [.48, 128, 40, .24, 300, .06, .3, (B, o, t, k) => { B.tick(o, t, 1.1 * k, 3600, .1, .6, 'highpass'); B.air(o, t, .2, .5 * k, 1500, 300, 1.4, .05); [[230, .012], [330, .055], [270, .1]].forEach(([f, x], i) => B.tone(o, f, t + x, .085, (.95 - i * .2) * k, 'sine', f * 2.9)); }], // a wave breaking on you
+  salt: [1.32, 200, 74, .09, 2600, .05, .9, (B, o, t, k) => { for (let i = 0; i < 16; i++) B.tick(o, t + i * .006, (1.5 - i * .07) * k, 4800 + B.r() * 4200, .012, 1.6); }], // a handful of it, flung
+  frost: [1.7, 182, 64, .1, 3400, .02, 1, (B, o, t, k) => { B.tick(o, t, 1.6 * k, 4300, .018, 1); B.tick(o, t + .032, 1.3 * k, 6900, .016, 1); B.tone(o, 1960, t, .07, .34 * k, 'triangle', 860); B.crackle(o, t + .03, .1, .9 * k, 6, 5000, 9500); }], // ice cracking across
+  moon: [.92, 98, 49, .42, 300, .05, .5, (B, o, t, k) => { B.tone(o, 196, t, .36, .5 * k, 'triangle', 190); B.tone(o, 294, t, .28, .36 * k, 'sine', 288); B.tick(o, t, .6 * k, 620, .05, .7); }], // a great soft gong
+  root: [.55, 150, 58, .13, 620, .07, .9, (B, o, t, k, w) => { B.clack(o, 300, t, 1.4 * k); B.clack(o, 212, t + .03, 1.2 * k); B.pluck(w, 82, t, .12, .8 * k, .5, .5); }], // a trunk swung
+  thorn: [.68, 214, 76, .08, 2100, .025, .8, (B, o, t, k) => { [0, .024, .052].forEach((x, i) => { B.tick(o, t + x, (1.6 - i * .3) * k, 3900 - i * 500, .016, 1.4); B.pluck(o, [330, 440, 262][i], t + x, .05, .5 * k, .1, .3); }); }], // a whip, and its barbs
+  venom: [1.1, 158, 54, .12, 900, .06, .6, (B, o, t, k) => { B.tick(o, t, 1 * k, 4800, .15, .6, 'highpass'); B.tone(o, 560, t, .08, .5 * k, 'sine', 130); B.tone(o, 230, t + .06, .08, .5 * k, 'sine', 690); }], // spat, and it sizzles
+  spore: [1.13, 138, 52, .14, 380, .08, .8, (B, o, t, k) => { [0, .055].forEach((x, i) => { B.tick(o, t + x, (1.6 - .5 * i) * k, 440 + 240 * i, .07, .8); B.tone(o, 340 + 130 * i, t + x, .09, .5 * k, 'triangle', 120); }); }], // a puffball, trodden on
+  bone: [.93, 190, 56, .13, 1250, .07, 1.1, (B, o, t, k, w) => { [1000, 1420, 790].forEach((f, i) => B.clack(o, f, t + i * .019, (1.5 - i * .2) * k)); B.tick(w, t + .03, 1 * k, 1700, .05, 1); }], // teeth going in
+  blood: [.87, 92, 50, .22, 330, .08, .9, (B, o, t, k) => { B.tom(o, 72, t, .9 * k, .2); B.tom(o, 58, t + .1, .8 * k, .24); B.tick(o, t, 1.2 * k, 340, .08, 1.2); }], // a heart, twice
+  hunger: [.87, 164, 52, .16, 560, .13, 1, (B, o, t, k, w) => { const s = B.tone(w, 128, t, .24, 1 * k, 'sawtooth', 62); B.wobble(s.detune, t, t + .24, 31, 260); }], // a snarl, and it has you
+  rot: [1.03, 124, 38, .26, 420, .09, .7, (B, o, t, k, w) => { B.tone(w, 262, t, .22, .7 * k, 'sawtooth', 58); B.tone(o, 277, t, .24, .5 * k, 'triangle', 66); }], // something giving way
+  gale: [.44, 166, 68, .1, 1300, .08, .5, (B, o, t, k) => { B.air(o, t, .2, 1.1 * k, 620, 3600, 1.3, .22); B.tick(o, t, 1.1 * k, 1500, .06, .5); }], // a slap of wind
+  storm: [1.66, 130, 36, .18, 2600, .05, 1.1, (B, o, t, k, w) => { B.tick(o, t, 2.4 * k, 5200, .04, .5, 'highpass'); B.tone(w, 1900, t, .12, 1.3 * k, 'sawtooth', 110); B.tick(o, t + .028, 2 * k, 2500, .06, .5); }], // the spark jumps
+  stone: [1.27, 106, 33, .32, 460, .13, 1.2, (B, o, t, k) => { B.tick(o, t, 1.5 * k, 500, .12, .8); B.crackle(o, t + .01, .2, 1.8 * k, 12, 380, 1500); }], // a boulder set down hard
+  star: [.72, 204, 78, .1, 5200, .02, .5, (B, o, t, k) => { B.ring(o, 1568, t, .6 * k, .34, [[1, .8, 1], [1.5, .6, .8], [2.98, .4, .5]]); B.tick(o, t, .9 * k, 7200, .03, .7); }], // a bright one
+  shadow: [.99, 84, 29, .36, 190, .2, 1.3, (B, o, t, k, w) => { B.tick(o, t, 1.4 * k, 230, .2, .7); B.tone(w, 97, t, .26, .7 * k, 'sawtooth', 44); B.air(o, t, .2, .7 * k, 1900, 500, 5, .1); }], // the light going out
+  dream: [.83, 131, 64, .34, 340, .06, .4, (B, o, t, k) => { for (const q of [-16, 15]) B.wobble(B.osc(B.hitEnv(o, t, .36 * k, .36, .012), 'triangle', 262, t, t + .4, q).detune, t, t + .4, 6, 70); B.tick(o, t, .9 * k, 520, .09, .6); }], // a pillow with something in it
+  echo: [.98, 176, 60, .1, 1100, .05, .8, (B, o, t, k, w) => { for (let i = 1; i < 4; i++) { const v = Math.pow(.66, i) * k, x = t + i * .062; B.tone(o, 190, x, .09, .6 * v, 'sine', 62); B.tick(o, x, 1.5 * v, 1150, .035, .7); B.tick(w, x, .7 * v, 1100, .04, .8); } }], // it lands, and lands, and lands
+  mirror: [1.7, 190, 60, .12, 3100, .025, .6, (B, o, t, k) => { B.tone(o, 620, t, .15, .5 * k, 'triangle', 2480); B.tone(o, 2480, t, .15, .34 * k, 'sine', 620); B.tick(o, t, 1.2 * k, 3600, .03, .8); }] // up and down at once
+};
+
 // evens out how loud the runes are against each other
 const RUNE_VOL = { ember: 1.33, ash: 1.19, iron: 1.17, glass: 1.27, tide: .72, salt: 4, frost: .85, moon: .3, root: 1.9, thorn: 1.8, venom: 1.3, spore: 1, bone: 1.1, blood: 1.5, hunger: 1, rot: .56, gale: .85, storm: 1, stone: 2.4, star: .72, shadow: .7, dream: .45, echo: 2.1, mirror: 2.2 };
 const say = (B, to, r, f, t, k) => { try { VOICES[r](B, B.mul(to, RUNE_VOL[r]), f, t, k); } catch (e) { console.error(e); } }; // a sound that goes wrong must never stop a fight
@@ -229,10 +262,12 @@ const SND = {
   pick: fx((B, t, r) => say(B, B.near, r, runeHz(r), t, .45)),
   cast: fx((B, t, rs) => { const gap = Math.min(.13, Math.max(.08, MUS.key().step / 4)); rs.forEach((r, i) => { say(B, B.room, r, runeHz(r), t + i * gap, .95); if (rs.indexOf(r) === i) SAMP.play(B, B.room, r + '-swell', t + i * gap, 1 / Math.sqrt(new Set(rs).size)); }); }),
   sig: fx((B, t, r) => { MUS.dip(.5, 1.1); B.air(B.far, t, .5, .4, 250, 1800, 1, .85); if (r) { say(B, B.far, r, runeHz(r), t + .3, 1.15); say(B, B.room, r, runeHz(r) / 2, t + .42, .8); } B.tom(B.far, 52, t + .3, .55, .7); for (const d of [0, 4, 7]) B.brass(B.far, keyHz(d, 48), t + .3, .55, .1, 1500); }),
-  hit: fx((B, t, n, src, runes) => { const k = Math.min(1, .4 + n / 60); if ((src === 'burn' || src === 'poison') && SAMP.play(B, B.near, src, t, .6 + .4 * k)) return; if (src !== 'burn' && src !== 'poison') { B.punch(B.near, t, Math.min(1.1, .5 + n / 32)); if (runes && SAMP.hit(B, t, n, runes, B.near)) return; } if (src === 'burn') { B.crackle(B.near, t, .3, .65 * k, 14); B.air(B.near, t, .28, .4 * k, 500, 1500, .8, .2); return; } if (src === 'poison') { for (let i = 0; i < 3; i++) B.tone(B.near, 260 + B.r() * 200, t + i * .05, .09, .3 * k, 'sine', 640); return; } B.tone(B.near, 210, t, .2 + .12 * k, .75 * k, 'sine', 52); B.tone(B.near, 420, t, .07, .3 * k, 'triangle', 150); B.tick(B.near, t, 1.1 * k, 1100 + 900 * k, .07, .6); if (n > 25) { B.tom(B.room, 50, t, .6, .5); B.tick(B.room, t, .28, 3000, .18, .5); } }),
-  hurt: fx((B, t, n = 8) => { const k = Math.min(1, .45 + n / 40); B.punch(B.near, t, .45 + k * .5); B.tom(B.near, 66, t, .6 * k, .3); B.tick(B.near, t, .9 * k, 520, .12, .7); B.tone(B.near, keyHz(1, 48), t, .28, .13 * k, 'sawtooth', keyHz(0, 36)); }),
+  hit: fx((B, t, n, src, runes) => { const k = Math.min(1, .4 + n / 60); if ((src === 'burn' || src === 'poison') && SAMP.play(B, B.near, src, t, .6 + .4 * k)) return; if (src !== 'burn' && src !== 'poison') { B.punch(B.near, t, Math.min(1.1, .5 + n / 32), runes ? runes[0] : src === 'mythorns' ? 'thorn' : null); if (runes && SAMP.hit(B, t, n, runes, B.near)) return; } if (src === 'burn') { B.crackle(B.near, t, .3, .65 * k, 14); B.air(B.near, t, .28, .4 * k, 500, 1500, .8, .2); return; } if (src === 'poison') { for (let i = 0; i < 3; i++) B.tone(B.near, 260 + B.r() * 200, t + i * .05, .09, .3 * k, 'sine', 640); return; } B.tone(B.near, 210, t, .2 + .12 * k, .75 * k, 'sine', 52); B.tone(B.near, 420, t, .07, .3 * k, 'triangle', 150); B.tick(B.near, t, 1.1 * k, 1100 + 900 * k, .07, .6); if (n > 25) { B.tom(B.room, 50, t, .6, .5); B.tick(B.room, t, .28, 3000, .18, .5); } }),
+  hurt: fx((B, t, n = 8, r) => { const k = Math.min(1, .45 + n / 40); B.punch(B.near, t, .45 + k * .5, r); B.tom(B.near, 66, t, .6 * k, .3); B.tick(B.near, t, (r ? .4 : .9) * k, 520, .12, .7); B.tone(B.near, keyHz(1, 48), t, .28, .13 * k, 'sawtooth', keyHz(0, 36)); }),
   // a rune landing on you (a foe's spell), when the workshop has made one for it
   burst: fx((B, t, r, pan = 0, k = .8) => { SAMP.hit(B, t, 8, [r], B.side(pan, .25), k); }),
+  // a foe's Thunderbolt: the music ducks, the crack is right on top of you, and it goes on rolling about the sky after
+  bolt: fx((B, t, pan = 0) => { MUS.dip(.3, 2.2); const d = B.side(pan, .3); if (!SAMP.play(B, d, 'storm-heavy', t, 1.5)) { B.tom(d, 40, t, .9, 1.1); B.tick(d, t, 1.4, 900, .3, .5); } SAMP.play(B, d, 'storm-hit', t, .8); thunder(B, d, t, .42, 1); B.rumble(B.far, t + .25, 2.6, 1); }),
   tock: fx((B, t, n) => { B.clack(B.near, n < 4 ? 1300 : 960, t, n < 4 ? .34 : .2); }),
   blocked: fx((B, t) => { B.clank(B.near, 340, t, .42, .28); B.tick(B.near, t, .8, 700, .07); }),
   st: fx((B, t, s, mine) => { if (!mine) return; if (s === 'block') { B.tick(B.near, t, .28, 380, .08); B.tone(B.near, 190, t, .1, .2, 'triangle', 140); } else if (s === 'ward') B.clank(B.near, keyHz(0, 60), t, .12, .3); else if (s === 'thorns') say(B, B.near, 'thorn', keyHz(4, 60), t, .3); else if (s === 'boost') [0, 2, 4, 7].forEach((k, i) => B.bell(B.room, keyHz(k, 72), t + i * .06, 0, .1, 1.2)); else if (s === 'shroud') B.air(B.near, t, .3, .2, 400, 1300, 1, .6); else if (['numb', 'frail', 'snare'].includes(s)) { B.tone(B.room, keyHz(1, 48), t, .5, .2, 'triangle', keyHz(0, 48) * .97, .03); B.tone(B.room, keyHz(3, 48) * 1.03, t, .5, .1, 'sawtooth', keyHz(2, 48) * .95, .03); } }),
