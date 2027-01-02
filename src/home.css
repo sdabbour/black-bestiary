@@ -1,0 +1,51 @@
+/* home: your yard, with one button to play and the bar along the bottom; the pages behind the bar; and how hard the next journey is */
+:root { --gold: #f2c14e; --bar: calc(60px + var(--foot)); }
+
+/* the bar: as many equal places as there are rooms, the same on every page */
+.rooms { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: var(--bar); padding: 0 max(4px, env(safe-area-inset-right)) var(--foot) max(4px, env(safe-area-inset-left)); box-sizing: border-box; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: #0c0b1a; border-top: 1px solid #ffffff1f; }
+.rooms button { min-width: 0; padding: 0; border: 0; background: none; display: grid; align-content: center; justify-items: center; gap: 3px; color: #bdb7c9; font-size: 13px; line-height: 1.15; white-space: nowrap; } .rooms .ic { display: block; width: 25px; height: 25px; } .rooms .on { color: var(--gold); }
+/* what is new, or how many points there are: beside the picture or the word, never moving it */
+:is(.rooms, .tabs) span { position: relative; } :is(.rooms, .tabs) span > i { position: absolute; left: calc(100% + 1px); top: -3px; font: 700 13px/1 var(--body); color: var(--gold); } .newDot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); } :is(.rooms, .tabs) span > .newDot { top: 0; left: calc(100% + 2px); }
+
+/* the sides of one page: gold marks the one you are on, as in the bar */
+.tabs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 0 0 16px; border-bottom: 1px solid #ffffff24; } .tabs button { position: relative; min-width: 0; min-height: 46px; padding: 0 2px; border: 0; background: none; color: #bdb7c9; font-size: 16px; white-space: nowrap; } .tabs .on { color: #fff; } .tabs .on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gold); }
+
+/* the top of a page: the way back, and its name in the middle */
+.roomT { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); background: #0c0b1a; border-bottom: 1px solid #ffffff1f; } .roomT h1 { font-size: 23px; white-space: nowrap; } [data-style=eclipse] .roomT h1 { text-shadow: none; }
+.backT { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 12px 0 8px; border: 0; background: none; color: #d8d2e4; font-size: 16px; } .backT i, .hard button i, .shelf button > i { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; rotate: 45deg; }
+.page { min-height: 100dvh; background: #120f24; } .page .wrap { padding-top: 16px; padding-bottom: calc(var(--bar) + 28px); } .page .level { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; padding: 0; background: none; border-radius: 0; font-size: 16px; } .page .level b { font-weight: 600; } .page .xp { flex: 1; width: auto; max-width: 320px; } .page .xp i { background: var(--gold); } .page .wrap > h2:first-child { margin-top: 4px; } .p-shop .wrap { max-width: 760px; }
+
+.withB { position: absolute; z-index: 3; right: 8px; top: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #0c0b1ad9; color: #fff; font-size: 16px; } /* on a beast's own page: bring it, or leave it at home */
+
+/* the yard */
+.yard.home::before { background: linear-gradient(#060a22a0, transparent 20%, transparent 60%, #0a0c1ad0 80%, #0c0b1a 92%); }
+.homeT { position: absolute; z-index: 6; top: max(12px, calc(env(safe-area-inset-top) + 2px)); left: max(20px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: grid; grid-template-columns: 1fr auto; align-items: center; } .homeT h1 { font-size: 34px; } [data-style=eclipse] .homeT h1 { text-shadow: 0 1px 10px #0a1030; }
+.gear { width: 48px; height: 48px; display: grid; place-items: center; border: 0; background: none; } .gear .ic { width: 25px; height: 25px; filter: drop-shadow(0 1px 4px #0a1030); } .upB { justify-self: start; min-height: 44px; margin-top: -8px; padding: 0 12px 0 0; border: 0; background: none; color: var(--gold); font-size: 17px; font-weight: 600; text-shadow: 0 1px 8px #0a1030; } .upB:disabled { opacity: .8; }
+.homeGo { position: absolute; z-index: 7; left: 20px; right: 20px; bottom: calc(var(--bar) + 14px); max-width: 420px; margin: 0 auto; } [data-style] .homeGo .btn.big { display: block; width: 100%; min-height: 58px; border: 0; border-radius: 8px; background: var(--gold); box-shadow: none; color: #231603; font: 600 27px/1 var(--disp); }
+/* they stand on the path: the first in front, above the buttons however short the screen is, and the others behind it */
+.home { --go: calc(var(--bar) + 126px); --back: max(45%, calc(var(--go) + 17dvh)); } .home .yardB { left: 77%; bottom: var(--back); z-index: 2; width: min(calc(42vw / var(--rw)), calc(23dvh / var(--rt))); translate: calc(var(--mid) * -100%); } .home .yardB.flip { translate: calc((1 - var(--mid)) * -100%); } .home .b2 { left: 24%; z-index: 3; }
+.home .b0 { left: 58%; bottom: max(26%, var(--go)); z-index: 4; width: min(calc(64vw / var(--rw)), calc(29dvh / var(--rt))); } .home.n1 .b0 { left: 50%; width: min(calc(76vw / var(--rw)), calc(34dvh / var(--rt))); }
+/* only the beast itself takes a touch, not the empty picture around it, or the one in front would hide the ones behind */
+.home .yardB { pointer-events: none; } .home .yardB::after { content: ""; position: absolute; bottom: 0; left: calc((var(--mid) - var(--rw) / 2) * 100%); width: calc(var(--rw) * 100%); height: calc(var(--rt) * 100%); pointer-events: auto; } .home .yardB.flip::after { left: calc((1 - var(--mid) - var(--rw) / 2) * 100%); }
+.home .addB { position: absolute; z-index: 3; bottom: calc(var(--back) + 3%); left: 77%; translate: -50%; display: grid; justify-items: center; gap: 2px; min-width: 88px; padding: 4px; border: 0; background: none; color: #f4efff; font-size: 15px; text-shadow: 0 1px 6px #0a1030; } .home .addB.b2 { left: 21%; } .addB i { font: 300 40px/1 var(--body); }
+
+/* how hard: the level, and a step to either side */
+.hard { position: relative; display: grid; grid-template-columns: 56px minmax(84px, auto) 56px; justify-content: center; align-items: center; margin-bottom: 4px; text-align: center; text-shadow: 0 1px 6px #0a1030; } .hard b { font-size: 17px; font-weight: 500; } .hard button { height: 46px; display: grid; place-items: center; padding: 0; border: 0; background: none; } .hard button:disabled { opacity: .28; } .hard button:last-child i { rotate: 225deg; }
+.hardT { position: absolute; left: 50%; bottom: 100%; translate: -50%; width: max-content; max-width: min(100%, 340px); margin: 0; padding: 7px 13px; border-radius: 8px; background: #0c0b1ae6; font-size: 15px; line-height: 1.3; text-wrap: balance; animation: hardT 4.5s forwards; } .hardT:empty { display: none; } @keyframes hardT { 0%, 100% { opacity: 0; } 6%, 92% { opacity: 1; } }
+
+/* what you have found: a line for each part */
+.shelf { display: grid; } .shelf button { display: grid; grid-template-columns: 52px auto minmax(0, 1fr) 20px; align-items: center; gap: 12px; min-height: 66px; padding: 4px 0; border: 0; border-bottom: 1px solid #ffffff1a; background: none; text-align: left; } .shelf b { font: 600 19px/1.15 var(--disp); } .shelf small { grid-column: 3; justify-self: end; text-align: right; font-size: 15px; color: #bdb7c9; } .shelf button > i { grid-column: 4; rotate: 225deg; color: #bdb7c9; }
+.shelfP { width: 52px; height: 52px; display: grid; place-items: center; } [data-style] .shelfP .bp { width: 52px; height: 52px; object-fit: contain; margin: 0; padding: 0; background: none; } .shelfP .landP { width: 46px; height: 46px; border-radius: 8px; background-size: cover; background-position: center 42%; } .shelfP .dot { width: 38px; height: 38px; } .shelfP .dot .gl { width: 24px; height: 24px; } .shelfP .ic { width: 30px; height: 30px; color: var(--gold); }
+
+@media (min-width: 761px) {
+  .rooms { grid-auto-columns: 110px; justify-content: center; } .p-book .wrap:has(.shelf) { max-width: 680px; }
+  /* the wide picture has less ground: the first stands on the path above the buttons, and the others on the grass to either side of them */
+  .home { --back: 14%; } .home .yardB { left: 80%; width: min(calc(24vw / var(--rw)), calc(29dvh / var(--rt))); } .home .b2, .home .addB.b2 { left: 20%; } .home .addB { left: 80%; } .home .b0, .home.n1 .b0 { left: 50%; bottom: var(--go); width: min(calc(26vw / var(--rw)), calc(30dvh / var(--rt))); }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  /* a phone on its side: everything you press is in two low rows */
+  :root { --bar: calc(47px + var(--foot)); } .rooms button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; } .rooms .ic { width: 21px; height: 21px; } .rooms { grid-auto-columns: minmax(0, 130px); justify-content: center; } .roomT { min-height: 46px; } .fuseTop { top: 46px; }
+  .homeGo { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 440px; bottom: calc(var(--bar) + 6px); } .hard { margin: 0; grid-template-columns: 46px minmax(70px, auto) 46px; } .hardT { left: 0; translate: none; max-width: 330px; } .rooms span > i, .rooms span > .newDot { left: auto; right: calc(100% + 3px); } [data-style] .homeGo .btn.big { width: 190px; min-height: 46px; font-size: 23px; } .homeT { top: 4px; } .homeT h1 { font-size: 27px; }
+  .home { --go: calc(var(--bar) + 54px); --back: 15%; } .home .yardB, .home .addB { left: 87%; width: min(calc(24vw / var(--rw)), calc(42dvh / var(--rt))); } .home .addB { width: auto; } .home .b2, .home .addB.b2 { left: 13%; } .home .b0, .home.n1 .b0 { left: 50%; bottom: var(--go); width: min(calc(30vw / var(--rw)), calc(44dvh / var(--rt))); }
+}
+@media (prefers-reduced-motion: reduce) { .hardT { animation: none; } }

@@ -14,8 +14,8 @@ const SHAPES = {}, darkPic = k => {
 
 // ---------- the page ----------
 const viewFusing = () => {
-  const news = newKin(), tab = U.fuseTab || 'two', bar = nav('fuse'); for (const k of news) P.tips['k:' + k] = 1;
-  return bar + `<section class="wrap"><h1>Fusing</h1><div class="tabs two">${[['two', 'Fuse two'], ['great', 'Great beasts']].map(([k, t]) => `<button data-a="fuseTab:${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>${tab === 'two' ? fuseTable() : charts()}</section>`;
+  const news = newKin(), tab = U.fuseTab || 'two', L = sides('fuseTab', [['two', 'Fuse two'], ['great', 'Great beasts']], tab); for (const k of news) P.tips['k:' + k] = 1;
+  return room('fuse', 'Fusing', L + (tab === 'two' ? fuseTable() : charts()));
 };
 const fuseSlot = x => x ? `<button class="slot full" data-a="fusePick:${x.uid}" aria-label="Put ${esc(callOf(x))} back">${fig(x, 260)}<b>${esc(callOf(x))}</b><small>Level ${x.lv}</small></button>` : `<div class="slot"><span class="q">?</span></div>`;
 function madeSlot(a, b, id) {
@@ -89,10 +89,7 @@ function apartScene(n, two, back) {
     }
   };
 }
-// on the home page, while there is something you could make and have not been told of
-const fuseRowB = () => { const L = newKin(), k = L[L.length - 1]; if (!k) return ''; const two = specials().find(p => p[2] === k); return `<button class="kinB fuseB" data-a="fuseNow:${two[0].uid}:${two[1].uid}">${darkPic(k)}<span class="kinT"><b>${GREATS[k].rank > 2 ? 'A great beast' : 'Something special'}</b><small>${esc(callOf(two[0]))} and ${esc(callOf(two[1]))} can become one</small></span></button>`; };
 Object.assign(YOURS, {
-  fuseNow: v => { U.fuse = v.split(':').map(Number); U.fused = null; U.fuseTab = 'two'; U.page = 'fuse'; show(); scrollTo(0, 0); },
   fuseTab: k => { U.fuseTab = k; keepScroll(show); }, who: v => whoSheet(...v.split(':')),
   // choosing one that does not go with the first begins again with that one
   fusePick: u => { u = +u; U.fused = null; const by = x => P.bonded.find(b => b.uid === x), [a, b] = U.fuse; if (U.fuse.includes(u)) U.fuse = U.fuse.filter(x => x !== u); else if (a && !b && !canFuse(P, by(a), by(u))) { const id = fusedId(by(a).id, by(u).id); U.fuse = id ? [a, u] /* it would work, but you have one: that is said */ : [u]; } else U.fuse = [...U.fuse, u].slice(-2); keepScroll(show); },

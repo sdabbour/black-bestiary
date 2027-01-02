@@ -46,6 +46,6 @@ function bookSheet() {
       return spellRow(rs, pv.isNew && rs.length > 1 ? 'Not cast yet' : pv.sp.name, setsOff(f, rs).map(s => `<span class="chip s-${SETOFF[s.id].on}">${ico(SETOFF[s.id].on)}<span class="w">${SETOFF[s.id].n}</span></span>`).join('') + effChips(e) + (count(more) ? surprise(more) : '') + habitSays(f, rs).replace(/<b class="n">(.*?)<\/b>/g, '<span class="w">$1</span>') + (pv.fade < 1 ? `<span class="chip s-fade">Repeat −${Math.round(100 - pv.fade * 100)}%</span>` : ''), { a: 'ready:' + o.ix.join(), cls: (pv.isNew ? 'unspoken' : '') + (i ? '' : ' best'), tot: o.dmg, why: why && `${why}${!i && o.then ? `<span class="dots">${ico('next')}${o.then.u.map(u => runeDot(rune(u))).join('')}</span>` : ''}` });
     }; body = `<p class="dim">The best for this moment, then the hardest hitting, burn and poison included. Tap one to pick up its runes.</p><div class="sbList good">${L.slice(0, 24).map(row).join('')}</div>`;
   } else body = spellList();
-  modal(`<div class="tabs two">${[hand && ['hand', 'Good now'], ['combo', 'Combos'], ['guide', 'Runes'], ['all', 'Spells']].filter(Boolean).map(([k, t]) => `<button data-a="bookTab:${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`); $('#modal .sheet').classList.add('book');
+  modal(`${sides('bookTab', [hand && ['hand', 'Good now'], ['combo', 'Combos'], ['guide', 'Runes'], ['all', 'Spells']].filter(Boolean), tab)}${body}`); $('#modal .sheet').classList.add('book');
 }
 const inBook = () => !$('#modal').hidden && $('#modal .book');

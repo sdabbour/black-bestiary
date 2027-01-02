@@ -29,7 +29,7 @@ It is plain JavaScript with nothing to install. You only need [Node](https://nod
 
 GitHub then checks the code, plays some whole games with a bot, builds the game and publishes it (`.github/workflows/publish.yml`). Follow it on the [Actions page](https://github.com/sdabbour/runewild/actions). If a check fails, nothing is published and the page stays as it was.
 
-**To see an update on a phone, open the game twice while online.** The first time downloads it, and the second shows it.
+**To see an update on a phone, open the game while online and tap Update ready on the home page.** The button appears once the new version is downloaded. Without it, fully close the game and open it again.
 
 ### Work that is not ready
 
@@ -92,7 +92,7 @@ The rules are in `src/engine.js`, and what makes one turn different from the nex
 - **Big moves.** A beast's own runes fill the ring around it, and so does every beast you beat.
 - **Habits.** Each shape of beast behaves in its own way (`HABITS`). Some gather for a huge blow, which a hit on the weak spot, or setting something off, will stop.
 - **Gifts.** Beating an Elder clears its land and offers a gift that changes a rule for the rest of the journey (`GIFTS`). Each Elder keeps its own.
-- **Difficulty.** A slider at home: Easy, Medium, Hard and Brutal, all open from the start (`LEVELS`). Harder ones make beasts tougher, hit harder and shorten the clock in the shadow game, and pay more experience and stardust.
+- **Difficulty.** Chosen at home, above the Play button: Easy, Medium, Hard and Brutal, all open from the start (`LEVELS`). Harder ones make beasts tougher, hit harder and shorten the clock in the shadow game, and pay more experience and stardust.
 - **Stardust.** It buys clothes and dyes, raises a beast a level at home, and on a journey buys healing and a fresh choice of prizes (`PRICE`).
 - **Suggestions.** Every cast from your hand is tried out on a copy of the fight, and the best one is suggested (`src/advice.js`). It is usually the hardest hit. When it is not, the spellbook says why.
 
