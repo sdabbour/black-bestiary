@@ -23,10 +23,16 @@ function bring(u) {
 }
 
 // ---------- no room left ----------
-// Somebody new wants to come and the team is full: everybody side by side, with all there is to know about each of them, and one button to trade places.
+// Somebody new wants to come and the team is full. The new one is at the top, the whole team stands in one row under it, and whoever you tap is told about below, in the same words: nothing here needs scrolling, however much they wear.
+const roomCard = (t, art, n, more = '') => `<span class="roomP">${art}</span><div><b>${n}</b><p class="mineLine">${tyTag(typeOf(t.id))}<span>Level ${t.lv}</span></p><span class="dots">${beast(t.id).runes.map(runeDot).join('')}</span><span class="roomN">${sigOf(beast(t.id)).name}</span></div><div class="chips">${effChips(sigOf(beast(t.id)).e)}</div>${more}`;
+let roomAt = 0; // when it opened: a second tap on the button that opened it must not let anybody go
 function roomSheet() {
-  const run = P.run, id = run.pending && run.pending[0]; if (!id) return; const row = (b, lv, art, n, extra, cls = '', go = '') => `<div class="roomB ${cls}" style="--c:${REGIONS[typeOf(b)].c}"><span class="roomP">${art}${go}</span><div><b>${n}</b><p class="mineLine">${tyTag(typeOf(b))}<span>Level ${lv}</span><span class="dots">${beast(b).runes.map(runeDot).join('')}</span></p><p class="roomM"><span>${sigOf(beast(b)).name}</span><span class="chips">${effChips(sigOf(beast(b)).e)}</span></p>${extra}</div></div>`;
-  modal(`<div class="room"><button class="backB" data-a="close"><i></i>Back</button><h2>Who makes room?</h2>${row(id, 1 + run.regionNo, pic(id, '', 260), `${beast(id).name} <em>New</em>`, '', 'isNew')}<p class="dim">Your team. ${run.team.every(t => t.from) ? 'Whoever you swap waits for you at home.' : 'A beast from home waits for you there.'}</p>${run.team.map((t, i) => row(t.id, t.lv, fig(t, 260), esc(callOf(t)), `${wornOf(t).filter(w => CLOTHES[w].m).map(w => `<p class="term">${wearPic(w)}<span>${CLOTHES[w].n}. ${perkOf(w)}</span></p>`).join('')}${t.from || run.team.every(q => !q.from) ? '' : '<small>Met on this journey. If you swap it, it goes its own way.</small>'}`, '', btn('swap:' + i, 'Swap'))).join('')}</div>`);
+  const run = P.run, id = run.pending && run.pending[0]; if (!id) return; roomAt = performance.now();
+  modal(`<div class="room"><div class="roomH"><button class="backB" data-a="close"><i></i>Back</button><h2>Who makes room?</h2></div><div class="roomC isNew">${roomCard({ id, lv: 1 + run.regionNo }, pic(id, '', 260), `${beast(id).name} <em>New</em>`)}</div><div class="roomL" role="group" aria-label="Your team">${run.team.map((t, i) => `<button data-a="roomPick:${i}" aria-pressed="false" aria-label="${esc(callOf(t))}, level ${t.lv}" style="--c:${REGIONS[typeOf(t.id)].c}">${fig(t, 160)}<i>${t.lv}</i></button>`).join('')}</div><div class="roomC roomD" role="status"><p class="dim">Tap the one who makes room.</p></div><div class="roomGo">${btn('swap:', 'Swap', 'big', true)}${btn('roomNo', `${pic(id, '', 160)}Let it go`)}</div></div>`);
+}
+function roomPick(i) {
+  const team = P.run.team, t = team[i], D = $('.roomD'), go = $('.roomGo .big'); if (!t || !D) return; $$('.roomL button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); SND.tap();
+  D.scrollTop = 0; D.innerHTML = roomCard(t, fig(t, 260), esc(callOf(t)), `<p class="roomT2">${t.from ? 'It will wait for you at home.' : 'You met on this journey, so it will go its own way.'}</p>${wornOf(t).filter(w => CLOTHES[w].m).map(w => `<p class="term">${wearPic(w)}<span>${perkOf(w)}</span></p>`).join('')}`); D.classList.toggle('more', D.scrollHeight > D.clientHeight + 2); go.disabled = false; go.dataset.a = 'swap:' + i;
 }
 const roomB = () => `<div class="choices">${btn('room', 'Choose who makes room', 'big')}${btn('bindOnly', 'Keep my team')}</div>`;
 
@@ -113,7 +119,7 @@ function endView(run) {
 }
 
 const YOURS = {
-  raise: u => { const b = mineBy(+u); if (!raise(P, b)) return; SND.level(); U.dressed = 1; save(); mineSheet(b.uid); kick($('.mineTop .fig'), 'leap'); }, room: () => { if (!U.busy) roomSheet(); }, starter: id => chooseFirst(id), team: i => teamSheet(+i), bring: u => bring(+u), pick: v => { const [i, u] = v.split(':').map(Number); setTeam(P, i, u); SND.bind(); VOX.say(P.bonded.find(b => b.uid === u).id, 'call'); closeModal(); keepScroll(show); }, bench: u => { benchTeam(P, +u); closeModal(); keepScroll(show); },
+  raise: u => { const b = mineBy(+u); if (!raise(P, b)) return; SND.level(); U.dressed = 1; save(); mineSheet(b.uid); kick($('.mineTop .fig'), 'leap'); }, room: () => { if (!U.busy) roomSheet(); }, roomPick: i => roomPick(+i), roomNo: () => { if (performance.now() - roomAt < 600 || !P.run.pending || !P.run.pending.length) return; closeModal(); ACT.bindOnly(); }, starter: id => chooseFirst(id), team: i => teamSheet(+i), bring: u => bring(+u), pick: v => { const [i, u] = v.split(':').map(Number); setTeam(P, i, u); SND.bind(); VOX.say(P.bonded.find(b => b.uid === u).id, 'call'); closeModal(); keepScroll(show); }, bench: u => { benchTeam(P, +u); closeModal(); keepScroll(show); },
   mine: u => mineSheet(u, true), tabM: k => { U.tabM = k; tint = null; U.look = undefined; mineSheet(U.mine); }, put: v => { const i = v.indexOf(':'); putOn(v.slice(0, i), v.slice(i + 1)); }, shop: () => { SND.foley('rustle'); shopSheet(); }, buy,
   ink: c => ink(+c), dye: () => dyeIt(), rename: () => { U.naming = true; mineSheet(U.mine); }, named: () => { const e = $('#nick'), t = mineBy(U.mine); if (e && t) { rename(P, t, e.value); U.dressed = 1; } U.naming = false; save(); mineSheet(U.mine); },
   goHome: () => { goHome(P); U.page = null; show(); }, cameHome: u => VOX.say(P.bonded.find(b => b.uid === +u).id, 'call')
