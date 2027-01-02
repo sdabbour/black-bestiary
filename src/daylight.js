@@ -38,6 +38,6 @@ Object.assign(LIVE, {
 {
   const was = LIVE.mount, cover = LIVE.cover; LIVE.mount = function () { was.call(this); if (this.on && $('.stage')) this.dawn(); };
   // the first page and the home page: one beast, alive, in its place
-  LIVE.cover = function () { if ($('.coverBeast')) { cover.call(this); if (this.on) this.dawn($('.coverArt'), FACE_AT, false); } else if ($('.denBeast .bp')) this.host($('.hero'), $('.denBeast .bp'), leader(), 'home'); };
-  // (LIVE.host, for one beast at home, and LIVE.crowd, for several, are in yard.js)
+  LIVE.cover = function () { if ($('.coverBeast')) { cover.call(this); if (this.on) this.dawn($('.coverArt'), FACE_AT, false); } };
+  // (LIVE.crowd, for the beasts in your yard, is in yard.js)
 }

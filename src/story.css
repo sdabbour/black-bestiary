@@ -48,9 +48,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .yardSay p, .lostL, .opening h1, .skyNew, .glimpse, .startale { transition-duration: .01s; } .letGo, .catchUp p { animation: none; } }
 
-/* with stars over the house, the beast in front of it stands a little lower and smaller, so that they can be seen */
-@media (max-width: 760px) { .withTeam.starry .denBeast { width: min(calc(68vw / var(--rw)), calc(26dvh / var(--rt))); } }
-@media (min-width: 761px) { .den .hero { background-position: center top; } } @media (min-width: 761px) and (min-height: 501px) { .den .hero { min-height: 82vh; display: flex; align-items: flex-end; } .den .heroIn { width: 100%; } }
-
 .ban.arrive small { text-wrap: balance; }
 .byDay { margin: 2px 0 0; font-family: var(--disp); font-size: 17px; line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 6px #000c; }

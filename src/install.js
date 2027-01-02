@@ -58,4 +58,11 @@ const INSTALL = (() => {
     forget() { if (!PACKED && typeof caches !== 'undefined') caches.delete(HOLD).catch(() => { }); }
   };
 })();
+
+// A newer version of the game has been fetched and is waiting (phone.js says so). The home page offers it, and one tap changes over. Left alone, it takes its place the next time the game is opened from scratch
+const UPDATE = {
+  go: null, button() { return this.go ? '<button class="upB" data-a="update">Update ready</button>' : ''; },
+  ready(go) { this.go = go; const u = $('.homeT'); if (u && !$('.upB', u)) u.insertAdjacentHTML('beforeend', this.button()); },
+  take() { const go = this.go; if (!go) return; for (const b of $$('.upB')) { b.disabled = true; b.textContent = 'Updating…'; } save(); go(); }
+};
 if (!PACKED) { addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL.ask = e; INSTALL.card(); }); addEventListener('appinstalled', () => INSTALL.thanks()); }

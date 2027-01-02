@@ -67,7 +67,7 @@ function offerGifts(p) { // the Elder's own first, then two this team can use
   return [...(gifted(p, run.elder) ? [] : [run.elder]), ...can].slice(0, 3);
 }
 // ---------- how hard it is ----------
-// Four levels, all of them open from the start, chosen on a slider at home. A journey keeps the one it set out with.
+// Four levels, all of them open from the start, chosen at home above the Play button. A journey keeps the one it set out with.
 // hp, power: how tough beasts are and how hard they hit. pay: experience and stardust. clock: how long the star and shadow clocks run.
 // charge: uncommon beasts gather for huge blows too. second: every beast has a second habit. was: the Challenge this stands for in a copy of the game from before the slider
 const LEVELS = [
